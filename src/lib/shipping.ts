@@ -2,6 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { masters, orderItems, orders, photos, shipmentItems, shipments } from "@/db/schema";
 import { itemStageViews } from "./stages";
+import { itemDesign } from "./items";
 import { mine } from "./assign";
 import { addEvent } from "./history";
 
@@ -124,11 +125,16 @@ export function cartCandidates(masterId: number) {
     .where(and(mine(masterId), eq(orders.status, "active")))
     .orderBy(orders.orderNumber)
     .all();
-  return list.flatMap((o) =>
-    shippableItems(o.id)
+  return list.flatMap((o) => {
+    const forms = new Map(db.select().from(orderItems).where(eq(orderItems.orderId, o.id)).all().map((x) => [x.id, x]));
+    return shippableItems(o.id)
       .filter((i) => i.shippedIn === null && i.ready)
-      .map((i) => ({ itemId: i.id, label: i.label, orderId: o.id, orderNumber: o.orderNumber, customerName: o.customerName, designNumber: o.designNumber })),
-  );
+      .map((i) => {
+        const form = forms.get(i.id)!;
+        const designNumber = itemDesign(form.snapshot.fields, form.values, o.designNumber); // the item's own, else the order's
+        return { itemId: i.id, label: i.label, orderId: o.id, orderNumber: o.orderNumber, customerName: o.customerName, designNumber };
+      });
+  });
 }
 
 /** Put one ready item of the master into his cart (made if needed). False if it cannot go. */

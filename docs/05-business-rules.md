@@ -135,3 +135,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 85. The office can attach videos (MP4, MOV or WebM, 50 MB each) to a customer. The master can watch them on his own sent orders and can never add or remove one. A video is not an order PDF (it does not let empty "Warn if empty" fields pass) and is never printed. Adding one marks the order Updated for the master. (Client requirement, 23 Nov 2026.)
 
 86. A step finished by mistake can be taken back: by the master (only the last step he finished himself, never one the office finished) or by the office (the last finished step). The step opens again and the next one locks again; images and notes stay; the history keeps both lines ("finished", then "reopened"). It is not allowed once the item has been sent in a shipment (the office remakes it instead), when a later step is already finished, or on a closed order. An item that is no longer ready leaves the master cart. (Client request, 23 Nov 2026.)
+
+87. Each item shows its own design number (the item's Design number box), on screen and on its printed page and slip; only an item without one shows the order's number. So a second garment of the same customer can have a different design. (Client request, 30 Nov 2026.)
+
+88. The office can fill a second item of the same kind by copying the first one's values (measurements, notes and the pictures under those boxes), then change what differs. The design number and the reference pictures are not copied. (Client request, 30 Nov 2026.)

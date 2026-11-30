@@ -59,9 +59,16 @@ export function PendingWork({ token, steps, all = false }: { token: string; step
                   <li key={x.itemId} className="space-y-2 border-t border-rule-2 pt-2">
                     <Link href={`/m/${token}/orders/${o.orderId}`} className="flex items-center gap-3">
                       <StepPicture label={x.stepLabel} />
-                      <p className="min-w-0 flex-1 break-words text-lg font-medium leading-snug">
-                        {x.label}: {x.stepLabel}
-                      </p>
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words text-lg font-medium leading-snug">
+                          {x.label}: {x.stepLabel}
+                        </p>
+                        {x.ownDesign && (
+                          <p className="text-base text-muted">
+                            Design: <bdi translate="no">{x.ownDesign}</bdi>
+                          </p>
+                        )}
+                      </div>
                     </Link>
                     {x.confirmed && x.photoRule !== "none" && (
                       <PhotoUpload endpoint={`/api/m/${token}/photos`} fields={{ itemId: String(x.itemId), stageKey: x.stepKey }} label="Take photo" camera />

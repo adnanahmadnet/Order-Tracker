@@ -1,5 +1,5 @@
 import type { FieldDef } from "@/db/schema";
-import { displayValue, isAuto, isDisplayOnly, noteFieldKeys, noteKey } from "./items";
+import { displayValue, isAuto, isDisplayOnly, itemDesign, noteFieldKeys, noteKey } from "./items";
 import { onSlip, underMeasurements } from "./slip-fields";
 import { getOrder, listItems } from "./orders";
 import { referencePhotos } from "./stages";
@@ -60,7 +60,7 @@ export function gridRows(cells: GridCell[], cols: number): GridCell[][] {
 }
 
 /** One printed page: one item type (or a group of item types that share a page). */
-export type Sheet = { key: string; title: string; items: SheetItem[] };
+export type Sheet = { key: string; title: string; items: SheetItem[]; design?: string }; // design: its items' design number(s)
 
 /**
  * The karigar paper of one item: the boxes the office put in rows (or, when it did not, the measurement boxes in form
@@ -92,7 +92,7 @@ export function buildKarigarPaper(
 export type PrintData = {
   orderNumber: number;
   customerName: string;
-  designNumber: string | null;
+  designNumber: string | null; // the order's
   karigarDueDate: string; // never "My due date": the printout travels with the fabric
   dueLabel: string; // the same date in words, like "5 November 2026"
   notes: string;
@@ -120,7 +120,7 @@ export function buildPrintData(orderId: number): PrintData | null {
     const show = item.snapshot.print?.slipShow ?? {};
     const same = items.filter((i) => kindOf(i) === kindOf(item));
     const head: SlipHead = {
-      ...(show.design && order.designNumber ? { design: order.designNumber } : {}),
+      ...(show.design && itemDesign(item.snapshot.fields, item.values, order.designNumber) ? { design: itemDesign(item.snapshot.fields, item.values, order.designNumber)! } : {}),
       ...(show.colour && itemColour(item.snapshot.fields, item.values) ? { colour: itemColour(item.snapshot.fields, item.values) } : {}),
       ...(show.count && same.length > 1 ? { count: `${same.indexOf(item) + 1} of ${same.length}` } : {}),
     };
@@ -130,6 +130,10 @@ export function buildPrintData(orderId: number): PrintData | null {
     const key = `t:${item.templateId ?? item.snapshot.templateName}`;
     const sheet = sheets.get(key) ?? { key, title: item.snapshot.templateName, items: [] };
     sheets.set(key, sheet);
+    // the page's header carries the design number(s) of the items on it ("1992" or "1992, 1991 Spiderman")
+    const own = itemDesign(item.snapshot.fields, item.values, order.designNumber);
+    const listed = sheet.design ? sheet.design.split(", ") : [];
+    if (own && !listed.includes(own)) sheet.design = [...listed, own].join(", ");
 
     // pictures added under a field are printed under that field; the rest go at the end
     const pics = referencePhotos(item.id);

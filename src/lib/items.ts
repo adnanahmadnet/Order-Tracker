@@ -47,6 +47,21 @@ function longDay(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
+/**
+ * The design number of ONE item: what its own "Design number" box says (a second Sherwani of the same customer can be a
+ * different design), else the order's design number.
+ */
+export function itemDesign(
+  fields: { key: string; type: string; label: string }[],
+  values: ItemValues,
+  orderDesign?: string | null,
+): string | null {
+  const named = (f: { type: string; label: string }) => f.type !== "picture" && /^s*designs*(number|no.?|#)s*$/i.test(f.label);
+  const boxes = [...fields.filter((f) => f.type === "designnumber"), ...fields.filter((f) => f.type !== "designnumber" && named(f))];
+  const own = boxes.map((f) => (values[f.key] ?? "").trim()).find(Boolean);
+  return own || orderDesign || null;
+}
+
 /** The values of a form's auto fields, from the order. */
 export function autoValues(fields: { key: string; type: string }[], order: AutoSource): Record<string, string> {
   const out: Record<string, string> = {};

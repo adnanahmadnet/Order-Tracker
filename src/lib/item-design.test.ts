@@ -1,0 +1,47 @@
+import { beforeAll, describe, expect, it } from "vitest";
+import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+
+process.env.DATABASE_URL = ":memory:";
+
+let t: typeof import("./templates");
+let o: typeof import("./orders");
+let m: typeof import("./masters");
+let q: typeof import("./item-search");
+let p: typeof import("./print");
+let items: typeof import("./items");
+
+beforeAll(async () => {
+  const { db } = await import("@/db");
+  migrate(db, { migrationsFolder: "./drizzle" });
+  t = await import("./templates");
+  o = await import("./orders");
+  m = await import("./masters");
+  q = await import("./item-search");
+  p = await import("./print");
+  items = await import("./items");
+});
+
+describe("an item with its own design number (a second Sherwani for the same customer)", () => {
+  it("shows its own number; an item without one shows the order's", () => {
+    const main = t.createMainCategory("Men", "#000000");
+    t.createSubCategory(main, "Sherwani", "#111111");
+    const tplId = t.listCategoryTree().find((c) => c.id === main)!.subs[0].template.id;
+    t.saveTemplate(tplId, [{ key: "dn", label: "Design number", type: "designnumber", required: false }], t.rowsToStages([{ key: "", label: "Cutting", photo: "none" }]));
+    const snapshot = t.templateForItem(tplId)!.snapshot;
+    const master = m.createMaster({ name: "Naeem", pin: "1" });
+    const id = o.createOrder(
+      { customerName: "Samir", myDueDate: "2099-01-01", karigarDueDate: "2099-01-01", masterId: master, details: "", designNumber: "1992" },
+      [
+        { templateId: tplId, label: "Sherwani 1", snapshot, values: {} },
+        { templateId: tplId, label: "Sherwani 2", snapshot, values: { dn: "1991 Spiderman" } },
+      ],
+    );
+
+    expect(q.itemRows(master).map((r) => r.designNumber)).toEqual(["1992", "1991 Spiderman"]);
+    // the pending card is headed by the order's number; the other item says its own
+    expect(q.pendingWork(master).map((s) => [s.designNumber, s.ownDesign])).toEqual([["1992", null], ["1992", "1991 Spiderman"]]);
+    expect(p.buildPrintData(id)!.sheets[0].design).toBe("1992, 1991 Spiderman");
+    expect(items.itemDesign(snapshot.fields, { dn: "  " }, "1992")).toBe("1992"); // an empty box falls back
+    expect(items.itemDesign([], {}, null)).toBeNull();
+  });
+});

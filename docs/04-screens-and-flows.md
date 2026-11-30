@@ -234,3 +234,5 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - On the master home card the progress bar is one bar: when the order items have different steps (Sherwani and Shoes) it shows the first item steps only, never the steps of the others mixed in; when all items have the same steps it is the merged bar (24 Nov 2026). The order page shows each item own bar.
 - Master home card: the items are chips, and Due date + Steps N of M sit in one soft box with a calendar icon (24 Nov 2026).
 - Master step card: tile, name and days, full-width Mark complete, then Add image and Add note as full-width buttons (24 Nov 2026).
+- Item cards, item lists, the cart and each item's printed page show the item's own design number when its Design number box is filled, else the order's (30 Nov 2026).
+- Customer form: with two items of the same kind, a "Copy from another item" card (a button named after the other item) fills one from the other, with the pictures under the boxes (not the design number or reference pictures); the office changes what differs and saves (30 Nov 2026).

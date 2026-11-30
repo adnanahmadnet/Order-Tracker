@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import type { FieldDef } from "@/db/schema";
-import { itemLabel, noteFieldKeys, noteKey } from "@/lib/items";
+import { itemDesign, itemLabel, noteFieldKeys, noteKey } from "@/lib/items";
 import { daysUntil } from "@/lib/colour";
+import { copiedValues, pictureBoxes, sameForm } from "@/lib/copy-values";
 import { emptyEditorState, type EditorItem, type EditorState } from "@/lib/editor-state";
 import { FieldRow, isWideField } from "./FieldRow";
 import { MasterPicker } from "./MasterPicker";
@@ -101,6 +102,63 @@ export function OrderEditor({
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
   }, [state.nonce, state.missingKeys]);
+
+  // "Copy values from Sherwani": the item's boxes are drawn again with these (unsaved until Save). Only for the form as it
+  // is now: after a save with a warning, what was typed comes back instead.
+  const [copies, setCopies] = useState<Record<string, { n: number; nonce: number; values: Record<string, string>; pictures: number }>>({});
+  const [copying, setCopying] = useState(false); // while the pictures are fetched
+  const [copyError, setCopyError] = useState<string | null>(null); // the item whose pictures could not all be fetched
+  // the pictures a copy added and not saved yet, so copying again does not add them twice
+  const [copied] = useState(() => new WeakSet<File>());
+  const copyOf = (key: string) => (copies[key]?.nonce === state.nonce ? copies[key] : undefined);
+  /** what is in an item's boxes right now (typed or saved), by field key */
+  const boxes = (form: FormData, item: EditorItem) => {
+    const out: Record<string, string> = {};
+    for (const f of item.fields) {
+      const name = `v:${item.key}:${f.key}`;
+      out[f.key] = f.type === "checkboxes" ? form.getAll(name).map(String).join("\n") : String(form.get(name) ?? "");
+      out[noteKey(f.key)] = String(form.get(`${name}__note`) ?? "");
+    }
+    return out;
+  };
+  /** a saved picture as a file again, so it is saved on the other item like a picture picked by hand */
+  const fetchPicture = async (id: number) => {
+    const res = await fetch(`/api/admin/photos/${id}`);
+    if (!res.ok) throw new Error("not found");
+    const blob = await res.blob();
+    return new File([blob], `copy-${id}.${blob.type.split("/")[1] || "jpg"}`, { type: blob.type });
+  };
+  const copyValues = async (formEl: HTMLFormElement, from: EditorItem, to: EditorItem) => {
+    const read = () => {
+      const form = new FormData(formEl);
+      return copiedValues(to.fields, boxes(form, from), boxes(form, to));
+    };
+    const { replaced } = read();
+    if (replaced > 0 && !window.confirm(`Replace ${replaced} filled ${replaced === 1 ? "box" : "boxes"} on ${to.label} with the values from ${from.label}?`)) return;
+    setCopying(true);
+    setCopyError(null);
+    // the pictures under the boxes: the saved ones and the ones still waiting for Save. A box of the target that
+    // already has saved pictures keeps only its own.
+    let added = 0;
+    for (const f of pictureBoxes(to.fields)) {
+      if ((to.photos ?? []).some((p) => p.fieldKey === f.key)) continue;
+      const name = `pic:${to.key}:${f.key}`;
+      const own = (pictures.get(name) ?? []).filter((file) => !copied.has(file));
+      const more: File[] = [];
+      try {
+        for (const p of (from.photos ?? []).filter((x) => x.fieldKey === f.key)) more.push(await fetchPicture(p.id));
+      } catch {
+        setCopyError(to.key);
+      }
+      for (const file of pictures.get(`pic:${from.key}:${f.key}`) ?? []) more.push(new File([file], file.name, { type: file.type }));
+      more.forEach((file) => copied.add(file));
+      pictures.set(name, [...own, ...more]);
+      added += more.length;
+    }
+    const { values } = read(); // read again: something may have been typed while the pictures were fetched
+    setCopies((c) => ({ ...c, [to.key]: { n: (c[to.key]?.n ?? 0) + 1, nonce: state.nonce, values, pictures: added } }));
+    setCopying(false);
+  };
 
   // nobody chosen as master: say so at the Masters box before anything is sent
   const [noMaster, setNoMaster] = useState(false);
@@ -271,7 +329,7 @@ export function OrderEditor({
                   {orderId && base.customerName && (
                     <span className="block text-base text-muted">
                       {base.customerName}
-                      {base.designNumber ? ` - Design: ${base.designNumber}` : ""}
+                      {itemDesign(item.fields, item.values, base.designNumber) ? ` - Design: ${itemDesign(item.fields, item.values, base.designNumber)}` : ""}
                     </span>
                   )}
                   {item.summary && <span className="block text-base text-muted">{item.summary}</span>}
@@ -304,16 +362,53 @@ export function OrderEditor({
               )}
               {orderId && item.extra && <div className="sm:col-span-2">{item.extra}</div>}
               {item.fields.length === 0 && <p className="sm:col-span-2">This item has no fields yet.</p>}
+              {/* a second item of the same kind: take the first one's values, then change what differs */}
+              {allItems.some((o) => o.key !== item.key && sameForm(o.fields, item.fields)) && (
+                <div className={`flex flex-wrap items-center gap-3 rounded-2xl border p-3 sm:col-span-2 ${copyOf(item.key) && !copying && copyError !== item.key ? "border-ok/30 bg-ok-soft" : "border-accent/25 bg-accent-soft/40"}`}>
+                  <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white ${copyOf(item.key) ? "text-ok" : "text-accent-deep"}`}>
+                    <Icon name={copyOf(item.key) ? "check" : "copy"} className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1 basis-56">
+                    <p className="text-base font-medium leading-tight">Copy from another item</p>
+                    <p role="status" className="text-sm text-muted">
+                      {copying
+                        ? "Copying..."
+                        : copyError === item.key
+                          ? "Some pictures could not be copied. Press the button again."
+                          : copyOf(item.key)
+                            ? `Copied${copyOf(item.key)!.pictures ? ` with ${copyOf(item.key)!.pictures} picture${copyOf(item.key)!.pictures === 1 ? "" : "s"}` : ""}. Change what differs, then save.`
+                            : "Design number and reference pictures are not copied."}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {allItems
+                      .filter((o) => o.key !== item.key && sameForm(o.fields, item.fields))
+                      .map((o) => (
+                        <button
+                          key={o.key}
+                          type="button"
+                          disabled={copying}
+                          onClick={(e) => void copyValues(e.currentTarget.form!, o, item)}
+                          aria-label={`Copy values from ${o.label}`}
+                          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-accent/40 bg-white px-4 text-sm font-medium text-accent-deep shadow-sm transition-colors hover:border-accent hover:bg-accent hover:text-white disabled:cursor-wait disabled:opacity-60"
+                        >
+                          <Icon name="copy" className="h-4 w-4" /> {o.label}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
               {[...item.fields.filter((f) => f.type !== "picture"), ...item.fields.filter((f) => f.type === "picture")].map((f) => {
                 const name = `v:${item.key}:${f.key}`;
+                const copy = copyOf(item.key);
                 // a picture pasted into a text box is kept under that box (its own key), not in the picture area
                 const photos = (item.photos ?? []).filter((p) => p.fieldKey === f.key);
                 return (
-                  <div key={f.key} id={`f-${item.key}-${f.key}`} className={`scroll-mt-24 flex flex-col ${isWideField(f) ? "sm:col-span-2" : ""} has-[img]:sm:col-span-2`}>
+                  <div key={`${f.key}:${copy?.n ?? 0}`} id={`f-${item.key}-${f.key}`} className={`scroll-mt-24 flex flex-col ${isWideField(f) ? "sm:col-span-2" : ""} has-[img]:sm:col-span-2`}>
                     {noteFieldKeys(item.fields).has(f.key) && (
                       <input
                         name={`${name}__note`}
-                        defaultValue={pick(`${name}__note`, item.values[noteKey(f.key)])}
+                        defaultValue={copy ? copy.values[noteKey(f.key)] : pick(`${name}__note`, item.values[noteKey(f.key)])}
                         maxLength={40}
                         placeholder="Small note under it, for example Add 1 inch"
                         aria-label={`Small note for ${f.label}`}
@@ -323,7 +418,7 @@ export function OrderEditor({
                     <FieldRow
                       f={f}
                       name={name}
-                      value={pick(name, item.values[f.key])}
+                      value={copy ? (copy.values[f.key] ?? "") : pick(name, item.values[f.key])}
                       compact
                       designs={designs}
                       missing={state.missingKeys.includes(`${item.key}:${f.key}`)}

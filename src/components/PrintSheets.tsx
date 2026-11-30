@@ -52,15 +52,15 @@ export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoI
     </div>
   );
 
-  const header = (title: string) => (
+  const header = (title: string, design: string | null | undefined = data.designNumber) => (
     <header className="mb-5 border-2 border-black">
       <div className="flex">
         <div className="min-w-0 flex-1 border-b-2 border-black p-3">
           <p className="text-xs uppercase tracking-wider">Order #{data.orderNumber}</p>
           <p className="text-2xl font-medium leading-tight">{data.customerName}</p>
-          {data.designNumber && (
+          {design && (
             <p className="text-base">
-              Design: <b className="font-medium">{data.designNumber}</b>
+              Design: <b className="font-medium">{design}</b>
             </p>
           )}
         </div>
@@ -229,7 +229,7 @@ export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoI
           <table className="w-full table-fixed border-collapse">
             <thead>
               <tr>
-                <td className="p-0">{header(sheet.title)}</td>
+                <td className="p-0">{header(sheet.title, sheet.design ?? null)}</td>
               </tr>
             </thead>
             <tbody>

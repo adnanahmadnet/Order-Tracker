@@ -9,7 +9,7 @@ import { MasterStages } from "@/components/MasterStages";
 import { MasterItemFields } from "@/components/MasterItemFields";
 import { StageTrack } from "@/components/StageTrack";
 import { DesignPictures } from "@/components/DesignPictures";
-import { designFieldKeys } from "@/lib/items";
+import { designFieldKeys, itemDesign } from "@/lib/items";
 import { itemTrack } from "@/lib/track";
 import { completeOrderAction, confirmOrderAction } from "../../../actions";
 import { HistoryList } from "@/components/HistoryList";
@@ -200,7 +200,9 @@ export default async function MasterOrder({
         </section>
       )}
 
-      {items.map((item) => (
+      {items.map((item) => {
+        const ownDesign = itemDesign(item.snapshot.fields, item.values, order.designNumber);
+        return (
         <section key={item.id} className="panel" style={{ borderColor: item.snapshot.colour }}>
           {/* tap the name to minimize or open the item; the progress bar stays in view when it is closed */}
           <details open={items.length <= 2} className="group">
@@ -214,10 +216,10 @@ export default async function MasterOrder({
                   </h2>
                   <p className="text-base text-muted">
                     <bdi translate="no">{order.customerName}</bdi>
-                    {order.designNumber ? (
+                    {ownDesign ? (
                       <span className="rtl:block">
                         <span className="rtl:hidden"> - </span>
-                        Design: <bdi translate="no">{order.designNumber}</bdi>
+                        Design: <bdi translate="no">{ownDesign}</bdi>
                       </span>
                     ) : null}
                   </p>
@@ -259,7 +261,8 @@ export default async function MasterOrder({
             </Link>
           )}
         </section>
-      ))}
+        );
+      })}
       {(order.details || notePics.length > 0) && (
         <div className="panel space-y-3">
           {order.details && <p className="whitespace-pre-wrap text-lg">{order.details}</p>}

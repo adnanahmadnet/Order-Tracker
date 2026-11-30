@@ -84,13 +84,13 @@ export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } =
   };
 
   // `fixed`: repeated at the top of every page, also when an item type runs on to a second page (by request 14 Nov 2026)
-  const head = (title: string) => (
+  const head = (title: string, design: string | null | undefined = data.designNumber) => (
     <View style={s.head} fixed>
       <View style={s.headTop}>
         <View style={s.headLeft}>
           <Text style={s.small}>Order #{data.orderNumber}</Text>
           <Text style={s.customer}>{data.customerName}</Text>
-          {data.designNumber ? <Text>Design: {data.designNumber}</Text> : null}
+          {design ? <Text>Design: {design}</Text> : null}
         </View>
         <View style={s.headRight}>
           <Text style={s.small}>Due date</Text>
@@ -167,7 +167,7 @@ export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } =
           const h = photoHeightMm(sheet);
           return (
             <Page key={sheet.key} size="A4" style={s.page}>
-              {head(sheet.title)}
+              {head(sheet.title, sheet.design ?? null)}
               {sheet.items.map((item, k) => (
                 <View key={`${item.label}-${k}`} style={s.item}>
                   {sheet.items.length > 1 || item.label !== sheet.title ? <Text style={s.itemLabel}>{item.label}</Text> : null}

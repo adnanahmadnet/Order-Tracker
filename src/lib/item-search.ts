@@ -2,7 +2,7 @@ import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, shipmentItems, shipments } from "@/db/schema";
 import { mine, masterNames } from "./assign";
-import { isDisplayOnly } from "./items";
+import { isDisplayOnly, itemDesign } from "./items";
 import { itemStageViews, referencePhotos } from "./stages";
 import { shippableItems } from "./shipping";
 import { colourName } from "./colour-name";
@@ -18,7 +18,8 @@ export type ItemRow = {
   orderId: number;
   orderNumber: number;
   customerName: string;
-  designNumber: string | null;
+  designNumber: string | null; // the item's own design number, else the order's
+  orderDesignNumber: string | null;
   itemName: string; // the kind of item: Shoes, Shawls, Sherwani...
   label: string; // "Shoes", or "Shoes 2" when the order has more than one
   colourText: string; // from the colour field, like "Ivory silk"
@@ -84,7 +85,8 @@ export function itemRows(masterId?: number): ItemRow[] {
       orderId: order.id,
       orderNumber: order.orderNumber,
       customerName: order.customerName,
-      designNumber: order.designNumber,
+      designNumber: itemDesign(fields, item.values, order.designNumber),
+      orderDesignNumber: order.designNumber,
       itemName: item.snapshot.templateName,
       label: item.label,
       colourText: colourField ? value(colourField) : hexField ? colourName(value(hexField)) : "",
@@ -101,7 +103,7 @@ export function itemRows(masterId?: number): ItemRow[] {
 
 /** What the search looks through: the customer, order and design number, the item, and everything written on its form. */
 function haystack(r: ItemRow, values: string): string {
-  return [`#${r.orderNumber}`, r.orderNumber, r.customerName, r.designNumber ?? "", r.itemName, r.label, r.colourText, colourName(r.colourHex), r.embroidery, values].join(" ").toLowerCase();
+  return [`#${r.orderNumber}`, r.orderNumber, r.customerName, r.designNumber ?? "", r.orderDesignNumber ?? "", r.itemName, r.label, r.colourText, colourName(r.colourHex), r.embroidery, values].join(" ").toLowerCase();
 }
 
 export type ItemQuery = { q?: string; type?: string; status?: string; due?: string; design?: string };
@@ -124,7 +126,8 @@ export function searchItems(rows: ItemRow[], query: ItemQuery): ItemRow[] {
   return rows.filter((r) => {
     if (query.type && r.itemName !== query.type) return false;
     if (wanted && !wanted.includes(r.status)) return false;
-    if (query.design && !(r.designNumber ?? "").toLowerCase().includes(query.design.toLowerCase())) return false;
+    // the item's own number or the order's
+    if (query.design && ![r.designNumber, r.orderDesignNumber].some((d) => (d ?? "").toLowerCase().includes(query.design!.toLowerCase()))) return false;
     if (dueDays !== undefined && dueDays !== null) {
       if (r.status === "ready" || r.status === "shipped") return false;
       const left = daysLeft(r.karigarDueDate);
@@ -154,7 +157,8 @@ export type PendingStep = {
   orderId: number;
   orderNumber: number;
   customerName: string;
-  designNumber: string | null;
+  designNumber: string | null; // the order's (the card's heading)
+  ownDesign: string | null; // the item's own design number, only when it is not the order's
   label: string; // the item
   stepKey: string;
   stepLabel: string;
@@ -176,7 +180,8 @@ export function pendingWork(masterId: number): PendingStep[] {
       orderId: r.orderId,
       orderNumber: r.orderNumber,
       customerName: r.customerName,
-      designNumber: r.designNumber,
+      designNumber: r.orderDesignNumber,
+      ownDesign: r.designNumber !== r.orderDesignNumber ? r.designNumber : null,
       label: r.label,
       stepKey: now.key,
       stepLabel: now.label,
