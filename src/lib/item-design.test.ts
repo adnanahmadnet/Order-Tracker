@@ -53,6 +53,29 @@ describe("an item with its own design number (a second Sherwani for the same cus
     expect(listed.map((d) => d.design)).toEqual(["1991 Spiderman", "7"]);
     expect(listed[1].items).toEqual([{ id: o.listItems(flipped)[1].id, label: "Sherwani 2" }]); // which item to open
     expect(o.listAdminOrders({ view: "active" })[0].designs.map((d) => d.design)).toEqual(["1992", "1991 Spiderman"]); // each once, top first
+    // switched off on the Customers list: the next item counts as the top, and a number still on another item stays
+    const [first, second] = o.listItems(flipped).map((i) => i.id);
+    const edit = { customerName: "Top", myDueDate: "2099-01-01", karigarDueDate: "2099-01-01", masterId: master, details: "" };
+    const onList = () => o.listAdminOrders({ view: "active" }).find((r) => r.id === flipped)!;
+    const told = o.getOrder(flipped)!.changedForMasterAt;
+    o.updateOrder(flipped, edit, new Map(), new Map([[first, true]]));
+    expect([onList().topDesign, onList().designs.map((d) => d.design)]).toEqual(["7", ["7"]]);
+    expect(o.getOrder(flipped)!.changedForMasterAt).toEqual(told); // the master is not told
+    o.updateOrder(flipped, edit); // a save without the switch leaves it as it was
+    expect(onList().topDesign).toBe("7");
+    o.updateOrder(flipped, edit, new Map(), new Map([[first, true], [second, true]]));
+    expect([onList().topDesign, onList().designs]).toEqual([null, []]);
+    const twins = o.createOrder(
+      { ...edit, customerName: "Twins" },
+      [
+        { templateId: tplId, label: "Sherwani 1", snapshot, values: { dn: "Spider" }, hideDesign: true },
+        { templateId: tplId, label: "Sherwani 2", snapshot, values: { dn: "spider" } },
+        { templateId: tplId, label: "Sherwani 3", snapshot, values: { dn: "SPIDER" } },
+      ],
+    );
+    const once = o.listAdminOrders({ view: "active" }).find((r) => r.id === twins)!.designs;
+    expect(once.map((d) => [d.design, d.items.map((i) => i.label)])).toEqual([["spider", ["Sherwani 2", "Sherwani 3"]]]); // the same number once
+    o.setStatus(twins, "cancelled");
     o.setStatus(flipped, "cancelled"); // out of the way of the checks below
     expect(items.itemDesign(snapshot.fields, { dn: "  " }, "1992")).toBe("1992"); // an empty box falls back
     expect(items.itemDesign([], {}, null)).toBeNull();

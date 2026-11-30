@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import type { FieldDef } from "@/db/schema";
-import { itemDesign, itemLabel, noteFieldKeys, noteKey } from "@/lib/items";
+import { isDesignBox, itemDesign, itemLabel, noteFieldKeys, noteKey } from "@/lib/items";
 import { daysUntil } from "@/lib/colour";
 import { copiedValues, pictureBoxes, sameForm } from "@/lib/copy-values";
 import { emptyEditorState, type EditorItem, type EditorState } from "@/lib/editor-state";
@@ -332,6 +332,17 @@ export function OrderEditor({
                     </span>
                   )}
                   {item.summary && <span className="block text-base text-muted">{item.summary}</span>}
+                  {item.fields.some(isDesignBox) && (
+                    <label className="mt-1 flex min-h-9 w-fit cursor-pointer items-center gap-2 text-sm font-medium text-ink-2">
+                      <input
+                        type="checkbox"
+                        name={`showDn:${item.key}`}
+                        defaultChecked={`hasDn:${item.key}` in state.values ? `showDn:${item.key}` in state.values : !item.hideDesign}
+                        className="toggle toggle-primary toggle-sm shrink-0"
+                      />
+                      Show design number on Customers list
+                    </label>
+                  )}
                 </span>
                 {orderId && item.removable && <RemoveItemButton itemId={item.key} label={item.label} />}
                 <Icon name="chevron" className={`${orderId && item.removable ? "" : "ml-auto "}h-5 w-5 shrink-0 transition-transform group-open:rotate-180`} />
@@ -350,6 +361,7 @@ export function OrderEditor({
               <input type="hidden" name="itemKey" value={item.key} />
               {item.templateId ? <input type="hidden" name={`t:${item.key}`} value={item.templateId} /> : null}
               <input type="hidden" name={`l:${item.key}`} value={item.label} />
+              {item.fields.some(isDesignBox) && <input type="hidden" name={`hasDn:${item.key}`} value="1" />}
               {orderId && item.photos && (
                 <div className="sm:col-span-2">
                   <FieldProgress

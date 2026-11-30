@@ -7,6 +7,7 @@ Only **two levels** (decided in the meeting): Admin and Master.
 ### Admin
 - Anas. Possibly his wife for the ladies' line (**open question**).
 - Signs in with a single password (ADMIN_PASSWORD env var) and a signed cookie (small built-in login, not Auth.js; chosen with the user).
+- The office can change the password on "Change password" on the sign-in page, giving the current one (1 Dec 2026). A password set this way replaces ADMIN_PASSWORD until that is changed on the server, which is also the only way to reset a forgotten one.
 - Full control of everything.
 
 ### Master

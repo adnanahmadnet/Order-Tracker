@@ -99,8 +99,8 @@ export function sendOrder(id: number): boolean {
   return true;
 }
 
-/** itemValues: new values per existing item id. */
-export function updateOrder(id: number, input: OrderInput, itemValues: Map<number, ItemValues> = new Map()): void {
+/** itemValues: new values per existing item id. hideDesign: items whose "show on Customers list" switch was sent. */
+export function updateOrder(id: number, input: OrderInput, itemValues: Map<number, ItemValues> = new Map(), hideDesign: Map<number, boolean> = new Map()): void {
   const { cols, ids } = splitMasters(input);
   const bad = checkDesignNumbers(cols, id);
   if (bad) throw new Error(bad);
@@ -118,6 +118,10 @@ export function updateOrder(id: number, input: OrderInput, itemValues: Map<numbe
         itemsChanged = true;
         tx.update(orderItems).set({ values }).where(eq(orderItems.id, itemId)).run();
       }
+    }
+    // only the office's own list changes, so the master is not told
+    for (const [itemId, hide] of hideDesign) {
+      tx.update(orderItems).set({ hideDesign: hide }).where(and(eq(orderItems.id, itemId), eq(orderItems.orderId, id))).run();
     }
     const visibleChange =
       masterChanged ||
@@ -304,12 +308,14 @@ function cardInfo(orderId: number, orderDesign: string | null) {
     filled += p.filled;
     total += p.total;
   }
-  // the card's design number is the TOP item's own; without one, the order's old number (if it has one)
-  const top = items[0];
-  const topDesign = top ? itemDesign(top.snapshot.fields, top.values, orderDesign) : orderDesign;
+  // the card's design number is the TOP item's own; without one, the order's old number (if it has one). Items the
+  // office switched off are left out, so the next one counts as the top
+  const shown = items.filter((i) => !i.hideDesign);
+  const top = shown[0];
+  const topDesign = top ? itemDesign(top.snapshot.fields, top.values, orderDesign) : items.length ? null : orderDesign;
   // every design number on the order, the top one first, each once: only items that have a number of their own count
   const designs: OrderDesign[] = topDesign ? [{ design: topDesign, items: [] }] : [];
-  for (const it of items) {
+  for (const it of shown) {
     if (itemDesign(it.snapshot.fields, it.values) === null) continue; // no number typed on this item
     const own = itemDesign(it.snapshot.fields, it.values, orderDesign)!;
     let entry = designs.find((d) => d.design.toLowerCase() === own.toLowerCase());

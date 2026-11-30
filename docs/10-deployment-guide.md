@@ -240,7 +240,7 @@ It stops the app, makes a backup, downloads the new version, installs, updates t
 | The link is blue in WhatsApp but does nothing when tapped | https is missing. Do Step 6. Pasting the link in a browser can work while tapping fails. |
 | The name does not open inside the office, but works on mobile data | Add the local DNS record or hosts line from Step 6. |
 | The certificate step failed | The DNS record is missing, wrong or not published yet. Check it, wait a few minutes, and run `setup-https.sh` again. It is safe to run again. |
-| The admin password is forgotten | Change `ADMIN_PASSWORD` in `.env.local` (`nano .env.local`), then `sudo systemctl restart order-manager`. |
+| The admin password is forgotten | Put a **new** `ADMIN_PASSWORD` in `.env.local` (`nano .env.local`), then `sudo systemctl restart order-manager`. (To change a password you know, press **Change password** on the sign-in page.) |
 | A master forgot his PIN, or lost his link | Masters page: **Set PIN**, or **New link** and then send it again. |
 | Dates and times are wrong by some hours | Open `sudo nano /etc/systemd/system/order-manager.service`, change the `TZ=` line (for example `Asia/Karachi`), then `sudo systemctl daemon-reload` and `sudo systemctl restart order-manager`. |
 | You want to go back to plain http | `bash deploy/linux/rollback-https.sh` |

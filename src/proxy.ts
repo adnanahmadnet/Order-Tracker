@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { sessionKey } from "@/lib/admin-password";
 import { ADMIN_COOKIE, verifySession } from "@/lib/admin-session";
 
-// Everything under /admin, /api/admin and /live needs the admin cookie, except the login page itself.
+// Everything under /admin, /api/admin and /live needs the admin cookie, except the login and "Change password" pages.
 // Masters (/m/..., /api/m/...) are not affected: they use their personal link + PIN.
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname === "/admin/login") return NextResponse.next();
+  if (pathname === "/admin/login" || pathname === "/admin/change-password") return NextResponse.next();
 
-  if (await verifySession(req.cookies.get(ADMIN_COOKIE)?.value, process.env.SESSION_SECRET)) {
+  if (await verifySession(req.cookies.get(ADMIN_COOKIE)?.value, sessionKey())) {
     return NextResponse.next();
   }
   if (pathname.startsWith("/api/")) {

@@ -238,3 +238,5 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Customer form: with two items of the same kind, a "Copy from another item" card (a button named after the other item) fills one from the other, with the pictures under the boxes (not the design number or reference pictures); the office changes what differs and saves (30 Nov 2026).
 - Master "My pending work": each step has Mark complete (or says why it cannot be finished yet); after it the page shows "Step finished." with Undo this step (30 Nov 2026).
 - Customers list: the design number beside the name is the top item's; with more, "+N" shows the others side by side and "Show all design numbers" does it for every card; a number opens the customer at its item (1 Dec 2026).
+- Admin sign-in: "Change password" asks for the current password and the new one twice, then goes back to sign-in (1 Dec 2026).
+- Customer form: each item has a switch "Show design number on Customers list" in its card header (1 Dec 2026).

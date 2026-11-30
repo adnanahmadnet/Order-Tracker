@@ -22,6 +22,8 @@ export type EditorItem = {
   colour: string;
   fields: FieldDef[];
   values: Record<string, string>;
+  /** its design number is switched off on the Customers list */
+  hideDesign?: boolean;
   /** existing items only: may Admin remove it? false when it was already sent in a shipment */
   removable?: boolean;
   /** existing items only: the item's steps and shipping state, shown inside its card */

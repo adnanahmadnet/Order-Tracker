@@ -1,0 +1,1 @@
+ALTER TABLE `order_items` ADD `hide_design` integer DEFAULT false NOT NULL;

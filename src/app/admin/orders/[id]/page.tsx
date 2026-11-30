@@ -96,6 +96,7 @@ export default async function EditOrder({
     colour: i.snapshot.colour,
     fields: i.snapshot.fields,
     values: i.values,
+    hideDesign: i.hideDesign,
     removable: !sentItems.has(i.id),
     extra: <AdminItemExtras item={i} />,
     summary: itemSummary(i),

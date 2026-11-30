@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
 import { safeNext } from "@/lib/admin-session";
@@ -39,6 +40,11 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </label>
           {e && ERRORS[e] && <Notice tone="error">{ERRORS[e]}</Notice>}
           <button className={`${btnPrimary} w-full`}>Sign in</button>
+          <p className="-mb-3 -mt-1 text-center">
+            <Link href="/admin/change-password" className="inline-flex min-h-11 items-center text-base font-medium text-accent-deep hover:underline">
+              Change password
+            </Link>
+          </p>
         </form>
       </div>
     </main>

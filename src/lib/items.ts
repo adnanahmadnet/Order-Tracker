@@ -198,7 +198,7 @@ export function itemLabel(name: string, index: number, total: number): string {
   return total > 1 ? `${name} ${index + 1}` : name;
 }
 
-export type NewItem = { templateId: number; label: string; snapshot: ItemSnapshot; values: ItemValues };
+export type NewItem = { templateId: number; label: string; snapshot: ItemSnapshot; values: ItemValues; hideDesign?: boolean };
 
 export function displayValue(f: FieldDef, v: string | undefined): string {
   if (isDisplayOnly(f) || f.type === "picture" || isEmpty(v)) return "";

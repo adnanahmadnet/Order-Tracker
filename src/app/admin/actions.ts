@@ -117,6 +117,9 @@ ${v}` : v; // checkboxes send several
     }
     return cleanValues(fields, raw);
   };
+  // the "show design number on Customers list" switch: an unticked box is not sent, so a hidden one says it was there
+  const hasSwitch = (key: string) => f.has(`hasDn:${key}`);
+  const switchedOff = (key: string) => hasSwitch(key) && !f.has(`showDn:${key}`);
 
   // PDF files chosen in the form: they must be real PDFs. With a PDF attached (new or already saved), the item fields may stay empty.
   const pdfs = chosenPdfs(f);
@@ -140,16 +143,18 @@ ${v}` : v; // checkboxes send several
   const missingKeys: string[] = [];
   if (orderId) {
     const itemValues = new Map<number, Record<string, string>>();
+    const hideDesign = new Map<number, boolean>();
     for (const it of listItems(orderId)) {
       const vals = collect(String(it.id), it.snapshot.fields);
       itemValues.set(it.id, vals);
+      if (hasSwitch(String(it.id))) hideDesign.set(it.id, switchedOff(String(it.id)));
       for (const m of hasPdf || draftSave ? [] : missingFields(it.snapshot.fields, vals)) {
         missing.push(`${it.label}: ${m.label}`);
         missingKeys.push(`${it.id}:${m.key}`);
       }
     }
     if (missing.length && !confirmed) return { nonce, missing, missingKeys, values };
-    updateOrder(orderId, input, itemValues);
+    updateOrder(orderId, input, itemValues, hideDesign);
     await savePdfs(orderId);
     await addNotePictures(orderId, f.getAll("pic:notes").filter((x): x is File => x instanceof File));
     for (const it of listItems(orderId)) {
@@ -173,7 +178,7 @@ ${v}` : v; // checkboxes send several
         missing.push(`${label}: ${m.label}`);
         missingKeys.push(`${key}:${m.key}`);
       }
-      items.push({ templateId: tpl.id, label, snapshot: tpl.snapshot, values: vals });
+      items.push({ templateId: tpl.id, label, snapshot: tpl.snapshot, values: vals, hideDesign: switchedOff(key) });
       keys.push(key);
     }
     if (missing.length && !confirmed) return { nonce, missing, missingKeys, values };

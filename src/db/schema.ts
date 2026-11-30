@@ -212,6 +212,8 @@ export const orderItems = sqliteTable("order_items", {
   remadeAt: ts("remade_at"),
   // the design from the library this item was made from (its pictures were copied onto the item)
   designId: integer("design_id"),
+  // the office switched this item's design number off on the Customers list
+  hideDesign: integer("hide_design", { mode: "boolean" }).notNull().default(false),
 });
 
 // ---------------------------------------------------------------- Phase 3

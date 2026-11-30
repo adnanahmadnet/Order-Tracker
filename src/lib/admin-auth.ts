@@ -1,9 +1,11 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { sessionKey } from "./admin-password";
 import { ADMIN_COOKIE, verifySession } from "./admin-session";
 
 export async function isAdmin(): Promise<boolean> {
-  return verifySession((await cookies()).get(ADMIN_COOKIE)?.value, process.env.SESSION_SECRET);
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  return verifySession(token, sessionKey());
 }
 
 /**

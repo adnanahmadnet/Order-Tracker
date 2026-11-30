@@ -145,3 +145,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 90. The customer details have no design number box: design numbers are typed on the items. Older orders keep the number they had. (Client request, 30 Nov 2026.)
 
 91. The Customers list shows the design number of the order's top item (else the order's old number); "+N" shows the others next to it, and "Show all design numbers" does it for every customer; picking a number opens the customer at its item. (Client request, 30 Nov 2026.)
+
+92. The office can change the admin password only by giving the current one; a change signs out every earlier sign-in. A forgotten password is reset on the server. (Client request, 1 Dec 2026.)
+
+93. The office chooses per item whether its design number shows on the Customers list; a number shared by several items shows once. The master is not affected. (Client request, 1 Dec 2026.)
