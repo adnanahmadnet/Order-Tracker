@@ -47,19 +47,23 @@ function longDay(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
+/** A box that holds a design number: the automatic one, or any box named like "Design number" / "Design no". */
+export const isDesignBox = (f: { type: string; label: string }) =>
+  f.type === "designnumber" || (f.type !== "picture" && !isDisplayOnly(f) && /design\s*(number\b|num\b|no\b|#)/i.test(f.label));
+
 /**
- * The design number of ONE item: what its own "Design number" box says (a second Sherwani of the same customer can be a
- * different design), else the order's design number.
+ * The design number of ONE item (a second Sherwani of the same customer can be a different design): what its design
+ * number boxes say, else the order's design number. A form can have two such boxes (the automatic one, which starts with
+ * the order's number, and one the office types in), so a number that differs from the order's wins.
  */
 export function itemDesign(
   fields: { key: string; type: string; label: string }[],
   values: ItemValues,
   orderDesign?: string | null,
 ): string | null {
-  const named = (f: { type: string; label: string }) => f.type !== "picture" && /^s*designs*(number|no.?|#)s*$/i.test(f.label);
-  const boxes = [...fields.filter((f) => f.type === "designnumber"), ...fields.filter((f) => f.type !== "designnumber" && named(f))];
-  const own = boxes.map((f) => (values[f.key] ?? "").trim()).find(Boolean);
-  return own || orderDesign || null;
+  const filled = fields.filter(isDesignBox).map((f) => (values[f.key] ?? "").trim()).filter(Boolean);
+  const order = (orderDesign ?? "").trim().toLowerCase();
+  return filled.find((v) => v.toLowerCase() !== order) || filled[0] || orderDesign || null;
 }
 
 /** The values of a form's auto fields, from the order. */

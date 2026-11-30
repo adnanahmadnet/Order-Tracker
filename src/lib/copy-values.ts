@@ -1,6 +1,6 @@
 // "Copy values from Sherwani": the office fills a second item of the same kind from the first one. No database import:
 // the customer form (in the browser) uses it.
-import { isAuto, isDisplayOnly, noteKey } from "./items";
+import { isAuto, isDesignBox, isDisplayOnly, noteKey } from "./items";
 
 type Field = { key: string; type: string; label: string };
 
@@ -9,9 +9,7 @@ type Field = { key: string; type: string; label: string };
  * filled from the order, or the design number: a second garment is often a different design.
  */
 export function copyableFields<F extends Field>(fields: F[]): F[] {
-  return fields.filter(
-    (f) => f.type !== "picture" && !isDisplayOnly(f) && !isAuto(f) && !/^\s*design\s*(number|no\.?|#)\s*$/i.test(f.label),
-  );
+  return fields.filter((f) => f.type !== "picture" && !isDisplayOnly(f) && !isAuto(f) && !isDesignBox(f));
 }
 
 /** The copied boxes that can have pictures under them (a measurement or a text box). */

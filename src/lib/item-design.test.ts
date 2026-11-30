@@ -43,5 +43,16 @@ describe("an item with its own design number (a second Sherwani for the same cus
     expect(p.buildPrintData(id)!.sheets[0].design).toBe("1992, 1991 Spiderman");
     expect(items.itemDesign(snapshot.fields, { dn: "  " }, "1992")).toBe("1992"); // an empty box falls back
     expect(items.itemDesign([], {}, null)).toBeNull();
+
+    // the client's form: an automatic box still holding the order's number AND a typed "Design number" box
+    const two = [
+      { key: "auto", type: "designnumber", label: "Design number" },
+      { key: "typed", type: "text", label: "Design number" },
+      { key: "notes", type: "longtext", label: "Design notes" },
+    ];
+    expect(items.itemDesign(two, { auto: "1992", typed: "1991 Spiderman", notes: "x" }, "1992")).toBe("1991 Spiderman");
+    expect(items.itemDesign(two, { auto: "1992", typed: "1992 Moghul" }, "1992")).toBe("1992 Moghul");
+    expect(items.itemDesign(two, { auto: "1993", typed: "1992" }, "1992")).toBe("1993"); // whichever box differs
+    expect(items.itemDesign(two, { auto: "1992", typed: "", notes: "x" }, "1992")).toBe("1992"); // "Design notes" is not a number box
   });
 });
