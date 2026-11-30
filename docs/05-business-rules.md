@@ -141,3 +141,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 88. The office can fill a second item of the same kind by copying the first one's values (measurements, notes and the pictures under those boxes), then change what differs. The design number and the reference pictures are not copied. (Client request, 30 Nov 2026.)
 
 89. A master can finish a step straight from "My pending work", under the same rules as on the order (confirmed order, needed photo, needed fields), and can undo it there. (Client request, 30 Nov 2026.)
+
+90. The customer details have no design number box: design numbers are typed on the items. Older orders keep the number they had. (Client request, 30 Nov 2026.)
+
+91. The Customers list shows the design number of the order's top item (else the order's old number); "+N" shows the others next to it, and "Show all design numbers" does it for every customer; picking a number opens the customer at its item. (Client request, 30 Nov 2026.)

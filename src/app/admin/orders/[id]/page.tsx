@@ -77,9 +77,9 @@ export default async function EditOrder({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ updated?: string; removed?: string; e?: string; draft?: string }>;
+  searchParams: Promise<{ updated?: string; removed?: string; e?: string; draft?: string; item?: string }>;
 }) {
-  const { updated, removed, e, draft } = await searchParams;
+  const { updated, removed, e, draft, item: openItem } = await searchParams;
   const order = getOrder(Number((await params).id));
   if (!order) notFound();
   // a customer that is behind its item (the item was changed) is brought up to date here, so nobody has to press a button
@@ -204,6 +204,7 @@ export default async function EditOrder({
       {active ? (
         <>
           <OrderEditor
+            openItem={openItem} // came from a design number on the Customers list: that item opens and is scrolled to
             action={saveOrderAction}
             masters={masters.map((m) => ({ id: m.id, name: m.name }))}
             base={{ ...order, masterIds: assigned }}

@@ -118,6 +118,9 @@ describe("orders", () => {
     expect(() => o.updateOrder(second, { ...input(a, "Second"), designNumber: "NS-206" })).not.toThrow();
     // an order may keep its own number when it is edited
     expect(() => o.updateOrder(second, { ...input(a, "Second", "2099-02-02"), designNumber: "NS-207" })).not.toThrow();
+    // the office form no longer has the box: saving without it keeps the number
+    o.updateOrder(second, input(a, "Second", "2099-02-03"));
+    expect(o.getOrder(second)!.designNumber).toBe("NS-207");
 
     // older orders without a number can still exist side by side
     expect(() => [o.createOrder(input(a, "Old 1")), o.createOrder(input(a, "Old 2"))]).not.toThrow();

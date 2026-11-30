@@ -50,7 +50,6 @@ function parseOrder(f: FormData): OrderInput {
     masterId: masterIds[0] ?? 0,
     masterIds,
     details: str(f, "details"),
-    designNumber: str(f, "designNumber"),
   };
   if (!input.customerName || !DATE.test(input.myDueDate) || !DATE.test(input.karigarDueDate) || !input.masterId) {
     throw new Error("Please fill customer name, both due dates and choose at least one master.");

@@ -14,7 +14,7 @@ All screens are mobile-first, with big buttons. The office side is English only;
 - Filters: master, status. Button: New order.
 
 ### A2. Create / edit order
-1. Enter customer name, order number, **My due date**, optional **Event date** (admin only; the Customers list shows it with the days left), **Karigar due date**, and assigned master.
+1. Enter customer name, order number (no design number here since 30 Nov 2026: it is typed on each item), **My due date**, optional **Event date** (admin only; the Customers list shows it with the days left), **Karigar due date**, and assigned master.
 2. Tick which items this order needs (Sherwani, Kurta, Pants, Pagri, Shoes, Shawl, Vest...). Unticked items are skipped, and the same item can be added twice.
 3. For each ticked item, the app shows that item's **pre-built template form** (design number, fabric, colour, embroidery notes, measurements, reference picture...).
 4. On save, if any item field is empty the app lists what is missing, for example "You haven't given sleeve length", and saves nothing until it is filled.
@@ -237,3 +237,4 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Item cards, item lists, the cart and each item's printed page show the item's own design number when its Design number box is filled, else the order's (30 Nov 2026).
 - Customer form: with two items of the same kind, a "Copy from another item" card (a button named after the other item) fills one from the other, with the pictures under the boxes (not the design number or reference pictures); the office changes what differs and saves (30 Nov 2026).
 - Master "My pending work": each step has Mark complete (or says why it cannot be finished yet); after it the page shows "Step finished." with Undo this step (30 Nov 2026).
+- Customers list: the design number beside the name is the top item's; with more, "+N" shows the others side by side and "Show all design numbers" does it for every card; a number opens the customer at its item (1 Dec 2026).

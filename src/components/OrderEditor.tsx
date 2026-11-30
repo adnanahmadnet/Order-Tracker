@@ -15,7 +15,7 @@ import { RemoveItemButton } from "./RemoveItemButton";
 import { OrderPdfBox, type PdfRow } from "./OrderPdfBox";
 import { OrderVideoBox, type VideoRow } from "./OrderVideoBox";
 import { FieldProgress } from "./FieldProgress";
-import { DesignNumberSelect, type DesignOption } from "./DesignPicker";
+import type { DesignOption } from "./DesignPicker";
 import { Icon } from "./Icon";
 import { Field, RequiredMark, btnPrimary, btnSecondary, input, textarea, card } from "./ui";
 
@@ -50,7 +50,9 @@ export function OrderEditor({
   pdfs = [],
   videos = [],
   designs = [],
+  openItem,
 }: {
+  openItem?: string; // the key of an item to show: unfolded and scrolled to
   designs?: DesignOption[]; // the office's design library: the Design number box of an item is a dropdown of it
   pdfs?: PdfRow[]; // PDFs already attached to this customer
   videos?: VideoRow[]; // videos already attached to this customer
@@ -160,6 +162,10 @@ export function OrderEditor({
     setCopying(false);
   };
 
+  useEffect(() => {
+    if (openItem) document.getElementById(`item-${openItem}`)?.scrollIntoView({ block: "start" });
+  }, [openItem]);
+
   // nobody chosen as master: say so at the Masters box before anything is sent
   const [noMaster, setNoMaster] = useState(false);
 
@@ -190,20 +196,13 @@ export function OrderEditor({
           <div className="min-w-0">
             <h2 className="text-xl font-medium leading-tight">{orderId ? "Customer details" : "Add customer details"}</h2>
             <p className="text-sm text-muted">
-              Name, design number, masters and due dates. <RequiredMark /> means it must be filled in.
+              Name, masters and due dates. <RequiredMark /> means it must be filled in.
             </p>
           </div>
         </div>
         <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2">
           <Field label="Customer name" required upper>
             <input name="customerName" required defaultValue={pick("customerName", base.customerName)} className={input} />
-          </Field>
-          <Field label="Design number" upper>
-            {designs.length > 0 ? (
-              <DesignNumberSelect name="designNumber" value={pick("designNumber", base.designNumber ?? "")} designs={designs} label="Design number" />
-            ) : (
-              <input name="designNumber" defaultValue={pick("designNumber", base.designNumber ?? "")} className={`${input} uppercase`} autoCapitalize="characters" spellCheck={false} />
-            )}
           </Field>
           <div id="masters-field" className="scroll-mt-24">
             <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted">
@@ -306,10 +305,10 @@ export function OrderEditor({
       )}
 
       {allItems.map((item) => (
-        <section key={item.key} className={`${card} border-2 !p-4`} style={{ borderColor: item.colour }}>
+        <section key={item.key} id={`item-${item.key}`} className={`${card} scroll-mt-20 border-2 !p-4`} style={{ borderColor: item.colour }}>
           {/* with more than two items the cards start closed, so the page stays short; the line under each name says where it is */}
           {/* a saved customer: an item with everything filled in starts closed, one with something still empty starts open; a new customer keeps the old rule */}
-          <details open={orderId && item.progress && item.progress.total > 0 ? item.progress.filled < item.progress.total : allItems.length <= 2} className="group">
+          <details open={item.key === openItem || (orderId && item.progress && item.progress.total > 0 ? item.progress.filled < item.progress.total : allItems.length <= 2)} className="group">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="Tap to minimize or open">
               <div className="flex min-h-11 items-center gap-2">
                 <span className="inline-block h-5 w-5 shrink-0 rounded-full" style={{ background: item.colour }} />

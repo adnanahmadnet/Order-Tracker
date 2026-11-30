@@ -41,6 +41,19 @@ describe("an item with its own design number (a second Sherwani for the same cus
     // the pending card is headed by the order's number; the other item says its own
     expect(q.pendingWork(master).map((s) => [s.designNumber, s.ownDesign])).toEqual([["1992", null], ["1992", "1991 Spiderman"]]);
     expect(p.buildPrintData(id)!.sheets[0].design).toBe("1992, 1991 Spiderman");
+
+    // the Customers list shows the TOP item's number; a top item without one falls back to the order's
+    expect(o.listAdminOrders({ view: "active" })[0].topDesign).toBe("1992");
+    const flipped = o.createOrder(
+      { customerName: "Top", myDueDate: "2099-01-01", karigarDueDate: "2099-01-01", masterId: master, details: "" },
+      [{ templateId: tplId, label: "Sherwani", snapshot, values: { dn: "1991 Spiderman" } }, { templateId: tplId, label: "Sherwani 2", snapshot, values: { dn: "7" } }],
+    );
+    expect(o.listAdminOrders({ view: "active" }).find((r) => r.id === flipped)!.topDesign).toBe("1991 Spiderman");
+    const listed = o.listAdminOrders({ view: "active" }).find((r) => r.id === flipped)!.designs;
+    expect(listed.map((d) => d.design)).toEqual(["1991 Spiderman", "7"]);
+    expect(listed[1].items).toEqual([{ id: o.listItems(flipped)[1].id, label: "Sherwani 2" }]); // which item to open
+    expect(o.listAdminOrders({ view: "active" })[0].designs.map((d) => d.design)).toEqual(["1992", "1991 Spiderman"]); // each once, top first
+    o.setStatus(flipped, "cancelled"); // out of the way of the checks below
     expect(items.itemDesign(snapshot.fields, { dn: "  " }, "1992")).toBe("1992"); // an empty box falls back
     expect(items.itemDesign([], {}, null)).toBeNull();
 

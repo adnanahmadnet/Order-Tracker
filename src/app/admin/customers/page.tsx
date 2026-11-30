@@ -5,6 +5,7 @@ import { syncActiveItems } from "@/lib/item-sync";
 import { BAND_CLASS, BAND_LABEL, daysLeftText, daysUntil } from "@/lib/colour";
 import { EmptyState, PageHeader, Ruler, btnPrimary, btnSecondary, card, fmtDate, fmtDay, input } from "@/components/ui";
 import { Icon } from "@/components/Icon";
+import { DesignChips } from "@/components/DesignChips";
 import { WhatsAppNotice } from "@/components/WhatsAppNotice";
 import { orderNotices, type OrderNoticeKind } from "@/lib/notify";
 import { moveOrderAction } from "../actions";
@@ -12,9 +13,10 @@ import { moveOrderAction } from "../actions";
 export default async function Customers({
   searchParams,
 }: {
-  searchParams: Promise<{ master?: string; notify?: string; show?: string; sort?: string; draft?: string }>;
+  searchParams: Promise<{ master?: string; notify?: string; show?: string; sort?: string; draft?: string; dn?: string }>;
 }) {
-  const { master, notify, show, sort, draft } = await searchParams;
+  const { master, notify, show, sort, draft, dn } = await searchParams;
+  const allDesigns = dn === "all"; // the chip "Show all design numbers": every card starts unfolded
   const byDue = sort === "due"; // the chip "Sort by due date": earliest Karigar due date first
   const [kind, nid] = (notify ?? "").split(":");
   const notices = kind && nid ? orderNotices(kind as OrderNoticeKind, Number(nid)) : [];
@@ -46,11 +48,12 @@ export default async function Customers({
   // by due date: the earliest first; orders with the same date keep their priority order
   const rank = new Map(everyone.map((r, i) => [r.id, i]));
   const rows = byDue ? [...picked].sort((a, b) => a.karigarDueDate.localeCompare(b.karigarDueDate) || (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)) : picked;
-  const href = (to?: string, due: boolean = byDue) => {
+  const href = (to?: string, due: boolean = byDue, designs: boolean = allDesigns) => {
     const q = new URLSearchParams();
     if (masterId) q.set("master", String(masterId));
     if (to) q.set("show", to);
     if (due) q.set("sort", "due");
+    if (designs) q.set("dn", "all");
     return `/admin/customers${q.size ? `?${q}` : ""}`;
   };
   const back = href(show);
@@ -114,6 +117,11 @@ export default async function Customers({
         <Link href={href(show, !byDue)} className={chip(byDue)} aria-pressed={byDue} title={byDue ? "Back to the priority order" : "Show the earliest due date first"}>
           <Icon name={byDue ? "check" : "clock"} className="h-4 w-4" /> {byDue ? "Sorted by due date" : "Sort by due date"}
         </Link>
+        {everyone.some((r) => r.designs.length > 1) && (
+          <Link href={href(show, byDue, !allDesigns)} scroll={false} className={chip(allDesigns)} aria-pressed={allDesigns} title={allDesigns ? "Show only the first design number" : "Show every design number on every customer"}>
+            <Icon name={allDesigns ? "check" : "designs"} className="h-4 w-4" /> {allDesigns ? "Showing all design numbers" : "Show all design numbers"}
+          </Link>
+        )}
       </nav>
 
       {byDue && rows.length > 0 && (
@@ -138,6 +146,7 @@ export default async function Customers({
         <form className="flex w-full flex-wrap gap-2">
           {show && <input type="hidden" name="show" value={show} />}
           {byDue && <input type="hidden" name="sort" value="due" />}
+          {allDesigns && <input type="hidden" name="dn" value="all" />}
           <select name="master" defaultValue={masterId ?? ""} className={`${input} min-w-0 flex-1 basis-40`}>
             <option value="">All masters</option>
             {masters.map((m) => (
@@ -179,13 +188,16 @@ export default async function Customers({
                   <span aria-hidden className={`absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-paper-2 ${dot} ${tone === "red" ? "shadow-[0_0_8px_2px_rgb(200_30_30/0.6)] motion-safe:animate-pulse" : ""}`} />
                 </span>
                 {/* the link stretches over the whole card (the ::after), so a click anywhere opens the customer; the arrows sit above it */}
-                <Link href={`/admin/orders/${o.id}`} className="group min-w-0 flex-1 basis-48 after:absolute after:inset-0 after:content-['']" aria-label={`Open customer ${o.customerName}`}>
-                  <p className="flex flex-wrap items-center gap-2 text-xl font-medium leading-snug">
-                    <span className="rounded-lg bg-accent-soft px-2 py-0.5 text-base text-accent-deep">#{o.orderNumber}</span>
-                    <span className="break-words group-hover:underline">{o.customerName}</span>
-                    {o.designNumber && <span className="rounded-lg border border-rule bg-paper-3/60 px-2 py-0.5 text-sm font-medium text-ink-2">{o.designNumber}</span>}
+                <div className="min-w-0 flex-1 basis-48">
+                  <div className="flex flex-wrap items-center gap-2 text-xl font-medium leading-snug">
+                    <Link href={`/admin/orders/${o.id}`} className="group flex min-w-0 flex-wrap items-center gap-2 after:absolute after:inset-0 after:content-['']" aria-label={`Open customer ${o.customerName}`}>
+                      <span className="rounded-lg bg-accent-soft px-2 py-0.5 text-base text-accent-deep">#{o.orderNumber}</span>
+                      <span className="break-words group-hover:underline">{o.customerName}</span>
+                    </Link>
+                    {/* the top item's design number; "+N" shows the others next to it */}
+                    <DesignChips key={String(allDesigns)} orderId={o.id} designs={o.designs} open={allDesigns} />
                     {!o.sentAt && <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-800">Draft, not sent</span>}
-                  </p>
+                  </div>
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
                     {o.itemLabels.length > 0 ? (
                       o.itemLabels.map((l, n) => (
@@ -197,7 +209,7 @@ export default async function Customers({
                       <span>No items yet</span>
                     )}
                   </p>
-                </Link>
+                </div>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                   <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium ${pill}`}>
                     <Icon name="clock" className="h-4 w-4" />

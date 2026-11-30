@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, lt, max, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { itemStages, masters, orderItems, orders, photos, shipmentItems, shipments, stageEvents, type OrderStatus } from "@/db/schema";
-import { cleanValues, fieldProgress, isTextEditable, withAutoValues, type ItemValues, type NewItem } from "./items";
+import { cleanValues, fieldProgress, isTextEditable, itemDesign, withAutoValues, type ItemValues, type NewItem } from "./items";
 import { createStageRows, orderProgress, referencePhotos } from "./stages";
 import { cardTrack, orderStage } from "./track";
 import { assignedMasterIds, assignedTo, cleanMasterIds, masterNames, mine, setAssignedMasters } from "./assign";
@@ -17,7 +17,7 @@ export type OrderInput = {
   masterId: number; // the main master (the first one)
   masterIds?: number[]; // every master of the order, main one first; leave out for just masterId
   details: string;
-  designNumber?: string; // this order's own Design Number (kept in capitals, never used twice)
+  designNumber?: string; // the order's own Design Number (kept in capitals); not on the office form any more: left out = unchanged
 };
 
 /** A Design Number as it is stored: no spaces at the ends, in capitals. Empty means none. */
@@ -33,12 +33,21 @@ export function checkDesignNumbers(input: { designNumber?: string | null }, ownI
   return null;
 }
 
+/** One design number on an order, with the items that have it (none: it is only the order's old number). */
+export type OrderDesign = { design: string; items: { id: number; label: string }[] };
+
 /** Split the input into the columns of the order and the full list of masters. */
 function splitMasters(input: OrderInput) {
   const { masterIds: given, designNumber, ...rest } = input;
   const ids = cleanMasterIds(given?.length ? given : [input.masterId]);
   return {
-    cols: { ...rest, eventDate: input.eventDate?.trim() || null, masterId: ids[0] ?? input.masterId, designNumber: cleanDesignNumber(designNumber) },
+    cols: {
+      ...rest,
+      eventDate: input.eventDate?.trim() || null,
+      masterId: ids[0] ?? input.masterId,
+      // only when given: saving the office form must not wipe the number an older order already has
+      ...(designNumber !== undefined ? { designNumber: cleanDesignNumber(designNumber) } : {}),
+    },
     ids: ids.length ? ids : [input.masterId],
   };
 }
@@ -129,7 +138,7 @@ export function updateOrder(id: number, input: OrderInput, itemValues: Map<numbe
     setAssignedMasters(tx, id, ids);
     // the customer name and delivery date fields follow the order
     for (const item of tx.select().from(orderItems).where(eq(orderItems.orderId, id)).all()) {
-      const values = withAutoValues(item.snapshot.fields, item.values, { ...cols, orderNumber: old.orderNumber }, old);
+      const values = withAutoValues(item.snapshot.fields, item.values, { ...old, ...cols }, old);
       if (JSON.stringify(values) !== JSON.stringify(item.values)) tx.update(orderItems).set({ values }).where(eq(orderItems.id, item.id)).run();
     }
   });
@@ -237,7 +246,7 @@ export function listAdminOrders(opts: { masterId?: number; view: "active" | "fin
     ...order,
     masterIds: assignedMasterIds(order.id),
     stage: order.status === "active" ? orderStage(order.id) : null,
-    ...(order.status === "active" ? { progress: orderProgress(order.id), ...cardInfo(order.id) } : { progress: { done: 0, total: 0 }, itemLabels: [] as string[], fields: { filled: 0, total: 0 } }),
+    ...(order.status === "active" ? { progress: orderProgress(order.id), ...cardInfo(order.id, order.designNumber) } : { progress: { done: 0, total: 0 }, itemLabels: [] as string[], fields: { filled: 0, total: 0 }, topDesign: order.designNumber, designs: [] as OrderDesign[] }),
     masterName: masterNames(order.id).join(", ") || masterName,
     flags: order.status === "active" ? orderFlags(order.karigarDueDate, lastActivityAt(order.id)) : null,
     band: (order.status === "active"
@@ -286,7 +295,7 @@ function closedCutoff(now: Date) {
 }
 
 /** What a master's order card shows besides the title: the items on the order and how many fields are filled in. */
-function cardInfo(orderId: number) {
+function cardInfo(orderId: number, orderDesign: string | null) {
   const items = listItems(orderId);
   let filled = 0;
   let total = 0;
@@ -295,7 +304,19 @@ function cardInfo(orderId: number) {
     filled += p.filled;
     total += p.total;
   }
-  return { itemLabels: items.map((i) => i.label), fields: { filled, total } };
+  // the card's design number is the TOP item's own; without one, the order's old number (if it has one)
+  const top = items[0];
+  const topDesign = top ? itemDesign(top.snapshot.fields, top.values, orderDesign) : orderDesign;
+  // every design number on the order, the top one first, each once: only items that have a number of their own count
+  const designs: OrderDesign[] = topDesign ? [{ design: topDesign, items: [] }] : [];
+  for (const it of items) {
+    if (itemDesign(it.snapshot.fields, it.values) === null) continue; // no number typed on this item
+    const own = itemDesign(it.snapshot.fields, it.values, orderDesign)!;
+    let entry = designs.find((d) => d.design.toLowerCase() === own.toLowerCase());
+    if (!entry) designs.push((entry = { design: own, items: [] }));
+    entry.items.push({ id: it.id, label: it.label });
+  }
+  return { itemLabels: items.map((i) => i.label), fields: { filled, total }, topDesign, designs };
 }
 
 export function masterDashboard(masterId: number, now = new Date()) {
@@ -313,7 +334,7 @@ export function masterDashboard(masterId: number, now = new Date()) {
       band: colourBand(r.karigarDueDate, now),
       progress: orderProgress(r.id),
       flags: orderFlags(r.karigarDueDate, lastActivityAt(r.id), now),
-      ...cardInfo(r.id),
+      ...cardInfo(r.id, r.designNumber),
       track: cardTrack(r.id),
     }));
   const cutoff = closedCutoff(now).getTime();
