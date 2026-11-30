@@ -48,7 +48,14 @@ export async function completeStageAction(f: FormData) {
   const orderId = Number(f.get("orderId"));
   const master = await requireMaster(token);
   if (!master) redirect(`/m/${token}`);
-  const res = completeStage({ by: "master", masterId: master.id }, Number(f.get("itemId")), String(f.get("stageKey") ?? ""));
+  const itemId = Number(f.get("itemId"));
+  const stageKey = String(f.get("stageKey") ?? "");
+  const res = completeStage({ by: "master", masterId: master.id }, itemId, stageKey);
+  // from "My pending work" he stays there and sees what he finished, with a way to take it back
+  if (f.get("from") === "pending") {
+    if (res.ok) redirect(`/m/${token}/pending?done=${itemId}&step=${encodeURIComponent(stageKey)}`);
+    redirect(`/m/${token}/pending${res.reason === "not-open" ? "" : "?e=not-finished"}`); // not-open: a second tap
+  }
   redirect(`/m/${token}/orders/${orderId}${res.ok ? "" : `?e=${res.reason}`}`);
 }
 
@@ -59,6 +66,7 @@ export async function undoStageAction(f: FormData) {
   const master = await requireMaster(token);
   if (!master) redirect(`/m/${token}`);
   const res = undoStage({ by: "master", masterId: master.id }, Number(f.get("itemId")), String(f.get("stageKey") ?? ""));
+  if (f.get("from") === "pending") redirect(`/m/${token}/pending${res.ok ? "" : "?e=undo-no"}`);
   redirect(`/m/${token}/orders/${orderId}${res.ok ? "" : "?e=undo-no"}`);
 }
 

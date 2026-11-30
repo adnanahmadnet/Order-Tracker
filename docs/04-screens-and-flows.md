@@ -236,3 +236,4 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Master step card: tile, name and days, full-width Mark complete, then Add image and Add note as full-width buttons (24 Nov 2026).
 - Item cards, item lists, the cart and each item's printed page show the item's own design number when its Design number box is filled, else the order's (30 Nov 2026).
 - Customer form: with two items of the same kind, a "Copy from another item" card (a button named after the other item) fills one from the other, with the pictures under the boxes (not the design number or reference pictures); the office changes what differs and saves (30 Nov 2026).
+- Master "My pending work": each step has Mark complete (or says why it cannot be finished yet); after it the page shows "Step finished." with Undo this step (30 Nov 2026).

@@ -1,15 +1,18 @@
 import Link from "next/link";
-import { fmtDay } from "./ui";
+import { btnPrimary, fmtDay } from "./ui";
 import { PhotoUpload } from "./PhotoUpload";
 import { StepPicture } from "./StepPicture";
 import { daysUntil } from "@/lib/colour";
+import { completeStageAction } from "@/app/m/actions";
+import { Icon } from "./Icon";
 import type { PendingStep } from "@/lib/item-search";
 
 const SHOWN = 6;
 
 /**
  * For a master: what is waiting for him, one card for each order (customer, design number, due date) with a line for each item inside (the step it is at),
- * nearest due date first. When the step takes a photo, "Take photo" opens the camera straight away.
+ * nearest due date first. When the step takes a photo, "Take photo" opens the camera straight away, and "Mark complete"
+ * finishes the step right here (the same rules as on the order page).
  */
 export function PendingWork({ token, steps, all = false }: { token: string; steps: PendingStep[]; all?: boolean }) {
   if (steps.length === 0) return null;
@@ -71,7 +74,24 @@ export function PendingWork({ token, steps, all = false }: { token: string; step
                       </div>
                     </Link>
                     {x.confirmed && x.photoRule !== "none" && (
-                      <PhotoUpload endpoint={`/api/m/${token}/photos`} fields={{ itemId: String(x.itemId), stageKey: x.stepKey }} label="Take photo" camera />
+                      <PhotoUpload endpoint={`/api/m/${token}/photos`} fields={{ itemId: String(x.itemId), stageKey: x.stepKey }} label="Take photo" camera quiet />
+                    )}
+                    {x.canComplete && (
+                      <form action={completeStageAction}>
+                        <input type="hidden" name="token" value={token} />
+                        <input type="hidden" name="orderId" value={x.orderId} />
+                        <input type="hidden" name="itemId" value={x.itemId} />
+                        <input type="hidden" name="stageKey" value={x.stepKey} />
+                        <input type="hidden" name="from" value="pending" />
+                        <button className={`${btnPrimary} w-full gap-2`}>
+                          <Icon name="check" className="h-5 w-5" /> Mark complete
+                        </button>
+                      </form>
+                    )}
+                    {x.confirmed && x.blocked && (
+                      <p className="text-base text-muted">
+                        {x.blocked === "approval" ? "Waiting for approval" : x.blocked === "photo" ? "Add a photo to finish this step." : "Open the order to finish this step."}
+                      </p>
                     )}
                   </li>
                 ))}

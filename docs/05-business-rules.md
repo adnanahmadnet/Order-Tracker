@@ -139,3 +139,5 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 87. Each item shows its own design number (the item's Design number box), on screen and on its printed page and slip; only an item without one shows the order's number. So a second garment of the same customer can have a different design. (Client request, 30 Nov 2026.)
 
 88. The office can fill a second item of the same kind by copying the first one's values (measurements, notes and the pictures under those boxes), then change what differs. The design number and the reference pictures are not copied. (Client request, 30 Nov 2026.)
+
+89. A master can finish a step straight from "My pending work", under the same rules as on the order (confirmed order, needed photo, needed fields), and can undo it there. (Client request, 30 Nov 2026.)

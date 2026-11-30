@@ -164,6 +164,8 @@ export type PendingStep = {
   stepLabel: string;
   photoRule: string; // none | optional | upload | required
   confirmed: boolean; // the master has confirmed the order; he cannot work before
+  canComplete: boolean; // "Mark complete" can be pressed right here
+  blocked: "photo" | "approval" | "fields" | null; // why not, for a confirmed order
   karigarDueDate: string;
 };
 
@@ -175,6 +177,10 @@ export function pendingWork(masterId: number): PendingStep[] {
     const now = itemStageViews(r.itemId).find((s) => s.status !== "done");
     if (!now) continue;
     const order = db.select({ confirmedAt: orders.confirmedAt }).from(orders).where(eq(orders.id, r.orderId)).get();
+    const confirmed = !!order?.confirmedAt;
+    const blocked = !now.photoOk
+      ? now.photo === "required" && now.latestPhoto?.status === "pending" ? "approval" : "photo"
+      : !now.fieldsOk ? "fields" : null;
     out.push({
       itemId: r.itemId,
       orderId: r.orderId,
@@ -186,7 +192,9 @@ export function pendingWork(masterId: number): PendingStep[] {
       stepKey: now.key,
       stepLabel: now.label,
       photoRule: now.photo,
-      confirmed: !!order?.confirmedAt,
+      confirmed,
+      canComplete: confirmed && now.status === "open" && blocked === null,
+      blocked,
       karigarDueDate: r.karigarDueDate,
     });
   }
