@@ -24,6 +24,8 @@ export function PictureInput({
   inline,
   tall = false,
   pasteOnly = false,
+  composer,
+  savedThumbs,
 }: {
   name: string;
   pasteInto?: string[];
@@ -34,6 +36,10 @@ export function PictureInput({
   tall?: boolean;
   /** no button: only a picture pasted into the named text box is kept (its small thumbnail shows under the box) */
   pasteOnly?: boolean;
+  /** a writing box drawn as one frame with its pictures: the text on top, the pictures, then an "Add pictures" bar */
+  composer?: ReactNode;
+  /** with composer: the pictures saved earlier, shown in the same row as the new ones */
+  savedThumbs?: ReactNode;
 }) {
   const store = useContext(PictureStore);
   const box = useRef<HTMLInputElement>(null);
@@ -109,9 +115,9 @@ export function PictureInput({
   useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
 
   /** the chosen pictures: small ones in the row beside a box (small = 40px), a bit bigger on their own */
-  const thumbs = (small: boolean) =>
+  const thumbs = (small: boolean, bare = false) =>
     urls.length === 0 ? null : (
-      <div className={small ? "mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-2" : "flex flex-wrap gap-2"}>
+      <div className={bare ? "contents" : small ? "mt-2 flex flex-wrap items-center gap-2 border-t border-rule pt-2" : "flex flex-wrap gap-2"}>
         {urls.map((u, i) => (
           <div key={u} className="relative">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -128,6 +134,38 @@ export function PictureInput({
         ))}
       </div>
     );
+
+  if (composer) {
+    return (
+      <div className="space-y-2">
+        <input ref={box} type="file" name={name} form={form} accept="image/*" multiple onChange={onPick} className="hidden" />
+        <div className="overflow-hidden rounded-2xl border border-rule-2 bg-white focus-within:border-accent focus-within:ring-2 focus-within:ring-accent">
+          {composer}
+          {(savedThumbs || urls.length > 0) && (
+            <div className="flex flex-wrap gap-3 px-4 pb-3 pt-2">
+              {savedThumbs}
+              {thumbs(false, true)}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-rule bg-paper px-3 py-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => box.current?.click()}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-soft px-4 text-base font-medium text-accent-deep hover:brightness-95 disabled:opacity-60"
+            >
+              <Icon name={busy ? "clock" : "picture"} className="h-5 w-5" />
+              {busy ? "Preparing..." : "Add pictures"}
+            </button>
+            <span className="text-sm text-muted" role="status">
+              {files.length > 0 ? `${files.length} new, kept when you save.` : "or paste one with Ctrl+V"}
+            </span>
+          </div>
+        </div>
+        {error && <p className="text-base font-medium text-thread">{error}</p>}
+      </div>
+    );
+  }
 
   if (pasteOnly) {
     return (

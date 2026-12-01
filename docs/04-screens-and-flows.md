@@ -243,3 +243,4 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - WhatsApp buttons (banner, Masters, Reminders) open WhatsApp in the same window, not a new one (1 Dec 2026).
 - Live board: a Master row (All masters, or one master, with order counts) filters the whole board; the address `/live?master=<id>` opens it for that master (1 Dec 2026).
 - Reminders: tiles (Overdue, Due soon, No update, Late steps) filter the cards; each card shows the reasons as coloured tags and a WhatsApp button for the master (1 Dec 2026).
+- Extra notes (1 Dec 2026): one card with the writing box, its pictures in a row and an "Add pictures" button inside the same frame.

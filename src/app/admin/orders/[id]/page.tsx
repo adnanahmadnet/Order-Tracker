@@ -26,7 +26,7 @@ import { syncActiveItems } from "@/lib/item-sync";
 import { RemakeBox } from "@/components/RemakeBox";
 import { ADD_ITEM_FORM, AddItemBox } from "@/components/AddItemBox";
 import { Icon } from "@/components/Icon";
-import { Notice, btnDanger, btnPrimary, btnSecondary, fmtDate, Field, textarea } from "@/components/ui";
+import { Notice, btnDanger, btnPrimary, btnSecondary, fmtDate } from "@/components/ui";
 import { addItemAction, instructionAction, refreshItemAction, removeItemAction, saveOrderAction, setStatusAction, stepAdminAction, stepNoteAction } from "../../actions";
 
 const REFRESH_ERRORS: Record<string, string> = {
@@ -221,14 +221,7 @@ export default async function EditOrder({
 
 
           {/* last on the page, but part of the customer form above (form="order-form"), so Save changes saves it */}
-          <Field label="Extra notes for this customer">
-            <NotePictures
-              orderId={order.id}
-              saved={notePhotos(order.id)}
-              form="order-form"
-              inline={<textarea name="details" form="order-form" rows={2} defaultValue={order.details} className={textarea} aria-label="Extra notes for this customer" />}
-            />
-          </Field>
+          <NotePictures orderId={order.id} saved={notePhotos(order.id)} form="order-form" defaultValue={order.details} />
 
           {/* the controls of "Add another item" sit in the form above, under the masters, and send to this empty form */}
           <form id={ADD_ITEM_FORM} action={addItemAction} />

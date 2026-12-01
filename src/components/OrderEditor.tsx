@@ -17,7 +17,7 @@ import { OrderVideoBox, type VideoRow } from "./OrderVideoBox";
 import { FieldProgress } from "./FieldProgress";
 import type { DesignOption } from "./DesignPicker";
 import { Icon } from "./Icon";
-import { Field, RequiredMark, btnPrimary, btnSecondary, input, textarea, card } from "./ui";
+import { Field, RequiredMark, btnPrimary, btnSecondary, input, card } from "./ui";
 
 type Master = { id: number; name: string };
 
@@ -443,11 +443,7 @@ export function OrderEditor({
         </section>
       ))}
 
-      {!formId && (
-        <Field label="Extra notes for this customer">
-          <NotePictures inline={<textarea name="details" rows={2} defaultValue={pick("details", base.details)} className={textarea} aria-label="Extra notes for this customer" />} />
-        </Field>
-      )}
+      {!formId && <NotePictures defaultValue={pick("details", base.details)} />}
 
       {/* after the warning, the next press goes through even with these empty */}
       {state.missing.length > 0 && <input type="hidden" name="confirmMissing" value="1" />}
