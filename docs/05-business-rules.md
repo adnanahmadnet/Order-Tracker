@@ -149,3 +149,5 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 92. The office can change the admin password only by giving the current one; a change signs out every earlier sign-in. A forgotten password is reset on the server. (Client request, 1 Dec 2026.)
 
 93. The office chooses per item whether its design number shows on the Customers list; a number shared by several items shows once. The master is not affected. (Client request, 1 Dec 2026.)
+
+94. The Live board shows every master's live orders, or only one master's when chosen; an order shared by masters shows for each of them. (Client request, 1 Dec 2026.)

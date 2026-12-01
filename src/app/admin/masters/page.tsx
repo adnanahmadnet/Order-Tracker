@@ -85,7 +85,6 @@ export default async function Masters({ searchParams }: { searchParams: Promise<
 
               <a
                 href={wa}
-                target="_blank"
                 rel="noreferrer"
                 className="flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-4 text-lg font-semibold text-white hover:brightness-95"
               >

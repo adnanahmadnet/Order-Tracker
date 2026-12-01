@@ -41,5 +41,7 @@ describe("admin session", () => {
     expect(safeNext("/m/abc")).toBe("/admin");
     expect(safeNext("/admin/login")).toBe("/admin");
     expect(safeNext(null)).toBe("/admin");
+    expect(safeNext("/live?master=2&sort=my")).toBe("/live?master=2&sort=my");
+    expect(safeNext("/liveanything")).toBe("/admin");
   });
 });

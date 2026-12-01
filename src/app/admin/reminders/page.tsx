@@ -23,7 +23,7 @@ export default function Reminders() {
                 <li key={x}>{x}</li>
               ))}
             </ul>
-            <a href={r.link} target="_blank" rel="noreferrer" className={`${btnPrimary} w-full`}>
+            <a href={r.link} rel="noreferrer" className={`${btnPrimary} w-full`}>
               Remind {r.masterName} on WhatsApp
             </a>
             {!r.hasNumber && <p className="text-base">No number saved for this master. Choose the chat yourself.</p>}

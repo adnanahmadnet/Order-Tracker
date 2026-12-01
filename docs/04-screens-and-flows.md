@@ -240,3 +240,5 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Customers list: the design number beside the name is the top item's; with more, "+N" shows the others side by side and "Show all design numbers" does it for every card; a number opens the customer at its item (1 Dec 2026).
 - Admin sign-in: "Change password" asks for the current password and the new one twice, then goes back to sign-in (1 Dec 2026).
 - Customer form: each item has a switch "Show design number on Customers list" in its card header (1 Dec 2026).
+- WhatsApp buttons (banner, Masters, Reminders) open WhatsApp in the same window, not a new one (1 Dec 2026).
+- Live board: a Master row (All masters, or one master, with order counts) filters the whole board; the address `/live?master=<id>` opens it for that master (1 Dec 2026).

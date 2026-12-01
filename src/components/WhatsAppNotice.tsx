@@ -22,7 +22,7 @@ function Row({ notice }: { notice: Notice }) {
           <p className="text-sm text-muted">No WhatsApp number saved for {notice.masterName}. You can pick the chat yourself.</p>
         )}
       </div>
-      <a href={notice.link} target="_blank" rel="noreferrer" className={`${btn} !bg-ok-soft !text-ok hover:!brightness-95`}>
+      <a href={notice.link} rel="noreferrer" className={`${btn} !bg-ok-soft !text-ok hover:!brightness-95`}>
         Send on WhatsApp to {notice.masterName}
       </a>
     </div>

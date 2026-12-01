@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { BAND_LABEL, daysLeftText, daysUntil } from "@/lib/colour";
 import { Icon } from "@/components/Icon";
 import { fmtDay } from "@/components/ui";
+import { listMasters } from "@/lib/masters";
 import { listAdminOrders } from "@/lib/orders";
 
 export const dynamic = "force-dynamic";
@@ -53,6 +54,18 @@ function compareBy(s: SortKey, dir: "asc" | "desc") {
 
 const openOrder = (id: number) => `/admin/orders/${id}`;
 
+/** The board's address: which master (none = all), the sort, and whether every pending order is listed. */
+function liveHref(p: { master?: number; sort?: SortKey; dir?: "asc" | "desc"; all?: boolean }) {
+  const q = new URLSearchParams();
+  if (p.master) q.set("master", String(p.master));
+  if (p.sort) q.set("sort", p.sort);
+  if (p.dir === "desc") q.set("dir", "desc");
+  if (p.all) q.set("all", "1");
+  return q.size ? `/live?${q}` : "/live";
+}
+
+const pill = (on: boolean) => `rounded-full border px-4 py-1.5 font-medium transition-colors ${on ? "border-ink bg-ink text-white" : "border-rule-2 bg-paper-2 hover:bg-paper-3"}`;
+
 /** The date the list is sorted by is tinted in every row, so it is clear which date the order follows. */
 const SORTED_CELL = "-mx-2 rounded-xl bg-accent-soft px-2 py-1 font-medium";
 
@@ -66,7 +79,7 @@ function tag(r: Row) {
  * to watch, and every pending order with its progress. It refreshes itself every 5 seconds. Admin sign-in is needed once;
  * the sign-in stays for 30 days, so the TV can stay on.
  */
-export default async function Live({ searchParams }: { searchParams: Promise<{ sort?: string; dir?: string; all?: string }> }) {
+export default async function Live({ searchParams }: { searchParams: Promise<{ master?: string; sort?: string; dir?: string; all?: string }> }) {
   if (!(await isAdmin())) redirect("/admin/login?next=/live");
   const q = await searchParams;
   const chosenSort = SORTS.some((s) => s.key === q.sort);
@@ -76,7 +89,16 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ s
   // "All" on its own: every order, in the usual order (nearest Karigar deadline), and no sort button or date is highlighted
   const allOnly = showAll && !chosenSort;
 
-  const rows = listAdminOrders({ view: "active" });
+  const everyone = listAdminOrders({ view: "active" });
+  // one master's board (?master=<id>), else everybody's; an order with several masters is on each one's board
+  const masters = listMasters();
+  const master = masters.find((m) => String(m.id) === q.master);
+  const rows = master ? everyone.filter((r) => r.masterIds.includes(master.id)) : everyone;
+  const choices = masters
+    .map((m) => ({ ...m, orders: everyone.filter((r) => r.masterIds.includes(m.id)).length }))
+    .filter((m) => m.active || m.orders > 0 || m.id === master?.id);
+  // changing the master keeps the sort and "All"
+  const masterHref = (id?: number) => liveHref({ master: id, sort: chosenSort ? sort : undefined, dir, all: showAll });
   const overdue = rows.filter(late);
   const urgent = rows.filter((r) => r.band === "red");
   const ready = rows.filter((r) => r.stage === "Ready to ship");
@@ -90,7 +112,9 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ s
   // the list: the earliest date first, by the date the office chose (ties: the Karigar deadline, then the order number)
   const byDeadline = [...rows].sort(compareBy(sort, dir));
   const shown = showAll ? byDeadline : byDeadline.slice(0, LIST_LIMIT);
-  const listHref = (s: SortKey, d: "asc" | "desc", all: boolean) => `/live?sort=${s}${d === "desc" ? "&dir=desc" : ""}${all ? "&all=1" : ""}`;
+  const listHref = (s: SortKey, d: "asc" | "desc", all: boolean) => liveHref({ master: master?.id, sort: s, dir: d, all });
+  const plainHref = liveHref({ master: master?.id }); // the usual list
+  const allHref = liveHref({ master: master?.id, all: true });
   const sorted = !allOnly; // a sort (the chosen one, or the default Karigar due) is in use: its button and its date are highlighted
   const sortLabel = SORTS.find((s) => s.key === sort)!.label;
   const sameDates = new Set(rows.map((r) => sortDate(r, sort))).size <= 1; // every order has the same date, so the order cannot change
@@ -115,7 +139,21 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ s
           </div>
         </header>
 
-        <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {choices.length > 0 && (
+          <nav aria-label="Show one master" className="flex flex-wrap items-center gap-2 text-base sm:text-lg">
+            <span className="text-muted">Master</span>
+            <Link href={masterHref()} aria-current={master ? undefined : "true"} className={pill(!master)}>
+              All masters ({everyone.length})
+            </Link>
+            {choices.map((m) => (
+              <Link key={m.id} href={masterHref(m.id)} aria-current={master?.id === m.id ? "true" : undefined} className={pill(master?.id === m.id)}>
+                {m.name} ({m.orders})
+              </Link>
+            ))}
+          </nav>
+        )}
+
+        <section aria-label="Totals"className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {tiles.map((t) => (
             <div key={t.label} className="rounded-3xl border border-rule-2 bg-paper-2 shadow-sm px-6 py-5">
               <p className="text-lg text-muted sm:text-xl">{t.label}</p>
@@ -180,9 +218,9 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ s
               })}
               <span aria-hidden className="mx-1 hidden h-6 w-px bg-rule-2 sm:block" />
               <Link
-                href={allOnly ? "/live" : "/live?all=1"} // All shows every order and clears the sort; pressed again it goes back to the usual list
+                href={allOnly ? plainHref : allHref} // All shows every order and clears the sort; pressed again it goes back to the usual list
                 aria-current={showAll ? "true" : undefined}
-                className={`rounded-full border px-4 py-1.5 font-medium transition-colors ${showAll ? "border-ink bg-ink text-white" : "border-rule-2 bg-paper-2 hover:bg-paper-3"}`}
+                className={pill(showAll)}
               >
                 All ({rows.length})
               </Link>
@@ -252,7 +290,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ s
             })}
             {byDeadline.length > LIST_LIMIT && (
               <li className="px-2 text-lg">
-                <Link href={allOnly ? "/live" : listHref(sort, dir, !showAll)} className="font-medium underline underline-offset-4">
+                <Link href={allOnly ? plainHref : listHref(sort, dir, !showAll)} className="font-medium underline underline-offset-4">
                   {showAll ? "Show fewer" : `Show all ${byDeadline.length} (+${byDeadline.length - LIST_LIMIT} more)`}
                 </Link>
               </li>
