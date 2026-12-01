@@ -64,13 +64,18 @@ export function orderFlags(karigarDueDate: string, lastActivity: Date, now: Date
 
 export const needsReminder = (f: Flags) => f.overdue || f.dueSoon || f.stale;
 
+/** Why an order is on the list: past its due date, due soon, no update for a while, or a step past its days. */
+export type ReminderKind = "late" | "soon" | "quiet" | "step";
+
 export type Reminder = {
   orderId: number;
   orderNumber: number;
   customerName: string;
   masterName: string;
   hasNumber: boolean;
-  reasons: string[];
+  reasons: string[]; // the words of `tags`
+  tags: { kind: ReminderKind; text: string }[];
+  karigarDueDate: string;
   link: string; // prefilled WhatsApp message (most urgent reason first)
 };
 
@@ -83,17 +88,17 @@ export function remindersList(now: Date = new Date()): Reminder[] {
     .where(and(eq(orders.status, "active"), isNotNull(orders.sentAt)))
     .all();
 
-  const out: (Reminder & { due: string })[] = [];
+  const out: Reminder[] = [];
   for (const { o, m } of rows) {
     const f = orderFlags(o.karigarDueDate, lastActivityAt(o.id), now);
     const late = lateSteps(o.id, now);
     if (!needsReminder(f) && late.length === 0) continue;
     const c = { masterName: m.name, token: m.token, orderNumber: o.orderNumber, customer: o.customerName };
-    const reasons: string[] = [];
-    if (f.overdue) reasons.push(`Overdue by ${f.daysOverdue} day${f.daysOverdue === 1 ? "" : "s"}`);
-    else if (f.dueSoon) reasons.push(f.daysLeft === 0 ? "Due today" : `Due in ${f.daysLeft} day${f.daysLeft === 1 ? "" : "s"}`);
-    if (f.stale) reasons.push(`No update for ${f.idleDays} days`);
-    for (const l of late) reasons.push(`${l.itemLabel}: ${l.step} is ${l.lateDays} day${l.lateDays === 1 ? "" : "s"} late`);
+    const tags: Reminder["tags"] = [];
+    if (f.overdue) tags.push({ kind: "late", text: `Overdue by ${f.daysOverdue} day${f.daysOverdue === 1 ? "" : "s"}` });
+    else if (f.dueSoon) tags.push({ kind: "soon", text: f.daysLeft === 0 ? "Due today" : `Due in ${f.daysLeft} day${f.daysLeft === 1 ? "" : "s"}` });
+    if (f.stale) tags.push({ kind: "quiet", text: `No update for ${f.idleDays} days` });
+    for (const l of late) tags.push({ kind: "step", text: `${l.itemLabel}: ${l.step} is ${l.lateDays} day${l.lateDays === 1 ? "" : "s"} late` });
     const info = orderInfo(o.id);
     const text = f.overdue
       ? messages.overdue({ ...c, dueDate: o.karigarDueDate, days: f.daysOverdue, info })
@@ -108,10 +113,11 @@ export function remindersList(now: Date = new Date()): Reminder[] {
       customerName: o.customerName,
       masterName: m.name,
       hasNumber: !!m.whatsappNumber,
-      reasons,
+      reasons: tags.map((t) => t.text),
+      tags,
       link: waLink(m.whatsappNumber, text),
-      due: o.karigarDueDate,
+      karigarDueDate: o.karigarDueDate,
     });
   }
-  return out.sort((a, b) => a.due.localeCompare(b.due)).map(({ due, ...r }) => (void due, r));
+  return out.sort((a, b) => a.karigarDueDate.localeCompare(b.karigarDueDate));
 }

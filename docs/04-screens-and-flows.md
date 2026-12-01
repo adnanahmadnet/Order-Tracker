@@ -242,3 +242,4 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Customer form: each item has a switch "Show design number on main screens" in its card header. The master's home card, order page and pending work show the same numbers as the Customers list, with "+N" for the others; a number opens the order at its item (1 Dec 2026).
 - WhatsApp buttons (banner, Masters, Reminders) open WhatsApp in the same window, not a new one (1 Dec 2026).
 - Live board: a Master row (All masters, or one master, with order counts) filters the whole board; the address `/live?master=<id>` opens it for that master (1 Dec 2026).
+- Reminders: tiles (Overdue, Due soon, No update, Late steps) filter the cards; each card shows the reasons as coloured tags and a WhatsApp button for the master (1 Dec 2026).

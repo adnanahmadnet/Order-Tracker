@@ -79,6 +79,8 @@ describe("flags and reminders", () => {
     expect(list.map((x) => x.customerName)).toEqual(["Late", "Soon"]); // earliest due first, "Fine" and cancelled left out
     expect(list[0]).toMatchObject({ orderId: late, hasNumber: true, reasons: ["Overdue by 3 days"] });
     expect(list[0].link).toContain("https://wa.me/92300111?text=");
+    expect(list[0].tags).toEqual([{ kind: "late", text: "Overdue by 3 days" }]); // what the page colours and filters by
+    expect(list[1].tags.map((x) => x.kind)).toEqual(["soon"]);
     const text = decodeURIComponent(list[0].link);
     expect(text).toContain("This order is LATE.");
     expect(text).toContain("Late by 3 days");
