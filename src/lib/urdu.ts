@@ -36,6 +36,8 @@ export const URDU: Record<string, string> = {
   Customer: "گاہک",
   Design: "ڈیزائن",
   "Design number": "ڈیزائن نمبر",
+  "Show less": "کم دکھائیں",
+  "Show all design numbers": "تمام ڈیزائن نمبر دکھائیں",
   Done: "ہو گیا",
   Download: "ڈاؤن لوڈ",
   "Download PDF": "پی ڈی ایف ڈاؤن لوڈ کریں",

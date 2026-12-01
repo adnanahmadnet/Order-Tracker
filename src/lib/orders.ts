@@ -1,7 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, lt, max, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { itemStages, masters, orderItems, orders, photos, shipmentItems, shipments, stageEvents, type OrderStatus } from "@/db/schema";
-import { cleanValues, fieldProgress, isTextEditable, itemDesign, withAutoValues, type ItemValues, type NewItem } from "./items";
+import { cleanValues, fieldProgress, isTextEditable, orderDesigns, withAutoValues, type ItemValues, type NewItem, type OrderDesign } from "./items";
 import { createStageRows, orderProgress, referencePhotos } from "./stages";
 import { cardTrack, orderStage } from "./track";
 import { assignedMasterIds, assignedTo, cleanMasterIds, masterNames, mine, setAssignedMasters } from "./assign";
@@ -32,9 +32,6 @@ export function checkDesignNumbers(input: { designNumber?: string | null }, ownI
   void ownId;
   return null;
 }
-
-/** One design number on an order, with the items that have it (none: it is only the order's old number). */
-export type OrderDesign = { design: string; items: { id: number; label: string }[] };
 
 /** Split the input into the columns of the order and the full list of masters. */
 function splitMasters(input: OrderInput) {
@@ -308,21 +305,8 @@ function cardInfo(orderId: number, orderDesign: string | null) {
     filled += p.filled;
     total += p.total;
   }
-  // the card's design number is the TOP item's own; without one, the order's old number (if it has one). Items the
-  // office switched off are left out, so the next one counts as the top
-  const shown = items.filter((i) => !i.hideDesign);
-  const top = shown[0];
-  const topDesign = top ? itemDesign(top.snapshot.fields, top.values, orderDesign) : items.length ? null : orderDesign;
-  // every design number on the order, the top one first, each once: only items that have a number of their own count
-  const designs: OrderDesign[] = topDesign ? [{ design: topDesign, items: [] }] : [];
-  for (const it of shown) {
-    if (itemDesign(it.snapshot.fields, it.values) === null) continue; // no number typed on this item
-    const own = itemDesign(it.snapshot.fields, it.values, orderDesign)!;
-    let entry = designs.find((d) => d.design.toLowerCase() === own.toLowerCase());
-    if (!entry) designs.push((entry = { design: own, items: [] }));
-    entry.items.push({ id: it.id, label: it.label });
-  }
-  return { itemLabels: items.map((i) => i.label), fields: { filled, total }, topDesign, designs };
+  const designs = orderDesigns(items, orderDesign);
+  return { itemLabels: items.map((i) => i.label), fields: { filled, total }, topDesign: designs[0]?.design ?? null, designs };
 }
 
 export function masterDashboard(masterId: number, now = new Date()) {
@@ -483,7 +467,7 @@ export function removeItem(orderId: number, itemId: number): RemoveItemResult {
 
 /** Items for the master. Only call after masterOrder() confirmed the order is theirs. */
 export function masterItems(orderId: number) {
-  return listItems(orderId).map((i) => ({ id: i.id, label: i.label, snapshot: i.snapshot, values: i.values }));
+  return listItems(orderId).map((i) => ({ id: i.id, label: i.label, snapshot: i.snapshot, values: i.values, hideDesign: i.hideDesign }));
 }
 
 /**

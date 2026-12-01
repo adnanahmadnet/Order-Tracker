@@ -73,6 +73,18 @@ describe("an item with its own design number (a second Sherwani for the same cus
         { templateId: tplId, label: "Sherwani 3", snapshot, values: { dn: "SPIDER" } },
       ],
     );
+    // the master sees the same number as the Customers list
+    expect(o.masterDashboard(master).active.find((r) => r.id === twins)!.designs[0].design).toBe("spider");
+    expect(items.orderDesigns(o.listItems(twins), null).map((d) => d.design)).toEqual(["spider"]);
+    expect(q.pendingWork(master).filter((s) => s.orderId === twins).map((s) => [s.designNumber, s.ownDesign])).toEqual([["spider", null], ["spider", null], ["spider", null]]);
+    expect(items.orderDesigns(o.listItems(flipped), null)).toEqual([]); // every item switched off
+    // two numbers show on the master's screens as on the Customers list
+    const pair = o.createOrder({ ...edit, customerName: "Two" }, [{ templateId: tplId, label: "A", snapshot, values: { dn: "1234" } }, { templateId: tplId, label: "B", snapshot, values: { dn: "5678" } }]);
+    const office = o.listAdminOrders({ view: "active" }).find((r) => r.id === pair)!.designs;
+    expect(office.map((d) => d.design)).toEqual(["1234", "5678"]);
+    expect(o.masterDashboard(master).active.find((r) => r.id === pair)!.designs).toEqual(office);
+    expect(q.pendingWork(master).find((s) => s.orderId === pair)!.designs).toEqual(office);
+    o.setStatus(pair, "cancelled");
     const once = o.listAdminOrders({ view: "active" }).find((r) => r.id === twins)!.designs;
     expect(once.map((d) => [d.design, d.items.map((i) => i.label)])).toEqual([["spider", ["Sherwani 2", "Sherwani 3"]]]); // the same number once
     o.setStatus(twins, "cancelled");

@@ -36,6 +36,8 @@ export const HINDI: Record<string, string> = {
   Customer: "ग्राहक",
   Design: "डिज़ाइन",
   "Design number": "डिज़ाइन नंबर",
+  "Show less": "कम दिखाएँ",
+  "Show all design numbers": "सभी डिज़ाइन नंबर दिखाएँ",
   Done: "हो गया",
   Download: "डाउनलोड",
   "Download PDF": "पीडीएफ डाउनलोड करें",

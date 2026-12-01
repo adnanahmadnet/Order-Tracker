@@ -1,8 +1,8 @@
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, shipmentItems, shipments } from "@/db/schema";
 import { mine, masterNames } from "./assign";
-import { isDisplayOnly, itemDesign } from "./items";
+import { isDisplayOnly, itemDesign, orderDesigns, type OrderDesign } from "./items";
 import { itemStageViews, referencePhotos } from "./stages";
 import { shippableItems } from "./shipping";
 import { colourName } from "./colour-name";
@@ -157,8 +157,9 @@ export type PendingStep = {
   orderId: number;
   orderNumber: number;
   customerName: string;
-  designNumber: string | null; // the order's (the card's heading)
-  ownDesign: string | null; // the item's own design number, only when it is not the order's
+  designNumber: string | null; // the order's first shown number
+  designs: OrderDesign[]; // the card's heading: the same numbers as on the home card
+  ownDesign: string | null; // the item's own design number, only when it is not the heading's
   label: string; // the item
   stepKey: string;
   stepLabel: string;
@@ -173,7 +174,14 @@ export type PendingStep = {
 export function pendingWork(masterId: number): PendingStep[] {
   const rows = itemRows(masterId).filter((r) => r.status === "not-started" || r.status === "in-production");
   const out: PendingStep[] = [];
+  const headings = new Map<number, OrderDesign[]>(); // the shown design numbers of each order
   for (const r of rows) {
+    if (!headings.has(r.orderId)) {
+      const all = db.select().from(orderItems).where(eq(orderItems.orderId, r.orderId)).orderBy(asc(orderItems.position)).all();
+      headings.set(r.orderId, orderDesigns(all, r.orderDesignNumber));
+    }
+    const designs = headings.get(r.orderId) ?? [];
+    const heading = designs[0]?.design ?? null;
     const now = itemStageViews(r.itemId).find((s) => s.status !== "done");
     if (!now) continue;
     const order = db.select({ confirmedAt: orders.confirmedAt }).from(orders).where(eq(orders.id, r.orderId)).get();
@@ -186,8 +194,9 @@ export function pendingWork(masterId: number): PendingStep[] {
       orderId: r.orderId,
       orderNumber: r.orderNumber,
       customerName: r.customerName,
-      designNumber: r.orderDesignNumber,
-      ownDesign: r.designNumber !== r.orderDesignNumber ? r.designNumber : null,
+      designNumber: heading,
+      designs,
+      ownDesign: r.designNumber?.toLowerCase() !== heading?.toLowerCase() ? r.designNumber : null,
       label: r.label,
       stepKey: now.key,
       stepLabel: now.label,

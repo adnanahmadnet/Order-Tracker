@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DesignChips } from "@/components/DesignChips";
 import { Icon } from "@/components/Icon";
 import { PinForm } from "@/components/PinForm";
 import { StageTrack } from "@/components/StageTrack";
@@ -86,20 +87,27 @@ export default async function MasterHome({
             <li key={o.id} className={`${card} relative space-y-3 border-l-4 transition-colors hover:bg-paper-3/50 active:bg-paper-3 ${late ? "border-l-thread" : BAND_CLASS[o.band]}`}>
               <div className="flex items-start gap-3">
                 <PositionTile n={i + 1} />
-                <Link href={`/m/${token}/orders/${o.id}`} className="group min-w-0 flex-1 after:absolute after:inset-0 after:content-['']" aria-label={`Open order ${o.orderNumber}, ${o.customerName}`}>
-                  <p className="break-words text-xl font-medium leading-snug group-hover:underline">
-                    #{o.orderNumber} - <bdi translate="no">{o.customerName}</bdi>
-                  </p>
-                  {o.designNumber && <p className="text-base font-medium text-accent-deep">Design: <bdi translate="no">{o.designNumber}</bdi></p>}
+                <div className="min-w-0 flex-1 space-y-1">
+                  <Link href={`/m/${token}/orders/${o.id}`} className="group block after:absolute after:inset-0 after:content-['']" aria-label={`Open order ${o.orderNumber}, ${o.customerName}`}>
+                    <p className="break-words text-xl font-medium leading-snug group-hover:underline">
+                      #{o.orderNumber} - <bdi translate="no">{o.customerName}</bdi>
+                    </p>
+                  </Link>
                   {o.itemLabels.length === 0 && <p className="text-base text-muted">No items yet</p>}
                   {left(o.id) && <p className="text-base font-medium text-[#92400E]">{left(o.id)}</p>}
-                </Link>
+                </div>
                 <div className="flex shrink-0 flex-col items-end gap-1">
                   <span className={`rounded-full px-3 py-1 text-sm font-medium text-white ${pill}`}>{status}</span>
                   {o.badge && <span className={chipAttention}>{o.badge}</span>}
                 </div>
               </div>
 
+              {o.designs.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base font-medium text-accent-deep">Design:</span>
+                  <DesignChips href={`/m/${token}/orders/${o.id}`} designs={o.designs} master />
+                </div>
+              )}
               {o.itemLabels.length > 0 && (
                 <ul className="flex flex-wrap gap-2 text-base">
                   {o.itemLabels.map((label, k) => (

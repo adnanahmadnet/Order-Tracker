@@ -340,7 +340,7 @@ export function OrderEditor({
                         defaultChecked={`hasDn:${item.key}` in state.values ? `showDn:${item.key}` in state.values : !item.hideDesign}
                         className="toggle toggle-primary toggle-sm shrink-0"
                       />
-                      Show design number on Customers list
+                      Show design number on main screens
                     </label>
                   )}
                 </span>

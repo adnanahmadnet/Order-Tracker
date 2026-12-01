@@ -1,3 +1,4 @@
+import { DesignChips } from "@/components/DesignChips";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PinForm } from "@/components/PinForm";
@@ -9,7 +10,7 @@ import { MasterStages } from "@/components/MasterStages";
 import { MasterItemFields } from "@/components/MasterItemFields";
 import { StageTrack } from "@/components/StageTrack";
 import { DesignPictures } from "@/components/DesignPictures";
-import { designFieldKeys, itemDesign } from "@/lib/items";
+import { designFieldKeys, itemDesign, orderDesigns } from "@/lib/items";
 import { itemTrack } from "@/lib/track";
 import { completeOrderAction, confirmOrderAction } from "../../../actions";
 import { HistoryList } from "@/components/HistoryList";
@@ -27,10 +28,10 @@ export default async function MasterOrder({
   searchParams,
 }: {
   params: Promise<{ token: string; id: string }>;
-  searchParams: Promise<{ e?: string; saved?: string; noted?: string }>;
+  searchParams: Promise<{ e?: string; saved?: string; noted?: string; item?: string }>;
 }) {
   const { token, id } = await params;
-  const { e, saved, noted } = await searchParams;
+  const { e, saved, noted, item: openItem } = await searchParams; // item: came from a design number
 
   const state = await linkState(token);
   if (state === "invalid") return <p className="text-xl">This link is not valid. Ask the office for a new link.</p>;
@@ -46,8 +47,11 @@ export default async function MasterOrder({
   const readyItems = new Set(cartCandidates(master.id).map((c) => c.itemId)); // finished items that can go in the cart
   const history = orderHistory(order.id);
 
-  // "Design: ..." from the first filled field whose name starts with Design (for example Design number)
-  const design = order.designNumber || items
+  // "Design: ..." as on the home card; without a number, the first filled field whose name starts with Design. Items
+  // the office switched off are left out
+  const designs = orderDesigns(items, order.designNumber);
+  const design = items
+    .filter((it) => !it.hideDesign)
     .flatMap((it) => it.snapshot.fields.filter((f) => /^design/i.test(f.label) && f.type !== "picture").map((f) => it.values[f.key]))
     .find((v) => v && v.trim());
   const today = new Date();
@@ -87,10 +91,12 @@ export default async function MasterOrder({
               <bdi translate="no">{order.customerName}</bdi>
             </dd>
           </div>
-          {design && (
-            <div className="flex items-baseline justify-between gap-4">
+          {(designs.length > 0 || design) && (
+            <div className="flex items-center justify-between gap-4">
               <dt className="text-muted">Design</dt>
-              <dd className="text-end font-medium">{design}</dd>
+              <dd className="flex min-w-0 justify-end text-end font-medium">
+                {designs.length > 0 ? <DesignChips href={`/m/${token}/orders/${order.id}`} designs={designs} master /> : <bdi translate="no">{design}</bdi>}
+              </dd>
             </div>
           )}
           <div className="flex items-baseline justify-between gap-4">
@@ -203,9 +209,9 @@ export default async function MasterOrder({
       {items.map((item) => {
         const ownDesign = itemDesign(item.snapshot.fields, item.values, order.designNumber);
         return (
-        <section key={item.id} className="panel" style={{ borderColor: item.snapshot.colour }}>
+        <section key={item.id} id={`item-${item.id}`} className="panel scroll-mt-4" style={{ borderColor: item.snapshot.colour }}>
           {/* tap the name to minimize or open the item; the progress bar stays in view when it is closed */}
-          <details open={items.length <= 2} className="group">
+          <details open={items.length <= 2 || openItem === String(item.id)} className="group">
             <summary className="cursor-pointer list-none space-y-3 [&::-webkit-details-marker]:hidden" title="Tap to minimize or open">
               <div className="flex items-center gap-2">
                 <span className="inline-block h-5 w-5 shrink-0 rounded-full" style={{ background: item.snapshot.colour }} />

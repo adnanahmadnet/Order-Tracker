@@ -198,6 +198,32 @@ export function itemLabel(name: string, index: number, total: number): string {
   return total > 1 ? `${name} ${index + 1}` : name;
 }
 
+/** One design number on an order, with the items that have it (none: it is only the order's old number). */
+export type OrderDesign = { design: string; items: { id: number; label: string }[] };
+
+/**
+ * An order's design numbers as the Customers list and the master's screens show them: the top item's first, each once
+ * (ignoring capitals), leaving out items the office switched off. Only items with something in a design number box
+ * count; a top item without one shows the order's old number. Without items, only the old number. Items in position order.
+ */
+export function orderDesigns(
+  items: { id: number; label: string; snapshot: { fields: { key: string; type: string; label: string }[] }; values: ItemValues; hideDesign: boolean }[],
+  orderDesign?: string | null,
+): OrderDesign[] {
+  const shown = items.filter((i) => !i.hideDesign);
+  const top = shown[0];
+  const first = top ? itemDesign(top.snapshot.fields, top.values, orderDesign) : items.length ? null : orderDesign;
+  const designs: OrderDesign[] = first ? [{ design: first, items: [] }] : [];
+  for (const it of shown) {
+    if (itemDesign(it.snapshot.fields, it.values) === null) continue; // no number typed on this item
+    const own = itemDesign(it.snapshot.fields, it.values, orderDesign)!;
+    let entry = designs.find((d) => d.design.toLowerCase() === own.toLowerCase());
+    if (!entry) designs.push((entry = { design: own, items: [] }));
+    entry.items.push({ id: it.id, label: it.label });
+  }
+  return designs;
+}
+
 export type NewItem = { templateId: number; label: string; snapshot: ItemSnapshot; values: ItemValues; hideDesign?: boolean };
 
 export function displayValue(f: FieldDef, v: string | undefined): string {

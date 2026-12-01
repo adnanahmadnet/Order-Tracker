@@ -195,7 +195,7 @@ export default async function Customers({
                       <span className="break-words group-hover:underline">{o.customerName}</span>
                     </Link>
                     {/* the top item's design number; "+N" shows the others next to it */}
-                    <DesignChips key={String(allDesigns)} orderId={o.id} designs={o.designs} open={allDesigns} />
+                    <DesignChips key={String(allDesigns)} href={`/admin/orders/${o.id}`} designs={o.designs} open={allDesigns} />
                     {!o.sentAt && <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-800">Draft, not sent</span>}
                   </div>
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">

@@ -5,6 +5,7 @@ import { StepPicture } from "./StepPicture";
 import { daysUntil } from "@/lib/colour";
 import { completeStageAction } from "@/app/m/actions";
 import { Icon } from "./Icon";
+import { DesignChips } from "./DesignChips";
 import type { PendingStep } from "@/lib/item-search";
 
 const SHOWN = 6;
@@ -47,15 +48,16 @@ export function PendingWork({ token, steps, all = false }: { token: string; step
                 <p className="text-xl font-medium leading-snug">
                   #{s.orderNumber} - <bdi translate="no">{s.customerName}</bdi>
                 </p>
-                {s.designNumber ? (
-                  <p className="text-base text-muted">
-                    Design: <bdi translate="no">{s.designNumber}</bdi>
-                  </p>
-                ) : null}
                 <p className={`text-base font-medium ${left < 0 ? "text-thread" : ""}`}>
                   {left < 0 ? `Late by ${-left} day${left === -1 ? "" : "s"}` : `Due ${fmtDay(s.karigarDueDate)}`}
                 </p>
               </Link>
+              {s.designs.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-base text-muted">Design:</span>
+                  <DesignChips href={`/m/${token}/orders/${o.orderId}`} designs={s.designs} master />
+                </div>
+              )}
               {!s.confirmed && <p className="text-base text-muted">Open the order and confirm it first.</p>}
               <ul className="space-y-2">
                 {o.steps.map((x) => (

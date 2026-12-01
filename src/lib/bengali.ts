@@ -36,6 +36,8 @@ export const BENGALI: Record<string, string> = {
   Customer: "গ্রাহক",
   Design: "ডিজাইন",
   "Design number": "ডিজাইন নম্বর",
+  "Show less": "কম দেখান",
+  "Show all design numbers": "সব ডিজাইন নম্বর দেখান",
   Done: "শেষ",
   Download: "ডাউনলোড",
   "Download PDF": "পিডিএফ ডাউনলোড করুন",
