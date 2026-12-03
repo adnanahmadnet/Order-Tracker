@@ -60,7 +60,7 @@ export default async function EditDesign({ params, searchParams }: { params: Pro
             </select>
           </Field>
           <Field label="Reference price (only you see it)">
-            <input name="price" defaultValue={d.price} placeholder="e.g. Rs 45,000" className={input} />
+            <input name="price" defaultValue={d.price} placeholder="e.g. $500" className={input} />
           </Field>
         </div>
         <Field label="Notes (optional)">
