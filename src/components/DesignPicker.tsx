@@ -10,7 +10,7 @@ export type DesignOption = { id: number; name: string; photoIds: number[]; secti
  * The "Design number" box of an item on the customer form (client request, 3 Dec 2026). Two separate ways:
  * - type a number: only the number is kept, typing never adds pictures; typing a number other than the chosen
  *   design's takes that design's pictures off (on Save; 4 Dec 2026, client: the old pictures still showed);
- * - "Choose existing": pick a design of the library (Product Images page). The number is put in the box and the design's
+ * - "Choose existing": pick a design of the library (Product page). The number is put in the box and the design's
  *   pictures show under it at once, each with a cross; the ones left are copied onto the item when the form is saved
  *   (4 Dec 2026, client: no "Add the pictures?" question, a cross on each picture instead).
  * Hidden boxes: `pickName` (dsg:<key>) = the design whose pictures the item carries ("" = none); dsgskip:<key> = library

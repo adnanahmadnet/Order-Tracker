@@ -4,7 +4,7 @@ import { SECTIONS, listDesigns } from "@/lib/designs";
 import { PictureInput } from "@/components/PictureInput";
 import { Field, PageHeader, btnPrimary, input, select, textarea } from "@/components/ui";
 
-/** Product Images (called Design Category until 4 Dec 2026): the office's design numbers with their pictures, in a Mens and a Womens section. */
+/** Product (called Design Category until 4 Dec 2026): the office's design numbers with their pictures, in a Mens and a Womens section. */
 export default async function ProductImages({ searchParams }: { searchParams: Promise<{ e?: string; added?: string; show?: string }> }) {
   const { e, added, show } = await searchParams;
   const all = listDesigns();
@@ -24,7 +24,7 @@ export default async function ProductImages({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Product Images" icon="designs" sub="Your design numbers and their pictures, for Mens and Womens." />
+      <PageHeader title="Product" icon="designs" sub="Your design numbers and their pictures, for Mens and Womens." />
 
       {e && (
         <p role="alert" className="alert alert-error text-base font-medium">

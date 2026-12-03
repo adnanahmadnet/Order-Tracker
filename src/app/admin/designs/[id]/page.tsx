@@ -15,7 +15,7 @@ export default async function EditDesign({ params, searchParams }: { params: Pro
     <div className="space-y-5">
       <PageHeader title={d.name} icon="designs" sub="Change this design number or its pictures." />
       <Link href={`/admin/designs?show=${d.section}`} className="link text-base font-medium">
-        Back to Product Images
+        Back to Product
       </Link>
       {e && (
         <p role="alert" className="alert alert-error text-base font-medium">

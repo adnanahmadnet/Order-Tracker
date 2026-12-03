@@ -357,14 +357,14 @@ export const appSettings = sqliteTable("app_settings", {
   value: text("value").notNull(),
 });
 
-// The office's library of designs ("Product Images" page, called Design Category until 4 Dec 2026): a name, the item type it is for, and its pictures.
+// The office's library of designs ("Product" page, called Design Category until 4 Dec 2026): a name, the item type it is for, and its pictures.
 // Choosing a design on a customer copies its pictures onto that item, so changing a design later never changes old customers.
 export const designs = sqliteTable("designs", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
   templateId: integer("template_id"), // the item type (Sherwani...), empty = any item
   notes: text("notes").notNull().default(""),
-  section: text("section").notNull().default("men"), // "men" or "women" (Product Images tabs, 4 Dec 2026)
+  section: text("section").notNull().default("men"), // "men" or "women" (Product tabs, 4 Dec 2026)
   price: text("price").notNull().default(""), // reference price, office only, as typed ("Rs 45,000")
   active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: ts("created_at")

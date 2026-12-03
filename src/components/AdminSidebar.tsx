@@ -107,7 +107,7 @@ export function AdminSidebar({
         )}
         {item("/admin/workflows", "note", "Steps", is("/admin/workflows"))}
         {item("/admin/masters", "masters", "Masters", is("/admin/masters"))}
-        {item("/admin/designs", "designs", "Product Images", is("/admin/designs"))}
+        {item("/admin/designs", "designs", "Product", is("/admin/designs"))}
 
         {divider()}
         {item("/admin/reminders", "reminders", "Reminders", is("/admin/reminders"), counts.reminders)}

@@ -1,6 +1,6 @@
-// Mens / Womens sections of the Product Images page. No database import, so the customer form (in the browser) can use it.
+// Mens / Womens sections of the Product page. No database import, so the customer form (in the browser) can use it.
 
-/** The two sections of the Product Images page. */
+/** The two sections of the Product page. */
 export const SECTIONS = [
   { key: "men", label: "Mens" },
   { key: "women", label: "Womens" },
