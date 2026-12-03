@@ -127,6 +127,7 @@ export const URDU: Record<string, string> = {
   Ready: "تیار",
   "Reference picture": "نمونے کی تصویر",
   "Reference pictures": "نمونے کی تصویریں",
+  "Design number pictures": "ڈیزائن نمبر کی تصویریں",
   Remake: "دوبارہ بنائیں",
   Remove: "ہٹائیں",
   "Remove this picture": "یہ تصویر ہٹائیں",

@@ -127,6 +127,7 @@ export const BENGALI: Record<string, string> = {
   Ready: "তৈরি",
   "Reference picture": "নমুনার ছবি",
   "Reference pictures": "নমুনার ছবি",
+  "Design number pictures": "ডিজাইন নম্বরের ছবি",
   Remake: "আবার বানানো",
   Remove: "সরান",
   "Remove this picture": "এই ছবি সরান",

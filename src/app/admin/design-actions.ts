@@ -13,20 +13,20 @@ export async function createDesignAction(f: FormData) {
   await requireAdmin();
   let id: number;
   try {
-    id = createDesign({ name: str(f, "name"), notes: str(f, "notes") });
+    id = createDesign({ name: str(f, "name"), notes: str(f, "notes"), section: str(f, "section"), price: str(f, "price") });
   } catch (e) {
     redirect(`/admin/designs?e=${encodeURIComponent((e as Error).message)}`);
   }
   await addDesignPictures(id, files(f, "pics"));
-  redirect(`/admin/designs?added=${id}`);
+  redirect(`/admin/designs?added=${id}&show=${str(f, "section") === "women" ? "women" : "men"}`);
 }
 
-/** Saves the name, item type and notes of a design and adds the pictures chosen. */
+/** Saves the number, section, price and notes of a design and adds the pictures chosen. */
 export async function saveDesignAction(f: FormData) {
   await requireAdmin();
   const id = Number(f.get("id"));
   try {
-    updateDesign(id, { name: str(f, "name"), notes: str(f, "notes") });
+    updateDesign(id, { name: str(f, "name"), notes: str(f, "notes"), section: str(f, "section"), price: str(f, "price") });
   } catch (e) {
     redirect(`/admin/designs/${id}?e=${encodeURIComponent((e as Error).message)}`);
   }

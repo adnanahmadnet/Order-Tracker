@@ -26,6 +26,7 @@ export function PictureInput({
   pasteOnly = false,
   composer,
   savedThumbs,
+  top = false,
 }: {
   name: string;
   pasteInto?: string[];
@@ -40,6 +41,8 @@ export function PictureInput({
   composer?: ReactNode;
   /** with composer: the pictures saved earlier, shown in the same row as the new ones */
   savedThumbs?: ReactNode;
+  /** the box beside the + can grow below its first line (the Design number box): the + stays beside that first line */
+  top?: boolean;
 }) {
   const store = useContext(PictureStore);
   const box = useRef<HTMLInputElement>(null);
@@ -182,7 +185,7 @@ export function PictureInput({
       <input ref={box} type="file" name={name} form={form} accept="image/*" multiple onChange={onPick} className="hidden" />
       {inline ? (
         <>
-        <div className={`flex gap-2 ${tall ? "items-end" : "items-center"}`}>
+        <div className={`flex gap-2 ${tall ? "items-end" : top ? "items-start" : "items-center"}`}>
           <div className="min-w-0 flex-1">{inline}</div>
           <button
             type="button"

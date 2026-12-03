@@ -29,7 +29,7 @@ import { templateForItem } from "@/lib/templates";
 import { addReferencePhoto, completeStage, reviewPhoto } from "@/lib/stages";
 import { undoStage } from "@/lib/undo-step";
 import { storeUpload } from "@/lib/photo-upload";
-import { attachDesign, designByName } from "@/lib/designs";
+import { attachDesign } from "@/lib/designs";
 import { addStageNote, setInstruction } from "@/lib/history";
 import { refreshItemFromCategory } from "@/lib/item-sync";
 import type { EditorState } from "@/lib/editor-state";
@@ -74,10 +74,18 @@ async function savePictures(f: FormData, orderId: number, itemId: number, key: s
  * The design of an item is the design number in its Design number box, when that number is in the library: its pictures
  * are copied onto the item (nothing happens when it is unchanged); another number, or an empty box, takes them off.
  */
+/**
+ * The library design whose pictures the item carries, as chosen with "Choose existing" and "Add pictures" (hidden box
+ * dsg:<key>; empty = none). A number typed by hand never adds or takes off pictures (client request, 3 Dec 2026).
+ */
 async function chooseDesign(f: FormData, orderId: number, itemId: number, key: string, fields: FieldDef[]) {
-  const box = fields.find((fd) => fd.type === "designnumber");
-  if (!box || !f.has(`v:${key}:${box.key}`)) return; // no such box on this form
-  await attachDesign(orderId, itemId, designByName(String(f.get(`v:${key}:${box.key}`)))?.id ?? null);
+  if (!fields.some((fd) => fd.type === "designnumber") || !f.has(`dsg:${key}`)) return; // no such box on this form
+  const id = Number(f.get(`dsg:${key}`)) || null;
+  const ids = (name: string) => String(f.get(name) ?? "").split(",").map(Number).filter((n) => n > 0);
+  // saved design pictures crossed off (only reference pictures of this item can go)
+  for (const pid of ids(`dsgdel:${key}`)) await removeItemPicture(itemId, pid);
+  // the same design as before changes nothing, unless it was picked from the list again (then its pictures are copied afresh)
+  await attachDesign(orderId, itemId, id, ids(`dsgskip:${key}`), f.get(`dsgfresh:${key}`) === "1");
 }
 
 /**

@@ -28,6 +28,7 @@ export function FieldRow({
   compact = false,
   missing = false,
   designs = [],
+  designPick,
 }: {
   f: FieldDef;
   name: string;
@@ -42,6 +43,8 @@ export function FieldRow({
   missing?: boolean;
   /** the office's design library: a Design number box becomes a dropdown of it */
   designs?: DesignOption[];
+  /** a Design number box: the design whose pictures the item carries, now and as saved */
+  designPick?: { now: string; saved: string; photos?: number[]; section?: "men" | "women" | null };
 }) {
   const unit = f.unit && f.type === "number" ? ` (${f.unit})` : "";
   // the master reads "(please fill in)"; Admin gets a clear red * instead, and the form says once what it means
@@ -130,7 +133,7 @@ export function FieldRow({
         <option value="no">No</option>
       </select>
     ) : f.type === "designnumber" && designs.length > 0 ? (
-      <DesignNumberSelect name={name} value={value} designs={designs} label={f.label} missing={missing} />
+      <DesignNumberSelect name={name} value={value} designs={designs} label={f.label} missing={missing} pickName={name.replace(/^v:([^:]+):.*$/, "dsg:$1")} picked={designPick?.now} saved={designPick?.saved} savedPhotos={designPick?.photos} section={designPick?.section ?? null} ownPhotos={saved?.photos.map((p) => p.id)} />
     ) : f.type === "text" ? (
       // a text box takes several lines: Enter starts a new line and pasted lines stay apart
       <AutoText name={name} defaultValue={value} ariaLabel={withPictures ? f.label : undefined} invalid={missing} />
@@ -154,8 +157,9 @@ export function FieldRow({
         <>
           <span className={labelClass}>{label}</span>
           {/* the small + sits at the end of the box, in the same row; the pictures sit under the box */}
-          <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={[name]} inline={control} tall={f.type === "longtext"} />
-          {saved && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
+          <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={[name]} inline={control} tall={f.type === "longtext"} top={f.type === "designnumber"} />
+          {/* a Design number box with the library shows its own saved pictures in one row with the design's (DesignNumberSelect) */}
+          {saved && !(f.type === "designnumber" && designs.length > 0) && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
         </>
       ) : (
         <>

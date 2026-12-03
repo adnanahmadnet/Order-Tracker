@@ -152,7 +152,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Customer form: back to the earlier look (two columns, larger labels); the new features stay.
 - Sending with a "Warn if empty" field still empty: the first press shows the list and sends nothing, the next press sends anyway.
 
-## Design Category (13 Nov 2026)
+## Design Category, now Product Images (13 Nov 2026; renamed 4 Dec 2026)
 - Sidebar: Design Category, after Masters. The page has an "Add a design" form (design number, notes, pictures) and a grid of design cards; a card opens its edit page (change the number or notes, add or remove pictures, hide from the customer form).
 - Customer form: the item's **Design number** box is a dropdown of these design numbers, with the chosen design's pictures shown small under it. Press Save and the pictures are copied onto the item. The master sees them under "Reference pictures" at the end of the item (after the form and the steps); print and PDF include them.
 
@@ -244,3 +244,5 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Live board: a Master row (All masters, or one master, with order counts) filters the whole board; the address `/live?master=<id>` opens it for that master (1 Dec 2026).
 - Reminders: tiles (Overdue, Due soon, No update, Late steps) filter the cards; each card shows the reasons as coloured tags and a WhatsApp button for the master (1 Dec 2026).
 - Extra notes (1 Dec 2026): one card with the writing box, its pictures in a row and an "Add pictures" button inside the same frame.
+- Design number on an item (3 Dec 2026): type a number (number only), or Choose existing from the library, then answer "Add the default pictures?" (Yes / No, only the number).
+- Product Images (4 Dec 2026, was Design Category): tabs All / Mens / Womens; each design has a section and a reference price only the office sees; Choose existing on an item opens on the item's section and shows the price.

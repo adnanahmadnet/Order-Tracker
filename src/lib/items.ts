@@ -189,6 +189,11 @@ export function fieldProgress(fields: FieldDef[], values: ItemValues, pictureKey
 }
 
 /** Keys of the picture fields that hold the design the customer chose (named Reference picture, Design picture...). */
+/** The keys of the item's Design number boxes: pictures added under them belong with the design's pictures. */
+export function designBoxKeys(fields: FieldDef[]): string[] {
+  return fields.filter((f) => f.type === "designnumber").map((f) => f.key);
+}
+
 export function designFieldKeys(fields: FieldDef[]): string[] {
   return fields.filter((f) => f.type === "picture" && /reference|design/i.test(f.label)).map((f) => f.key);
 }

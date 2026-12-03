@@ -34,6 +34,22 @@ const newItem = () => ({
 });
 
 describe("design library", () => {
+  it("keeps a Mens / Womens section and an office-only price on each design", () => {
+    const a = d.createDesign({ name: "SEC-1", section: "women", price: " Rs 45,000 " });
+    const b = d.createDesign({ name: "SEC-2" }); // older call: Mens, no price
+    expect(d.getDesign(a)).toMatchObject({ section: "women", price: "Rs 45,000" });
+    expect(d.getDesign(b)).toMatchObject({ section: "men", price: "" });
+    d.updateDesign(b, { name: "SEC-2", section: "something else", price: "$500" }); // unknown section: Mens
+    expect(d.getDesign(b)).toMatchObject({ section: "men", price: "$500" });
+    d.updateDesign(b, { name: "SEC-2", notes: "x" }); // section and price left out: kept
+    expect(d.getDesign(b)).toMatchObject({ section: "men", price: "$500" });
+    expect(d.sectionOfGroup("Men")).toBe("men");
+    expect(d.sectionOfGroup("Women")).toBe("women");
+    expect(d.sectionOfGroup("Ladies Outfits")).toBe("women");
+    expect(d.sectionOfGroup("Others")).toBeNull();
+    expect(d.sectionOfGroup(undefined)).toBeNull();
+  });
+
   it("keeps design numbers with pictures, each number once, and finds one by its number", async () => {
     const a = d.createDesign({ name: "NS-1042", notes: "gold thread" });
     const c = d.createDesign({ name: "Hidden one" });

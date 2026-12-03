@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { FieldDef, ItemSnapshot } from "@/db/schema";
 import { saveMasterFieldsAction } from "@/app/m/actions";
 import { displayValue, isDisplayOnly, isTextEditable, noteKey } from "@/lib/items";
@@ -19,6 +20,7 @@ export function MasterItemFields({
   snapshot,
   values,
   canEdit,
+  afterMeasurements,
 }: {
   token: string;
   orderId: number;
@@ -26,6 +28,8 @@ export function MasterItemFields({
   snapshot: ItemSnapshot;
   values: Record<string, string>;
   canEdit: boolean;
+  /** shown right under the Measurements section (the design number pictures); without one, after all the fields */
+  afterMeasurements?: ReactNode;
 }) {
   const fields = snapshot.fields;
   const isReadOnly = (f: (typeof fields)[number]) => !(canEdit && f.masterCanEdit) && f.type !== "picture" && !isDisplayOnly(f);
@@ -50,10 +54,12 @@ export function MasterItemFields({
     else sections[sections.length - 1].rows.push({ f, v });
   }
 
+  const shown = sections.filter((sec) => sec.title || sec.rows.length > 0 || sec.notes.length > 0);
+  const firstMeasure = shown.findIndex((sec) => /measure/i.test(sec.title ?? ""));
+
   return (
     <>
-      {sections
-        .filter((sec) => sec.title || sec.rows.length > 0 || sec.notes.length > 0)
+      {shown
         .map((sec, n) => {
           const measure = /measure/i.test(sec.title ?? "");
           // numbers (and everything under a "Measurements" heading) become big tiles; long writing becomes a note box
@@ -107,9 +113,11 @@ export function MasterItemFields({
                   ))}
                 </dl>
               )}
+              {n === firstMeasure && afterMeasurements}
             </section>
           );
         })}
+      {firstMeasure < 0 && afterMeasurements}
 
       {(mineText.length > 0 || minePictures.length > 0) && (
         <div className="space-y-4 rounded-2xl bg-accent-soft p-4">

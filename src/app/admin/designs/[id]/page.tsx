@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getDesign } from "@/lib/designs";
+import { SECTIONS, getDesign } from "@/lib/designs";
 import { Icon } from "@/components/Icon";
 import { PictureInput } from "@/components/PictureInput";
-import { Field, PageHeader, btnPrimary, btnSecondary, input, textarea } from "@/components/ui";
+import { Field, PageHeader, btnPrimary, btnSecondary, input, select, textarea } from "@/components/ui";
 import { removeDesignPictureAction, saveDesignAction, setDesignActiveAction } from "../../design-actions";
 
 export default async function EditDesign({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string; saved?: string }> }) {
@@ -14,8 +14,8 @@ export default async function EditDesign({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-5">
       <PageHeader title={d.name} icon="designs" sub="Change this design number or its pictures." />
-      <Link href="/admin/designs" className="link text-base font-medium">
-        Back to Design Category
+      <Link href={`/admin/designs?show=${d.section}`} className="link text-base font-medium">
+        Back to Product Images
       </Link>
       {e && (
         <p role="alert" className="alert alert-error text-base font-medium">
@@ -46,9 +46,23 @@ export default async function EditDesign({ params, searchParams }: { params: Pro
 
       <form action={saveDesignAction} className="panel space-y-4">
         <input type="hidden" name="id" value={d.id} />
-        <Field label="Design number" required>
-          <input name="name" required defaultValue={d.name} className={`${input} uppercase`} autoCapitalize="characters" spellCheck={false} />
-        </Field>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Field label="Design number" required>
+            <input name="name" required defaultValue={d.name} className={`${input} uppercase`} autoCapitalize="characters" spellCheck={false} />
+          </Field>
+          <Field label="Section">
+            <select name="section" defaultValue={d.section} className={select}>
+              {SECTIONS.map((s) => (
+                <option key={s.key} value={s.key}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Reference price (only you see it)">
+            <input name="price" defaultValue={d.price} placeholder="e.g. Rs 45,000" className={input} />
+          </Field>
+        </div>
         <Field label="Notes (optional)">
           <textarea name="notes" rows={2} defaultValue={d.notes} className={textarea} />
         </Field>

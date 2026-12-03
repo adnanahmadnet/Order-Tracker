@@ -10,7 +10,7 @@ import { MasterStages } from "@/components/MasterStages";
 import { MasterItemFields } from "@/components/MasterItemFields";
 import { StageTrack } from "@/components/StageTrack";
 import { DesignPictures } from "@/components/DesignPictures";
-import { designFieldKeys, itemDesign, orderDesigns } from "@/lib/items";
+import { designBoxKeys, designFieldKeys, itemDesign, orderDesigns } from "@/lib/items";
 import { itemTrack } from "@/lib/track";
 import { completeOrderAction, confirmOrderAction } from "../../../actions";
 import { HistoryList } from "@/components/HistoryList";
@@ -242,18 +242,19 @@ export default async function MasterOrder({
                 snapshot={item.snapshot}
                 values={item.values}
                 canEdit={order.status === "active"}
+                afterMeasurements={<DesignPictures token={token} itemId={item.id} fieldKeys={designFieldKeys(item.snapshot.fields)} boxKeys={designBoxKeys(item.snapshot.fields)} only="design" />}
               />
               <MasterStages
                 token={token}
                 orderId={order.id}
                 itemId={item.id}
                 fields={item.snapshot.fields}
-                skipKeys={designFieldKeys(item.snapshot.fields)}
+                skipKeys={[...designFieldKeys(item.snapshot.fields), ...designBoxKeys(item.snapshot.fields)]}
                 turn={order.canComplete}
                 confirmed={!!order.confirmedAt}
               />
-              {/* reference pictures go last, after the form and the steps */}
-              <DesignPictures token={token} itemId={item.id} fieldKeys={designFieldKeys(item.snapshot.fields)} />
+              {/* the Reference picture field's pictures go last, after the form and the steps (the design's are under Measurements) */}
+              <DesignPictures token={token} itemId={item.id} fieldKeys={designFieldKeys(item.snapshot.fields)} only="reference" />
             </div>
           </details>
           {order.status === "active" && readyItems.has(item.id) && (

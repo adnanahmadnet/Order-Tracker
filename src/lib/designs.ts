@@ -3,18 +3,24 @@ import { db } from "@/db";
 import { designPhotos, designs, orderItems, orders, photos } from "@/db/schema";
 import { get, randomKey, remove, save } from "./storage";
 import { processImage } from "./storage";
+import { asSection, type Section } from "./design-section";
+
+export { SECTIONS, asSection, sectionOfGroup, type Section } from "./design-section";
 
 export type DesignRow = {
   id: number;
   name: string; // the design number
   notes: string;
+  section: Section;
+  /** reference price as typed, for the office only: never on a master screen, print, PDF or message */
+  price: string;
   active: boolean;
   photoIds: number[];
 };
 
 function withPhotos(rows: (typeof designs.$inferSelect)[]): DesignRow[] {
   const all = db.select({ id: designPhotos.id, designId: designPhotos.designId }).from(designPhotos).orderBy(asc(designPhotos.id)).all();
-  return rows.map((d) => ({ ...d, photoIds: all.filter((p) => p.designId === d.id).map((p) => p.id) }));
+  return rows.map((d) => ({ ...d, section: asSection(d.section), photoIds: all.filter((p) => p.designId === d.id).map((p) => p.id) }));
 }
 
 /** Every design, newest first. */
@@ -70,19 +76,25 @@ export async function addDesignPictures(designId: number, files: File[]): Promis
   return n;
 }
 
-export function createDesign(input: { name: string; notes?: string }): number {
+export function createDesign(input: { name: string; notes?: string; section?: string; price?: string }): number {
   const name = checkName(input.name);
   return db
     .insert(designs)
-    .values({ name, notes: (input.notes ?? "").trim() })
+    .values({ name, notes: (input.notes ?? "").trim(), section: asSection(input.section), price: (input.price ?? "").trim() })
     .returning({ id: designs.id })
     .get().id;
 }
 
-export function updateDesign(id: number, input: { name: string; notes?: string; active?: boolean }) {
+export function updateDesign(id: number, input: { name: string; notes?: string; active?: boolean; section?: string; price?: string }) {
   const name = checkName(input.name, id);
   db.update(designs)
-    .set({ name, notes: (input.notes ?? "").trim(), ...(input.active === undefined ? {} : { active: input.active }) })
+    .set({
+      name,
+      notes: (input.notes ?? "").trim(),
+      ...(input.active === undefined ? {} : { active: input.active }),
+      ...(input.section === undefined ? {} : { section: asSection(input.section) }),
+      ...(input.price === undefined ? {} : { price: input.price.trim() }),
+    })
     .where(eq(designs.id, id))
     .run();
 }
@@ -101,10 +113,10 @@ export async function removeDesignPicture(designId: number, photoId: number) {
  * already has does nothing; choosing another one takes the earlier design's pictures off first.
  * Returns how many pictures were attached.
  */
-export async function attachDesign(orderId: number, itemId: number, designId: number | null): Promise<number> {
+export async function attachDesign(orderId: number, itemId: number, designId: number | null, skip: number[] = [], again = false): Promise<number> {
   const item = db.select().from(orderItems).where(and(eq(orderItems.id, itemId), eq(orderItems.orderId, orderId))).get();
   if (!item) return 0;
-  if ((item.designId ?? null) === designId) return 0;
+  if ((item.designId ?? null) === designId && !again) return 0; // again: picked from the list once more, copy its pictures afresh
 
   // take the earlier design's pictures off (they were saved with no field key and are marked by the design)
   if (item.designId) {
@@ -118,7 +130,7 @@ export async function attachDesign(orderId: number, itemId: number, designId: nu
   let n = 0;
   const d = designId ? getDesign(designId) : null;
   if (d) {
-    for (const pid of d.photoIds) {
+    for (const pid of d.photoIds.filter((x) => !skip.includes(x))) { // skip: library pictures crossed off on the form
       const src = designPhoto(pid);
       if (!src) continue;
       const [image, thumb] = [await get(src.fileKey), await get(src.thumbKey)];

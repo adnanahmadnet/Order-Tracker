@@ -16,6 +16,7 @@ import { OrderPdfBox, type PdfRow } from "./OrderPdfBox";
 import { OrderVideoBox, type VideoRow } from "./OrderVideoBox";
 import { FieldProgress } from "./FieldProgress";
 import type { DesignOption } from "./DesignPicker";
+import { sectionOfGroup } from "@/lib/design-section";
 import { Icon } from "./Icon";
 import { Field, RequiredMark, btnPrimary, btnSecondary, input, card } from "./ui";
 
@@ -84,7 +85,7 @@ export function OrderEditor({
       if (!tpl) continue;
       for (let i = 0; i < qty; i++) {
         // the key stays the same for the same category and position, so what was typed is kept when a number changes
-        chosen.push({ key: `t${it.templateId}i${i}`, templateId: it.templateId, label: itemLabel(tpl.name, i, qty), colour: tpl.colour, fields: tpl.fields, values: {} });
+        chosen.push({ key: `t${it.templateId}i${i}`, templateId: it.templateId, label: itemLabel(tpl.name, i, qty), colour: tpl.colour, fields: tpl.fields, values: {}, group: g.name });
       }
     }
   }
@@ -432,6 +433,7 @@ export function OrderEditor({
                       value={copy ? (copy.values[f.key] ?? "") : pick(name, item.values[f.key])}
                       compact
                       designs={designs}
+                      designPick={f.type === "designnumber" ? { now: pick(`dsg:${item.key}`, item.designId ? String(item.designId) : ""), saved: item.designId ? String(item.designId) : "", photos: item.designPhotoIds ?? [], section: sectionOfGroup(item.group) } : undefined}
                       missing={state.missingKeys.includes(`${item.key}:${f.key}`)}
                       saved={orderId && item.photos ? { itemId: Number(item.key), photos } : undefined}
                     />

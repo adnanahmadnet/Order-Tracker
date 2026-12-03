@@ -31,7 +31,8 @@ export function MasterStages({
   const stages = itemStageViews(itemId);
   const notes = stageNotes(itemId);
   const instructions = stageInstructions(itemId);
-  const refs = referencePhotos(itemId).filter((r) => !skipKeys.includes(r.fieldKey ?? ""));
+  // pictures copied from a library design are shown once, under "Reference pictures" at the end of the item (DesignPictures)
+  const refs = referencePhotos(itemId).filter((r) => r.fromDesignId === null && !skipKeys.includes(r.fieldKey ?? ""));
   const labelOf = (key: string | null) => fields.find((f) => f.key === key)?.label ?? "Picture";
   const img = (id: number, thumb = false) => `/api/m/${token}/photos/${id}${thumb ? "?thumb=1" : ""}`;
   // the pictures grouped by the field they belong to, in the order of the form

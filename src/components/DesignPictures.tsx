@@ -1,18 +1,32 @@
 import { referencePhotos } from "@/lib/stages";
 
 /**
- * "Reference pictures": the reference pictures of an item as small pictures. Tap one to open it full size.
+ * At the end of an item for the master: "Design number pictures" (copied from a design of the library, 4 Dec 2026 client
+ * request: it was called Reference pictures) and "Reference pictures" (the item's Reference picture field), as small
+ * pictures. Tap one to open it full size.
  */
-export function DesignPictures({ token, itemId, fieldKeys }: { token: string; itemId: number; fieldKeys: string[] }) {
-  // pictures copied from a design of the library count as the design the customer chose, wherever the form has a picture field or not
-  const pics = referencePhotos(itemId).filter((r) => r.fromDesignId !== null || fieldKeys.includes(r.fieldKey ?? ""));
+/** `only` shows one of the two blocks: the design's pictures sit under Measurements, the Reference pictures at the end of the item. */
+/** `boxKeys`: the Design number boxes; pictures added under them show with the design's pictures. */
+export function DesignPictures({ token, itemId, fieldKeys, only, boxKeys = [] }: { token: string; itemId: number; fieldKeys: string[]; only?: "design" | "reference"; boxKeys?: string[] }) {
+  const all = referencePhotos(itemId);
+  const design = all.filter((r) => r.fromDesignId !== null || boxKeys.includes(r.fieldKey ?? ""));
+  const reference = all.filter((r) => r.fromDesignId === null && fieldKeys.includes(r.fieldKey ?? ""));
+  return (
+    <>
+      {only !== "reference" && <PictureGrid token={token} title="Design number pictures" pics={design} />}
+      {only !== "design" && <PictureGrid token={token} title="Reference pictures" pics={reference} />}
+    </>
+  );
+}
+
+function PictureGrid({ token, title, pics }: { token: string; title: string; pics: { id: number }[] }) {
   if (pics.length === 0) return null;
   const img = (id: number, thumb = false) => `/api/m/${token}/photos/${id}${thumb ? "?thumb=1" : ""}`;
   return (
     <section className="space-y-2">
       <h3 className="flex items-center gap-2 text-xl font-medium">
         <span aria-hidden className="inline-block h-6 w-1.5 rounded-full bg-accent" />
-        Reference pictures
+        {title}
       </h3>
       <div className="grid grid-cols-3 gap-2">
         {pics.map((r) => (
@@ -22,10 +36,10 @@ export function DesignPictures({ token, itemId, fieldKeys }: { token: string; it
             target="_blank"
             rel="noreferrer"
             className="block aspect-square overflow-hidden rounded-2xl border border-rule bg-paper-3"
-            aria-label="Open the reference picture full size"
+            aria-label={`Open the picture full size, ${title}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={img(r.id, true)} alt="Reference picture" className="h-full w-full object-cover" />
+            <img src={img(r.id, true)} alt={title} className="h-full w-full object-cover" />
           </a>
         ))}
       </div>

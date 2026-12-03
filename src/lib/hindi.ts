@@ -127,6 +127,7 @@ export const HINDI: Record<string, string> = {
   Ready: "तैयार",
   "Reference picture": "नमूने की फोटो",
   "Reference pictures": "नमूने की फोटो",
+  "Design number pictures": "डिज़ाइन नंबर की फोटो",
   Remake: "दोबारा बनाना",
   Remove: "हटाएँ",
   "Remove this picture": "यह फोटो हटाएँ",

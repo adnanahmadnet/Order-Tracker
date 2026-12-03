@@ -24,6 +24,12 @@ export type EditorItem = {
   values: Record<string, string>;
   /** its design number is switched off on the Customers list */
   hideDesign?: boolean;
+  /** existing items only: the library design whose pictures are on the item */
+  designId?: number | null;
+  /** existing items only: the pictures that design put on the item (their own copies) */
+  designPhotoIds?: number[];
+  /** the item's group ("Men", "Women"...): the design list opens on that section */
+  group?: string;
   /** existing items only: may Admin remove it? false when it was already sent in a shipment */
   removable?: boolean;
   /** existing items only: the item's steps and shipping state, shown inside its card */
