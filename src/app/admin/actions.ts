@@ -348,7 +348,7 @@ export async function updateMasterAction(f: FormData) {
 /** The office sets the day counts behind the tags and the pink-to-red colour. */
 export async function saveColourRulesAction(f: FormData) {
   await requireAdmin();
-  saveColourRules({ urgentDays: str(f, "urgentDays"), soonDays: str(f, "soonDays"), pinkDays: str(f, "pinkDays"), flashDays: str(f, "flashDays") });
+  saveColourRules({ urgentDays: str(f, "urgentDays"), soonDays: str(f, "soonDays"), pinkDays: str(f, "pinkDays"), flashDays: str(f, "flashDays"), flashSeconds: str(f, "flashSeconds") });
   redirect("/admin/due-colours?saved=1");
 }
 

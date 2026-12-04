@@ -283,7 +283,7 @@ header label,
   border-left-color: var(--heat-edge);
 }
 .heat-flash {
-  animation: heat-flash 1.6s ease-in-out infinite;
+  animation: heat-flash var(--heat-speed-live, var(--heat-speed, 3s)) ease-in-out infinite;
 }
 @keyframes heat-flash {
   50% {

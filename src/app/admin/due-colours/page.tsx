@@ -1,7 +1,8 @@
 import { saveColourRulesAction } from "../actions";
 import { btnPrimary, Field, input, Notice, PageHeader } from "@/components/ui";
-import { heatOf, heatProps, MAX_RULE_DAYS } from "@/lib/colour";
+import { FLASH_SECONDS, heatOf, heatProps, MAX_RULE_DAYS } from "@/lib/colour";
 import { colourRules } from "@/lib/colour-rules";
+import { FlashSpeed } from "@/components/FlashSpeed";
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -13,21 +14,22 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
   const first = Math.min(Math.max(rules.pinkDays, rules.flashDays) + 1, 15);
   const samples = Array.from({ length: first + 1 }, (_, i) => first - i).map((days) => {
     const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-    return { days, heat: heatProps(heatOf(ymd(due), now, rules)) };
+    const heat = heatOf(ymd(due), now, rules);
+    return { days, heat: heatProps(heat && days <= 0 ? { ...heat, flash: false } : heat) }; // a red card does not flash
   });
-  const days = (name: keyof typeof rules) => ({ name, type: "number", min: 0, max: MAX_RULE_DAYS, step: 1, required: true, defaultValue: rules[name], className: input, inputMode: "numeric" as const });
+  const days = (name: Exclude<keyof typeof rules, "flashSeconds">) => ({ name, type: "number", min: 0, max: MAX_RULE_DAYS, step: 1, required: true, defaultValue: rules[name], className: input, inputMode: "numeric" as const });
 
   return (
     <div className="space-y-4">
-      <PageHeader icon="clock" title="Due colours" sub="Counted from the Karigar due date. Masters see the same colours." />
+      <PageHeader icon="clock" title="Due date colour" sub="Counted from the Karigar due date. The whole card is red from the due date." />
       {saved && <Notice tone="success">Saved.</Notice>}
 
       <form action={saveColourRulesAction} className="panel space-y-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Pink starts (days before)" hint="The card turns light pink, then darker each day. Red on the due date.">
+          <Field label="Pink starts (days before)" hint="The due date box turns light pink, then darker each day.">
             <input {...days("pinkDays")} />
           </Field>
-          <Field label="Flashing starts (days before)" hint="The card flashes from this day. 0 = no flashing.">
+          <Field label="Flashing starts (days before)" hint="The due date box flashes from this day. 0 = no flashing.">
             <input {...days("flashDays")} />
           </Field>
           <Field label="Urgent (days before)" hint="The tag says Urgent from this day.">
@@ -36,6 +38,11 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
           <Field label="Coming due (days before)" hint="The tag says Coming due from this day. Before it: On Time.">
             <input {...days("soonDays")} />
           </Field>
+          <div className="sm:col-span-2">
+            <Field label="Flashing speed" hint="Move the bar. The cards below show it at once.">
+              <FlashSpeed seconds={rules.flashSeconds} min={FLASH_SECONDS.min} max={FLASH_SECONDS.max} step={FLASH_SECONDS.step} />
+            </Field>
+          </div>
         </div>
         <button className={btnPrimary}>Save</button>
       </form>

@@ -8,9 +8,11 @@ export type ColourRules = {
   soonDays: number; // due within this many days = Coming due
   pinkDays: number; // the card turns light pink this many days before the due date, then darker each day
   flashDays: number; // the card flashes from this many days before the due date (0 = never)
+  flashSeconds: number; // how long one flash takes: more seconds = slower
 };
 
-export const DEFAULT_RULES: ColourRules = { urgentDays: 3, soonDays: 14, pinkDays: 7, flashDays: 7 };
+export const DEFAULT_RULES: ColourRules = { urgentDays: 3, soonDays: 14, pinkDays: 7, flashDays: 7, flashSeconds: 3 };
+export const FLASH_SECONDS = { min: 0.5, max: 10, step: 0.5 };
 export const MAX_RULE_DAYS = 90;
 
 /** Whole days from today until a YYYY-MM-DD date (negative = overdue). */
@@ -42,7 +44,7 @@ export function colourBand(karigarDueDate: string, now: Date = new Date(), rules
 }
 
 /** How far a card is from light pink (0) to red (1), and whether it flashes. */
-export type Heat = { level: number; flash: boolean };
+export type Heat = { level: number; flash: boolean; seconds: number };
 
 /**
  * The pink-to-red colour of a card, from the Karigar due date only. Light pink when `pinkDays` are left, a step darker
@@ -53,13 +55,13 @@ export function heatOf(karigarDueDate: string, now: Date = new Date(), rules: Co
   const flash = rules.flashDays > 0 && days <= rules.flashDays;
   if (days > rules.pinkDays && !flash && days > 0) return null;
   const level = days <= 0 ? 1 : days >= rules.pinkDays ? 0 : 1 - days / rules.pinkDays;
-  return { level: Math.round(level * 100) / 100, flash };
+  return { level: Math.round(level * 100) / 100, flash, seconds: rules.flashSeconds };
 }
 
 /** The class and style that paint a card with its heat (see `.heat` in globals.css). */
 export function heatProps(heat: Heat | null | undefined): { className: string; style?: CSSProperties } {
   if (!heat) return { className: "" };
-  return { className: heat.flash ? "heat heat-flash" : "heat", style: { "--heat": heat.level } as CSSProperties };
+  return { className: heat.flash ? "heat heat-flash" : "heat", style: { "--heat": heat.level, ...(heat.flash ? { "--heat-speed": `${heat.seconds}s` } : {}) } as CSSProperties };
 }
 
 /**

@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, MAX_RULE_DAYS, type ColourRules } from "./colour";
+import { DEFAULT_RULES, FLASH_SECONDS, MAX_RULE_DAYS, type ColourRules } from "./colour";
 import { getSetting, setSetting } from "./settings";
 
 const KEY = "colour_rules";
@@ -12,6 +12,8 @@ export function cleanRules(input: Partial<Record<keyof ColourRules, unknown>>): 
     const n = typeof raw === "number" ? raw : typeof raw === "string" && raw.trim() !== "" ? Number(raw) : NaN;
     if (Number.isInteger(n) && n >= 0 && n <= MAX_RULE_DAYS) rules[f] = n;
   }
+  const secs = Number(typeof input.flashSeconds === "string" && input.flashSeconds.trim() === "" ? NaN : input.flashSeconds);
+  if (Number.isInteger(secs / FLASH_SECONDS.step) && secs >= FLASH_SECONDS.min && secs <= FLASH_SECONDS.max) rules.flashSeconds = secs;
   rules.soonDays = Math.max(rules.soonDays, rules.urgentDays);
   return rules;
 }
