@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { isAdmin } from "@/lib/admin-auth";
 import { redirect } from "next/navigation";
-import { BAND_LABEL, daysLeftText, daysUntil } from "@/lib/colour";
+import { BAND_LABEL, daysLeftText, daysUntil, heatParts } from "@/lib/colour";
 import { Icon } from "@/components/Icon";
 import { fmtDay } from "@/components/ui";
 import { listMasters } from "@/lib/masters";
@@ -176,7 +176,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ m
                   </div>
                   <ul className="space-y-2">
                     {list.slice(0, COLUMN_LIMIT).map((r) => (
-                      <li key={r.id} className="relative flex items-start gap-3 rounded-2xl bg-paper-3/70 px-3 py-2.5 transition-colors hover:bg-paper-3">
+                      <li key={r.id} style={heatParts(r.heat).card.style} className={`relative flex items-start gap-3 rounded-2xl border border-transparent px-3 py-2.5 transition-colors ${heatParts(r.heat).card.className || "bg-paper-3/70 hover:bg-paper-3"}`}>
                         <span aria-hidden className={`mt-2 h-3 w-3 shrink-0 rounded-full ${TONE[late(r) ? "red" : r.band!].dot}`} />
                         <span className="min-w-0 flex-1">
                           <Link href={openOrder(r.id)} className="block truncate text-lg font-medium after:absolute after:inset-0 after:rounded-2xl sm:text-xl">
@@ -184,7 +184,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ m
                           </Link>
                           <span className="block truncate text-base text-muted">
                             {r.designNumber ? `${r.designNumber} · ` : ""}
-                            {fmtDay(r.karigarDueDate)}
+                            <span style={heatParts(r.heat).box.style} className={heatParts(r.heat).box.className && `rounded-md border px-1.5 text-ink ${heatParts(r.heat).box.className}`}>{fmtDay(r.karigarDueDate)}</span>
                           </span>
                         </span>
                       </li>
@@ -241,7 +241,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ m
               const tone = TONE[late(r) ? "red" : r.band!];
               const pct = r.progress.total === 0 ? 0 : Math.round((r.progress.done / r.progress.total) * 100);
               return (
-                <li key={r.id} className="relative grid items-center gap-x-4 gap-y-2 rounded-3xl border border-rule-2 bg-paper-2 shadow-sm px-5 py-4 grid-cols-2 transition-colors hover:bg-paper-3/60 lg:grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_repeat(3,minmax(0,1fr))_minmax(0,1.3fr)]">
+                <li key={r.id} style={heatParts(r.heat).card.style} className={`relative grid items-center gap-x-4 gap-y-2 rounded-3xl border shadow-sm px-5 py-4 grid-cols-2 transition-colors lg:grid-cols-[minmax(0,2fr)_minmax(0,0.9fr)_repeat(3,minmax(0,1fr))_minmax(0,1.3fr)] ${heatParts(r.heat).card.className || "border-rule-2 bg-paper-2 hover:bg-paper-3/60"}`}>
                   <div className="col-span-2 min-w-0 lg:col-span-1">
                     <p className="truncate text-xl font-medium sm:text-2xl">
                       <Link href={openOrder(r.id)} className="after:absolute after:inset-0 after:rounded-3xl">
@@ -262,7 +262,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ m
                     <span className="block text-base text-muted">My due</span>
                     {fmtDay(r.myDueDate)}
                   </p>
-                  <p className={`text-lg sm:text-xl ${sorted && sort === "karigar" ? SORTED_CELL : ""}`}>
+                  <p style={heatParts(r.heat).box.style} className={`text-lg sm:text-xl ${heatParts(r.heat).box.className ? `-mx-2 rounded-xl border px-2 py-1 font-medium ${heatParts(r.heat).box.className}` : sorted && sort === "karigar" ? SORTED_CELL : ""}`}>
                     <span className="block text-base text-muted">Karigar due</span>
                     {fmtDay(r.karigarDueDate)}
                   </p>

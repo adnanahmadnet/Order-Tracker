@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icon";
 import { PinForm } from "@/components/PinForm";
 import { StageTrack } from "@/components/StageTrack";
 import { PositionTile, TitleIcon, card, chipAttention, fmtDay } from "@/components/ui";
-import { BAND_CLASS, BAND_LABEL } from "@/lib/colour";
+import { BAND_CLASS, BAND_LABEL, heatParts } from "@/lib/colour";
 import { linkState, requireMaster } from "@/lib/master-session";
 import { masterDashboard } from "@/lib/orders";
 import { itemStatesOfOrder, itemStatesSummary, pendingWork } from "@/lib/item-search";
@@ -83,8 +83,9 @@ export default async function MasterHome({
           const late = o.flags.overdue;
           const status = late ? `Late by ${o.flags.daysOverdue} day${o.flags.daysOverdue === 1 ? "" : "s"}` : BAND_LABEL[o.band].text;
           const pill = late || o.band === "red" ? "bg-thread" : o.band === "green" ? "bg-leaf" : "bg-cloth";
+          const heat = heatParts(o.heat);
           return (
-            <li key={o.id} className={`${card} relative space-y-3 border-l-4 transition-colors hover:bg-paper-3/50 active:bg-paper-3 ${late ? "border-l-thread" : BAND_CLASS[o.band]}`}>
+            <li key={o.id} style={heat.card.style} className={`${card} relative space-y-3 border-l-4 transition-colors ${heat.card.className || `hover:bg-paper-3/50 active:bg-paper-3 ${late ? "border-l-thread" : BAND_CLASS[o.band]}`}`}>
               <div className="flex items-start gap-3">
                 <PositionTile n={i + 1} />
                 <div className="min-w-0 flex-1 space-y-1">
@@ -115,7 +116,7 @@ export default async function MasterHome({
                   ))}
                 </ul>
               )}
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-rule-2 bg-paper-2 px-3 py-2.5 text-base">
+              <div style={heat.box.style} className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-base ${heat.box.className || "border-rule-2 bg-paper-2"}`}>
                 <span className="flex items-center gap-2">
                   <Icon name="calendar" className={`h-5 w-5 ${late ? "text-thread" : ""}`} />
                   <span>Due <b className="font-semibold">{fmtDay(o.karigarDueDate)}</b></span>

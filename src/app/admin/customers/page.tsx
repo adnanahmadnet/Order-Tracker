@@ -2,7 +2,7 @@ import Link from "next/link";
 import { listAdminOrders } from "@/lib/orders";
 import { listMasters } from "@/lib/masters";
 import { syncActiveItems } from "@/lib/item-sync";
-import { BAND_CLASS, BAND_LABEL, daysLeftText, daysUntil } from "@/lib/colour";
+import { BAND_CLASS, BAND_LABEL, daysLeftText, daysUntil, heatParts } from "@/lib/colour";
 import { EmptyState, PageHeader, Ruler, btnPrimary, btnSecondary, card, fmtDate, fmtDay, input } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { DesignChips } from "@/components/DesignChips";
@@ -191,9 +191,10 @@ export default async function Customers({
           const next = { up: rows[at - 1], down: rows[at + 1] };
           const canMove = { up: !byDue && !!next.up, down: !byDue && !!next.down }; // the arrows set the priority order, so they rest while the list is sorted by date
           const tile = "rounded-2xl border px-4 py-2";
+          const heat = heatParts(o.heat); // the Karigar due box turns pink a week before, darker each day; the whole card is red on the date and after
           const tileLabel = "text-xs font-medium uppercase tracking-wide";
           return (
-            <li key={o.id} className={`${card} relative space-y-4 border-l-4 transition-shadow hover:shadow-[0_4px_14px_-8px_rgb(27_26_75/0.22)] ${late ? "border-l-thread !border-bad/40 !bg-bad-soft" : BAND_CLASS[o.band!]}`}>
+            <li key={o.id} style={heat.card.style} className={`${card} relative space-y-4 border-l-4 transition-shadow hover:shadow-[0_4px_14px_-8px_rgb(27_26_75/0.22)] ${heat.card.className || BAND_CLASS[o.band!]}`}>
               <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
                 <span aria-label={`Number ${i + 1} in the list`} className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-xl font-medium text-white">
                   {i + 1}
@@ -276,7 +277,7 @@ export default async function Customers({
                     </div>
                   </div>
                 )}
-                <div className={`${tile} flex items-center gap-3 ${late ? "border-bad/50 bg-white" : "border-rule bg-paper-3/60"} ${byDue ? "ring-2 ring-ink/70" : ""}`}>
+                <div style={heat.box.style} className={`${tile} flex items-center gap-3 ${heat.box.className || (heat.card.className ? "border-bad/50 bg-white" : "border-rule bg-paper-3/60")} ${byDue ? "ring-2 ring-ink/70" : ""}`}>
                   <span aria-hidden className="relative flex h-2.5 w-2.5 shrink-0">
                     {late && <span className="absolute inline-flex h-full w-full rounded-full bg-bad opacity-70 motion-safe:animate-ping" />}
                     <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${late ? "bg-bad shadow-[0_0_8px_2px_rgb(200_30_30/0.6)]" : "bg-muted"}`} />

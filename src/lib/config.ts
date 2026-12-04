@@ -1,9 +1,4 @@
-// Colour rules for the order list (based on the Karigar due date).
-// Red = urgent, green = coming due, blue = low priority.
-export const COLOUR_RULES = {
-  redWithinDays: 3, // overdue or due within this many days
-  greenWithinDays: 14,
-};
+// The colour rules for the order list are set by the office: see DEFAULT_RULES in colour.ts and colour-rules.ts.
 
 // Completed / cancelled orders stay visible to the master this long.
 export const CLOSED_VISIBLE_DAYS = 15;

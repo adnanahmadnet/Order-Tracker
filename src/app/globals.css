@@ -272,6 +272,31 @@ header label,
   }
 }
 
+/* A card near its Karigar due date: light pink (--heat: 0) to red (--heat: 1), set per card; see heatProps in colour.ts.
+   Outside the layers on purpose, so it wins over the card and band classes. */
+.heat {
+  --heat: 0;
+  --heat-bg: color-mix(in oklab, oklch(96.5% 0.03 350), oklch(84% 0.1 27) calc(var(--heat) * 100%));
+  --heat-edge: color-mix(in oklab, oklch(80% 0.11 350), var(--color-thread) calc(var(--heat) * 100%));
+  background-color: var(--heat-bg);
+  border-color: color-mix(in oklab, var(--heat-edge) 45%, transparent);
+  border-left-color: var(--heat-edge);
+}
+.heat-flash {
+  animation: heat-flash 1.6s ease-in-out infinite;
+}
+@keyframes heat-flash {
+  50% {
+    background-color: var(--color-paper-2);
+  }
+}
+@media print {
+  .heat {
+    background-color: transparent;
+    animation: none;
+  }
+}
+
 @keyframes pulse-soft {
   50% {
     opacity: 0.5;

@@ -7,7 +7,8 @@ import { createStageRows, orderProgress, referencePhotos } from "./stages";
 import { cardTrack, orderStage } from "./track";
 import { assignedMasterIds, assignedTo, cleanMasterIds, masterNames, mine, setAssignedMasters } from "./assign";
 import { lastActivityAt, orderFlags } from "./reminders";
-import { colourBand, type Band } from "./colour";
+import { colourBand, heatOf, type Band } from "./colour";
+import { colourRules } from "./colour-rules";
 import { CLOSED_VISIBLE_DAYS } from "./config";
 
 export type OrderInput = {
@@ -257,6 +258,8 @@ export function listAdminOrders(opts: { masterId?: number; view: "active" | "fin
     )
     .orderBy(opts.view === "active" ? asc(orders.priorityPosition) : desc(orders.closedAt))
     .all();
+  const rules = colourRules();
+  const today = new Date();
   return rows.map(({ order, masterName }) => ({
     ...order,
     masterIds: assignedMasterIds(order.id),
@@ -265,8 +268,9 @@ export function listAdminOrders(opts: { masterId?: number; view: "active" | "fin
     masterName: masterNames(order.id).join(", ") || masterName,
     flags: order.status === "active" ? orderFlags(order.karigarDueDate, lastActivityAt(order.id)) : null,
     band: (order.status === "active"
-      ? colourBand(order.karigarDueDate)
+      ? colourBand(order.karigarDueDate, today, rules)
       : null) as Band | null,
+    heat: order.status === "active" ? heatOf(order.karigarDueDate, today, rules) : null,
   }));
 }
 
@@ -330,12 +334,14 @@ export function masterDashboard(masterId: number, now = new Date()) {
     .where(and(mine(masterId), inArray(orders.status, ["active", "completed", "cancelled"])))
     .orderBy(asc(orders.priorityPosition))
     .all();
+  const rules = colourRules();
   const active = rows
     .filter((r) => r.status === "active")
     .map((r) => ({
       ...r,
       badge: badgeFor(r),
-      band: colourBand(r.karigarDueDate, now),
+      band: colourBand(r.karigarDueDate, now, rules),
+      heat: heatOf(r.karigarDueDate, now, rules),
       progress: orderProgress(r.id),
       flags: orderFlags(r.karigarDueDate, lastActivityAt(r.id), now),
       ...cardInfo(r.id, r.designNumber),

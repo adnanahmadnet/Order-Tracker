@@ -37,6 +37,7 @@ import { addStageNote, setInstruction } from "@/lib/history";
 import { refreshItemFromCategory } from "@/lib/item-sync";
 import type { EditorState } from "@/lib/editor-state";
 import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaster } from "@/lib/masters";
+import { saveColourRules } from "@/lib/colour-rules";
 import { ORDER_STATUSES, type FieldDef, type OrderStatus } from "@/db/schema";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -342,6 +343,13 @@ export async function updateMasterAction(f: FormData) {
   const id = num(f, "id");
   const res = updateMaster(id, { name: str(f, "name"), whatsappNumber: str(f, "whatsapp") });
   redirect(res === "saved" ? `/admin/masters?saved=${id}` : "/admin/masters?e=no-name");
+}
+
+/** The office sets the day counts behind the tags and the pink-to-red colour. */
+export async function saveColourRulesAction(f: FormData) {
+  await requireAdmin();
+  saveColourRules({ urgentDays: str(f, "urgentDays"), soonDays: str(f, "soonDays"), pinkDays: str(f, "pinkDays"), flashDays: str(f, "flashDays") });
+  redirect("/admin/due-colours?saved=1");
 }
 
 export async function setPinAction(f: FormData) {

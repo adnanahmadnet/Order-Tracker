@@ -161,3 +161,5 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 98. The office can take an item back from a sent shipment without a remake: its steps stay finished and it returns to the master's cart; a completed customer becomes active again. (4 Dec 2026.)
 
 99. The office can change a master's name and WhatsApp number, move the items of a customer up and down, and move an item type to another group. (4 Dec 2026.)
+
+100. The Karigar due date box of a card turns light pink 7 days before the date and darker each day, and it flashes; on the due date and after it the whole card is red, without flashing. Only the Karigar due date decides it, so masters see the same and My due date is never involved. The days are fixed for now: the page to change them (and the days of the Urgent and Coming due tags) is kept in the code but is not in the menu. (Client request, 5 Dec 2026.)
