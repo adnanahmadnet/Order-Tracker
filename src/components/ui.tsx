@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "./Icon";
+import { Icon, iconHue } from "./Icon";
 
 // Shared look, built on daisyUI (CSS only) with our own "tailor" theme (see globals.css).
 // Rules: comfortable targets (52px+, bigger for masters), plain words, one strong action per area,
@@ -50,7 +50,7 @@ export function Field({ label, children, hint, required = false, upper = false }
 /** The small rounded tile with an icon that sits left of a page title. */
 export function TitleIcon({ name, large = false }: { name: string; large?: boolean }) {
   return (
-    <span aria-hidden className={`grid shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-deep ${large ? "h-12 w-12" : "h-10 w-10"}`}>
+    <span aria-hidden className={`ic-tile ${iconHue(name)} grid shrink-0 place-items-center rounded-xl text-accent-deep ${large ? "h-12 w-12" : "h-10 w-10"}`}>
       <Icon name={name} className={large ? "h-6 w-6" : "h-5 w-5"} />
     </span>
   );

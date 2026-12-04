@@ -35,6 +35,15 @@ export function reissueLink(id: number) {
   db.update(masters).set({ token: newToken(), sessionSecret: newToken() }).where(eq(masters.id, id)).run();
 }
 
+/** Renames a master and sets his WhatsApp number (digits only, empty clears it). His link, PIN and sign-in stay. */
+export function updateMaster(id: number, input: { name: string; whatsappNumber?: string }): "saved" | "no-name" {
+  const name = input.name.trim();
+  if (!name) return "no-name";
+  const number = (input.whatsappNumber ?? "").replace(/\D/g, "");
+  db.update(masters).set({ name, whatsappNumber: number || null }).where(eq(masters.id, id)).run();
+  return "saved";
+}
+
 export function setActive(id: number, active: boolean) {
   db.update(masters).set({ active }).where(eq(masters.id, id)).run();
 }

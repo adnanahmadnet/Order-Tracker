@@ -1,15 +1,26 @@
 import Link from "next/link";
 import { createDesignAction } from "../design-actions";
-import { SECTIONS, listDesigns } from "@/lib/designs";
+import { listDesigns, listSections, sectionLabel } from "@/lib/designs";
+import { SectionSelect } from "@/components/SectionSelect";
+import { SearchBox } from "@/components/SearchBox";
+import { cleanQuery, matchesQuery } from "@/lib/list-search";
 import { PictureInput } from "@/components/PictureInput";
-import { Field, PageHeader, btnPrimary, input, select, textarea } from "@/components/ui";
+import { Field, PageHeader, btnPrimary, input, textarea } from "@/components/ui";
 
 /** Product (called Design Category until 4 Dec 2026): the office's design numbers with their pictures, in a Mens and a Womens section. */
-export default async function ProductImages({ searchParams }: { searchParams: Promise<{ e?: string; added?: string; show?: string }> }) {
-  const { e, added, show } = await searchParams;
+export default async function ProductImages({ searchParams }: { searchParams: Promise<{ e?: string; added?: string; show?: string; q?: string }> }) {
+  const { e, added, show, q } = await searchParams;
+  const search = cleanQuery(q); // design number; kept when the section tab changes
   const all = listDesigns();
-  const chosen = SECTIONS.find((s) => s.key === show);
-  const designs = chosen ? all.filter((d) => d.section === chosen.key) : all;
+  const sections = listSections();
+  const chosen = sections.find((s) => s.key === show);
+  const designs = (chosen ? all.filter((d) => d.section === chosen.key) : all).filter((d) => matchesQuery(search, { text: [d.name] }));
+  const tabHref = (key?: string) => {
+    const p = new URLSearchParams();
+    if (key) p.set("show", key);
+    if (search) p.set("q", search);
+    return `/admin/designs${p.size ? `?${p}` : ""}`;
+  };
   const tab = (href: string, label: string, n: number, on: boolean) => (
     <Link
       key={href}
@@ -24,7 +35,7 @@ export default async function ProductImages({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Product" icon="designs" sub="Your design numbers and their pictures, for Mens and Womens." />
+      <PageHeader title="Product" icon="designs" sub="Your design numbers and their pictures, by section." />
 
       {e && (
         <p role="alert" className="alert alert-error text-base font-medium">
@@ -39,15 +50,7 @@ export default async function ProductImages({ searchParams }: { searchParams: Pr
           <Field label="Design number" required>
             <input name="name" required placeholder="e.g. NS-1042" className={`${input} uppercase`} autoCapitalize="characters" spellCheck={false} />
           </Field>
-          <Field label="Section">
-            <select name="section" defaultValue={chosen?.key ?? "men"} className={select}>
-              {SECTIONS.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <SectionSelect key={`${show}-${added}`} sections={sections} value={chosen?.key ?? "men"} />
           <Field label="Reference price (only you see it)">
             <input name="price" placeholder="e.g. $500" className={input} />
           </Field>
@@ -62,12 +65,14 @@ export default async function ProductImages({ searchParams }: { searchParams: Pr
       </form>
 
       <nav aria-label="Show designs by section" className="flex flex-wrap gap-2">
-        {tab("/admin/designs", "All", all.length, !chosen)}
-        {SECTIONS.map((s) => tab(`/admin/designs?show=${s.key}`, s.label, all.filter((d) => d.section === s.key).length, chosen?.key === s.key))}
+        {tab(tabHref(), "All", all.length, !chosen)}
+        {sections.map((s) => tab(tabHref(s.key), s.label, all.filter((d) => d.section === s.key).length, chosen?.key === s.key))}
       </nav>
 
+      {all.length > 0 && <SearchBox q={search} placeholder="Search design number" />}
+
       {designs.length === 0 ? (
-        <p className="text-lg">{all.length === 0 ? "No designs yet. Add the first one above." : `No ${chosen?.label ?? ""} designs yet.`}</p>
+        <p className="text-lg">{search && all.length > 0 ? "No designs match. Try another word, or press Clear." : all.length === 0 ? "No designs yet. Add the first one above." : `No ${chosen?.label ?? ""} designs yet.`}</p>
       ) : (
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
           {designs.map((d) => (
@@ -84,7 +89,7 @@ export default async function ProductImages({ searchParams }: { searchParams: Pr
                 {d.name}
               </Link>
               <p className="text-sm text-muted">
-                {SECTIONS.find((s) => s.key === d.section)?.label} &middot; {d.photoIds.length} {d.photoIds.length === 1 ? "picture" : "pictures"}
+                {sectionLabel(d.section)} &middot; {d.photoIds.length} {d.photoIds.length === 1 ? "picture" : "pictures"}
                 {d.active ? "" : " - hidden"}
               </p>
               {d.price && <p className="text-sm font-medium text-ink-2">{d.price}</p>}

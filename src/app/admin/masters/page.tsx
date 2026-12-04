@@ -7,27 +7,22 @@ import { DeleteToggle } from "@/components/DeleteToggle";
 import { AddMasterBox } from "@/components/AddMasterBox";
 import { Icon } from "@/components/Icon";
 import { btnDanger, btnSecondary, input } from "@/components/ui";
-import { officeWhatsapp } from "@/lib/settings";
-import { createMasterAction, saveOfficeWhatsappAction, deleteMasterAction, reissueLinkAction, setMasterActiveAction, setPinAction } from "../actions";
+import { createMasterAction, deleteMasterAction, reissueLinkAction, setMasterActiveAction, setPinAction, updateMasterAction } from "../actions";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 
 
-export default async function Masters({ searchParams }: { searchParams: Promise<{ e?: string; office?: string }> }) {
-  const { e, office } = await searchParams;
+export default async function Masters({ searchParams }: { searchParams: Promise<{ e?: string; saved?: string }> }) {
+  const { e, saved } = await searchParams;
   const masters = listMasters();
   return (
     <div className="space-y-6">
       <AddMasterBox action={createMasterAction} startOpen={masters.length === 0} />
 
-      <form action={saveOfficeWhatsappAction} className="panel flex flex-wrap items-end gap-3 !p-4">
-        <label className="min-w-0 flex-1 basis-64">
-          <span className="mb-1 block text-base font-medium">Your WhatsApp number</span>
-          <input name="number" defaultValue={officeWhatsapp()} inputMode="tel" placeholder="e.g. 923001234567" className={input} />
-          <span className="mt-1 block text-sm text-muted">Masters send their questions about an order here, with the order already named.</span>
-        </label>
-        <button className={btnSecondary}>Save</button>
-        {office === "saved" && <span className="pb-3 text-base font-medium text-ok">Saved.</span>}
-      </form>
+      {e === "no-name" && (
+        <p role="alert" className="alert alert-warning text-base font-medium">
+          Type a name for the master.
+        </p>
+      )}
 
       {e === "has-work" && (
         <p role="alert" className="alert alert-warning text-base font-medium">
@@ -60,6 +55,20 @@ export default async function Masters({ searchParams }: { searchParams: Promise<
                   Items &amp; progress <Icon name="arrow" className="h-4 w-4" />
                 </Link>
               </div>
+
+              <form action={updateMasterAction} className="flex flex-wrap items-end gap-2">
+                <input type="hidden" name="id" value={m.id} />
+                <label className="min-w-0 flex-1 basis-36">
+                  <span className="mb-1 block text-sm font-medium text-muted">Name</span>
+                  <input name="name" required defaultValue={m.name} className={input} />
+                </label>
+                <label className="min-w-0 flex-1 basis-36">
+                  <span className="mb-1 block text-sm font-medium text-muted">WhatsApp number</span>
+                  <input name="whatsapp" defaultValue={m.whatsappNumber ?? ""} inputMode="tel" placeholder="e.g. 923001234567" className={input} />
+                </label>
+                <button className={`${btnSecondary} !px-4`}>Save</button>
+                {saved === String(m.id) && <span className="basis-full text-sm font-medium text-ok">Saved.</span>}
+              </form>
 
               <div className="flex items-center gap-3 rounded-2xl border border-rule bg-paper-3/60 p-3">
                 <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-deep">

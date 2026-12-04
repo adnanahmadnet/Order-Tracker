@@ -165,7 +165,7 @@ export default async function MasterOrder({
             const cls = "flex min-h-12 items-center justify-center gap-2 rounded-xl border border-rule-2 bg-paper-2 px-2 text-lg font-medium text-ink hover:bg-paper-3";
             const inner = (
               <>
-                <Icon name={b.icon} className="h-5 w-5 text-muted" />
+                <Icon name={b.icon} className="h-5 w-5" />
                 {b.text}
               </>
             );

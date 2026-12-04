@@ -3,9 +3,70 @@ import { db } from "@/db";
 import { designPhotos, designs, orderItems, orders, photos } from "@/db/schema";
 import { get, randomKey, remove, save } from "./storage";
 import { processImage } from "./storage";
-import { asSection, type Section } from "./design-section";
+import { SECTIONS, SECTION_NAME_MAX, type Section, type SectionOption } from "./design-section";
+import { getSetting, setSetting } from "./settings";
 
-export { SECTIONS, asSection, sectionOfGroup, type Section } from "./design-section";
+export { SECTIONS, SECTION_NAME_MAX, sectionLabel, sectionOfGroup, type Section, type SectionOption } from "./design-section";
+
+// the sections the office added, a JSON list of names in app_settings
+const SECTIONS_SETTING = "design_sections";
+const addedSections = (): string[] => JSON.parse(getSetting(SECTIONS_SETTING) || "[]");
+
+/** Mens, Womens, then the sections the office added, oldest first. */
+export function listSections(): SectionOption[] {
+  return [...SECTIONS, ...addedSections().map((n) => ({ key: n, label: n }))];
+}
+
+/** The tidied name, or an error. `own` is the section being renamed, which may keep its name in other capitals. */
+function checkSectionName(name: string, own?: Section): string {
+  const n = name.trim().replace(/\s+/g, " ");
+  if (!n) throw new Error("Type a name for the section.");
+  if (n.length > SECTION_NAME_MAX) throw new Error(`Use ${SECTION_NAME_MAX} letters or fewer.`);
+  const want = n.toLowerCase();
+  if (want === "all") throw new Error("All is already in the list."); // the tab that shows every section
+  const clash = listSections().find((s) => s.key !== own && (s.key.toLowerCase() === want || s.label.toLowerCase() === want));
+  if (clash) throw new Error(`${clash.label} is already in the list.`);
+  return n;
+}
+
+const saveSections = (names: string[]) => setSetting(SECTIONS_SETTING, names.length ? JSON.stringify(names) : "");
+
+/** Only a section the office added can be renamed or deleted: Mens and Womens stay. */
+function mustBeAdded(key: Section): string[] {
+  const names = addedSections();
+  if (!names.includes(key)) throw new Error("This section cannot be changed.");
+  return names;
+}
+
+/** Adds a section to the Product page. Each name once, ignoring capitals. */
+export function addSection(name: string): SectionOption {
+  const n = checkSectionName(name);
+  saveSections([...addedSections(), n]);
+  return { key: n, label: n };
+}
+
+/** Renames an added section. Its designs stay in it. */
+export function renameSection(key: Section, name: string): SectionOption {
+  const names = mustBeAdded(key);
+  const n = checkSectionName(name, key);
+  db.transaction(() => {
+    saveSections(names.map((x) => (x === key ? n : x)));
+    db.update(designs).set({ section: n }).where(eq(designs.section, key)).run();
+  });
+  return { key: n, label: n };
+}
+
+/** Deletes an added section. Its designs are kept and move to Mens. */
+export function deleteSection(key: Section): void {
+  const names = mustBeAdded(key);
+  db.transaction(() => {
+    saveSections(names.filter((x) => x !== key));
+    db.update(designs).set({ section: "men" }).where(eq(designs.section, key)).run();
+  });
+}
+
+/** A section that exists; anything else counts as Mens. */
+const asSection = (v: unknown): Section => listSections().find((s) => s.key === v)?.key ?? "men";
 
 export type DesignRow = {
   id: number;
@@ -20,7 +81,7 @@ export type DesignRow = {
 
 function withPhotos(rows: (typeof designs.$inferSelect)[]): DesignRow[] {
   const all = db.select({ id: designPhotos.id, designId: designPhotos.designId }).from(designPhotos).orderBy(asc(designPhotos.id)).all();
-  return rows.map((d) => ({ ...d, section: asSection(d.section), photoIds: all.filter((p) => p.designId === d.id).map((p) => p.id) }));
+  return rows.map((d) => ({ ...d, photoIds: all.filter((p) => p.designId === d.id).map((p) => p.id) }));
 }
 
 /** Every design, newest first. */

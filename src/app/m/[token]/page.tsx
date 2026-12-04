@@ -53,16 +53,16 @@ export default async function MasterHome({
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:max-w-2xl md:gap-3">
         <Link href={`/m/${token}/items`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="hanger" className="h-12 w-12 text-accent-deep" />
+          <Icon name="hanger" className="h-12 w-12" />
           <span className="text-sm font-medium leading-tight text-ink-2">Items</span>
         </Link>
         <Link href={`/m/${token}/pending`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="clock" className="h-12 w-12 text-accent-deep" />
+          <Icon name="clock" className="h-12 w-12" />
           {pendingOrders > 0 && <span className="absolute end-2 top-2 rounded-full bg-accent px-2.5 py-0.5 text-base text-white">{pendingOrders}</span>}
           <span className="text-sm font-medium leading-tight text-ink-2">My pending work</span>
         </Link>
         <Link href={`/m/${token}/cart`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="shipments" className="h-12 w-12 text-accent-deep" />
+          <Icon name="shipments" className="h-12 w-12" />
           {ready > 0 && <span className="absolute end-2 top-2 rounded-full bg-accent px-2.5 py-0.5 text-base text-white">{ready}</span>}
           <span className="text-sm font-medium leading-tight text-ink-2">Cart</span>
         </Link>
@@ -73,7 +73,7 @@ export default async function MasterHome({
           </Link>
         )}
         <Link href={`/m/${token}/history`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="history" className="h-12 w-12 text-accent-deep" />
+          <Icon name="history" className="h-12 w-12" />
           <span className="text-sm font-medium leading-tight text-ink-2">History</span>
         </Link>
       </div>
@@ -117,7 +117,7 @@ export default async function MasterHome({
               )}
               <div className="flex items-center justify-between gap-2 rounded-xl border border-rule-2 bg-paper-2 px-3 py-2.5 text-base">
                 <span className="flex items-center gap-2">
-                  <Icon name="calendar" className={`h-5 w-5 ${late ? "text-thread" : "text-muted"}`} />
+                  <Icon name="calendar" className={`h-5 w-5 ${late ? "text-thread" : ""}`} />
                   <span>Due <b className="font-semibold">{fmtDay(o.karigarDueDate)}</b></span>
                 </span>
                 {o.progress.total > 0 && (

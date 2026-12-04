@@ -16,7 +16,7 @@ export function LockedItems({ items }: { items: LockedChoice[] }) {
       {items.map((i) => (
         <li key={i.id} className="panel space-y-1">
           <div className="flex items-center gap-2 text-xl font-medium">
-            <Icon name="lock" className="h-5 w-5 shrink-0 text-muted" />
+            <Icon name="lock" className="h-5 w-5 shrink-0" />
             {i.label}
           </div>
           <p className="text-base text-muted">Not ready to send yet:</p>
@@ -156,7 +156,7 @@ export function ShipmentFlow({
           </span>
         ))}
         <h2 className="flex items-center gap-2 text-xl font-medium">
-          <Icon name="shipments" className="h-6 w-6 text-muted" />
+          <Icon name="shipments" className="h-6 w-6" />
           <span className="flex-1">Your shipment</span>
           <span className="grid h-7 min-w-7 place-items-center rounded-full border border-rule-2 px-2 text-base">{picked.length}</span>
         </h2>
@@ -203,7 +203,7 @@ export function ShipmentFlow({
                     <img src={`${photoUrl(r.id)}?thumb=1`} alt={r.alt} className="h-11 w-11 rounded-lg border object-cover" />
                   </a>
                 ) : (
-                  <Icon name="photos" className="h-5 w-5 shrink-0 text-muted" />
+                  <Icon name="photos" className="h-5 w-5 shrink-0" />
                 )}
                 <span className={`min-w-0 flex-1 ${r.id !== null ? "" : "text-muted"}`}>{r.id !== null ? r.added : r.name}</span>
                 <Tag on={r.id !== null}>{r.id !== null ? "Attached" : "Optional"}</Tag>

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SECTIONS, getDesign } from "@/lib/designs";
+import { getDesign, listSections } from "@/lib/designs";
+import { SectionSelect } from "@/components/SectionSelect";
 import { Icon } from "@/components/Icon";
 import { PictureInput } from "@/components/PictureInput";
-import { Field, PageHeader, btnPrimary, btnSecondary, input, select, textarea } from "@/components/ui";
+import { Field, PageHeader, btnPrimary, btnSecondary, input, textarea } from "@/components/ui";
 import { removeDesignPictureAction, saveDesignAction, setDesignActiveAction } from "../../design-actions";
 
 export default async function EditDesign({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ e?: string; saved?: string }> }) {
@@ -14,7 +15,7 @@ export default async function EditDesign({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-5">
       <PageHeader title={d.name} icon="designs" sub="Change this design number or its pictures." />
-      <Link href={`/admin/designs?show=${d.section}`} className="link text-base font-medium">
+      <Link href={`/admin/designs?show=${encodeURIComponent(d.section)}`} className="link text-base font-medium">
         Back to Product
       </Link>
       {e && (
@@ -50,15 +51,7 @@ export default async function EditDesign({ params, searchParams }: { params: Pro
           <Field label="Design number" required>
             <input name="name" required defaultValue={d.name} className={`${input} uppercase`} autoCapitalize="characters" spellCheck={false} />
           </Field>
-          <Field label="Section">
-            <select name="section" defaultValue={d.section} className={select}>
-              {SECTIONS.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <SectionSelect sections={listSections()} value={d.section} />
           <Field label="Reference price (only you see it)">
             <input name="price" defaultValue={d.price} placeholder="e.g. $500" className={input} />
           </Field>

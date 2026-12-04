@@ -18,6 +18,7 @@ export type HistoryWords = {
   instruction: (who: string, stage: string, of: string) => string;
   image: (who: string, stage: string, of: string) => string;
   reopened: (who: string, stage: string, of: string) => string;
+  takenBack: (who: string, item: string) => string; // "The office took Kurta back from the shipment"
 };
 
 export type Pack = {
@@ -62,6 +63,7 @@ const H = {
   instruction: new RegExp(`^${WHO} left an instruction for (.+?)${OF}`),
   image: new RegExp(`^${WHO} added an image to (.+?)${OF}`),
   reopened: new RegExp(`^${WHO} reopened (.+?)${OF}`),
+  takenBack: new RegExp(`^${WHO} took (.+) back from the shipment$`),
 };
 
 /** A translator for one language: the text in that language from the hand-written list, or null when it is not there. Spaces around it are kept. */
@@ -101,6 +103,7 @@ export function makeTranslator(pack: Pack): (text: string) => string | null {
     let m: RegExpExecArray | null;
     if ((m = H.confirmed.exec(text))) return w.confirmed(part(m[1]));
     if ((m = H.remade.exec(text))) return w.remade(part(m[1]), part(m[2]));
+    if ((m = H.takenBack.exec(text))) return w.takenBack(part(m[1]), part(m[2]));
     if ((m = H.sent.exec(text))) return w.sent(part(m[1]), part(m[2]));
     if ((m = H.done.exec(text))) return w.done(part(m[1]), part(m[2]), m[3] ? part(m[3]) : "");
     if ((m = H.note.exec(text))) return w.note(part(m[1]), part(m[2]), m[3] ? part(m[3]) : "");

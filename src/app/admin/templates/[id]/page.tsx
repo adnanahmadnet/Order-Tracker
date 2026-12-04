@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FormBuilder } from "@/components/FormBuilder";
-import { Notice, btnDanger, btnSecondary, input } from "@/components/ui";
+import { Notice, btnDanger, btnSecondary, input, select } from "@/components/ui";
 import { getTemplate, listCategoryTree } from "@/lib/templates";
 import { copyItemAction, deleteCategoryAction, saveCategoryAction, updateCategoryAction } from "../actions";
 import { Icon } from "@/components/Icon";
@@ -48,7 +48,14 @@ export default async function CategoryBuilder({
         <input type="hidden" name="back" value={`/admin/templates/${t.id}`} />
         <input name="name" defaultValue={t.sub.name} required className={`${input} min-w-0 flex-1 basis-40`} aria-label="Item name" />
         <input type="color" name="colour" defaultValue={t.sub.colour} className="h-12 w-14 shrink-0 cursor-pointer rounded-full border border-muted bg-paper p-1" aria-label="Colour" />
-        <button className={btnSecondary}>Rename</button>
+        <select name="parentId" defaultValue={t.main?.id} className={`${select} min-w-0 flex-1 basis-40`} aria-label="Group">
+          {listCategoryTree().map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+        <button className={btnSecondary}>Save</button>
       </form>
 
       <FormBuilder

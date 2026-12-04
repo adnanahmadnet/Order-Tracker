@@ -345,8 +345,34 @@ export function OrderEditor({
                     </label>
                   )}
                 </span>
-                {orderId && item.removable && <RemoveItemButton itemId={item.key} label={item.label} />}
-                <Icon name="chevron" className={`${orderId && item.removable ? "" : "ml-auto "}h-5 w-5 shrink-0 transition-transform group-open:rotate-180`} />
+                {(() => {
+                  // a saved customer: arrows to move the item up or down (they send to form="move-item-form" on the page) and the Remove cross
+                  const at = orderId ? items.indexOf(item) : -1;
+                  const up = at > 0;
+                  const down = at >= 0 && at < items.length - 1;
+                  const remove = Boolean(orderId && item.removable);
+                  const arrow = "grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-paper-3";
+                  return (
+                    <>
+                      {(up || down || remove) && (
+                        <span className="ml-auto flex shrink-0 items-center">
+                          {up && (
+                            <button type="submit" form="move-item-form" name="move" value={`${item.key}:up`} title="Move up" aria-label={`Move ${item.label} up`} className={arrow}>
+                              <Icon name="up" className="h-5 w-5" />
+                            </button>
+                          )}
+                          {down && (
+                            <button type="submit" form="move-item-form" name="move" value={`${item.key}:down`} title="Move down" aria-label={`Move ${item.label} down`} className={arrow}>
+                              <Icon name="down" className="h-5 w-5" />
+                            </button>
+                          )}
+                          {remove && <RemoveItemButton itemId={item.key} label={item.label} />}
+                        </span>
+                      )}
+                      <Icon name="chevron" className={`${up || down || remove ? "" : "ml-auto "}h-5 w-5 shrink-0 transition-transform group-open:rotate-180`} />
+                    </>
+                  );
+                })()}
               </div>
               {item.facts && item.facts.length > 0 && (
                 <div className="-mx-4 mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-b-2xl group-open:hidden border-t border-rule bg-paper-3/60 px-4 py-2 text-sm text-ink-2">

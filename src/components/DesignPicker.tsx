@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { input } from "./ui";
+import { sectionLabel } from "@/lib/design-section";
 
-export type DesignOption = { id: number; name: string; photoIds: number[]; section?: "men" | "women"; price?: string };
+export type DesignOption = { id: number; name: string; photoIds: number[]; section?: string; price?: string };
 
 /**
  * The "Design number" box of an item on the customer form (client request, 3 Dec 2026). Two separate ways:
@@ -56,7 +57,7 @@ export function DesignNumberSelect({
   const [fresh, setFresh] = useState(false); // picked from the list: its pictures are copied again on Save, also when it is the saved design
   const [open, setOpen] = useState(false);
   const [find, setFind] = useState("");
-  const [only, setOnly] = useState<"men" | "women" | null>(section); // Mens / Womens / All in the list
+  const [only, setOnly] = useState<string | null>(section); // one section, or All, in the list
   const box = useRef<HTMLDivElement>(null);
   const byId = (id: string) => designs.find((d) => String(d.id) === id);
 
@@ -71,6 +72,8 @@ export function DesignNumberSelect({
   }, [open]);
 
   const inSection = (d: DesignOption) => !only || (d.section ?? "men") === only;
+  // Mens and Womens always; a section the office added shows once a design is in it
+  const sections = [...new Set(["men", "women", ...designs.map((d) => d.section ?? "men")])];
   const shown = designs.filter((d) => inSection(d) && d.name.toLowerCase().includes(find.trim().toLowerCase()));
   /** one small picture with a cross that takes it off (on Save) */
   const thumb = (key: number, src: string, open: string, alt: string, off: () => void) => (
@@ -138,9 +141,9 @@ export function DesignNumberSelect({
       {open && (
         <div className="absolute inset-x-0 z-20 rounded-2xl border border-rule bg-paper-2 p-2 shadow-lg">
           <div role="group" aria-label="Section" className="mb-2 flex flex-wrap gap-1.5">
-            {([[null, "All"], ["men", "Mens"], ["women", "Womens"]] as const).map(([key, label]) => (
+            {[[null, "All"] as const, ...sections.map((k) => [k, sectionLabel(k)] as const)].map(([key, label]) => (
               <button
-                key={label}
+                key={key ?? ""}
                 type="button"
                 aria-pressed={only === key}
                 onClick={() => setOnly(key)}

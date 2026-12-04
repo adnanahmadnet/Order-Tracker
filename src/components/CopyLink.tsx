@@ -22,7 +22,7 @@ export function CopyLink({ link }: { link: string }) {
 
   return (
     <div className="flex min-w-0 items-center gap-2 rounded-2xl border border-rule bg-paper-3/60 p-2 pl-3">
-      <Icon name="link" className="h-5 w-5 shrink-0 text-muted" />
+      <Icon name="link" className="h-5 w-5 shrink-0" />
       <input
         ref={box}
         readOnly

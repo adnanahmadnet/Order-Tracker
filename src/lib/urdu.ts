@@ -201,6 +201,8 @@ export const URDU: Record<string, string> = {
   "Sent back": "واپس بھیجا گیا",
   "No sent orders yet.": "ابھی کوئی بھیجا ہوا آرڈر نہیں۔",
   "Sent orders and their bills are kept here.": "بھیجے ہوئے آرڈر اور ان کے بل یہاں رہتے ہیں۔",
+  "Search name or order": "نام یا آرڈر تلاش کریں",
+  "No sent orders match.": "کوئی بھیجا ہوا آرڈر نہیں ملا۔",
   "The office": "دفتر",
   "(the office fills this in)": "(دفتر یہ بھرتا ہے)",
   // measurement and form words the office usually types (the office can type any other word: those go to the translation service)
@@ -364,6 +366,7 @@ const urduPack: Pack = {
     instruction: (who, stage, of) => `${who} نے ${stage} کے لیے ہدایت دی${of ? ` (${of})` : ""}`,
     image: (who, stage, of) => `${who} نے ${stage} میں تصویر لگائی${of ? ` (${of})` : ""}`,
     reopened: (who, stage, of) => `${who} نے ${stage} دوبارہ کھول دیا${of ? ` (${of})` : ""}`,
+    takenBack: (who, item) => `${who} نے ${item} شپمنٹ سے واپس لے لیا`,
   },
 };
 

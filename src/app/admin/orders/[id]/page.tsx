@@ -26,13 +26,15 @@ import { syncActiveItems } from "@/lib/item-sync";
 import { RemakeBox } from "@/components/RemakeBox";
 import { ADD_ITEM_FORM, AddItemBox } from "@/components/AddItemBox";
 import { Icon } from "@/components/Icon";
+import { AskFirst } from "@/components/AskFirst";
 import { Notice, btnDanger, btnPrimary, btnSecondary, fmtDate } from "@/components/ui";
-import { addItemAction, instructionAction, refreshItemAction, removeItemAction, saveOrderAction, setStatusAction, stepAdminAction, stepNoteAction } from "../../actions";
+import { addItemAction, deleteDraftAction, instructionAction, moveItemAction, refreshItemAction, removeItemAction, reopenOrderAction, saveOrderAction, setStatusAction, stepAdminAction, stepNoteAction, takeBackItemAction } from "../../actions";
 
 const REFRESH_ERRORS: Record<string, string> = {
   "remove-shipped": "That item was already sent, so it cannot be removed.",
   "remove-order-closed": "This customer is closed, so items cannot be removed.",
   "remove-not-found": "That item was not found.",
+  "delete-refused": "Only a draft that was never sent can be deleted.",
   "refresh-no-category": "This customer's item was deleted, so it cannot be updated from it.",
   "refresh-closed": "A finished or cancelled customer cannot be updated.",
   "refresh-not-found": "That item was not found.",
@@ -40,7 +42,12 @@ const REFRESH_ERRORS: Record<string, string> = {
   "remake-no-items": "Tick at least one item to remake.",
   "remake-cancelled": "A cancelled customer cannot be remade.",
   "remake-not-found": "That customer was not found.",
+  "takeback-not-sent": "That item is not in a sent shipment any more.",
+  "takeback-closed": "A cancelled or archived customer cannot take an item back.",
+  "takeback-not-found": "That item was not found.",
 };
+
+const btnSmall = "inline-flex min-h-9 items-center rounded-full border border-rule px-3 text-sm font-medium hover:bg-paper-2";
 
 /** "3 of 11 fields filled. Now: Stitching" for the closed card of an item. */
 function itemSummary(i: { id: number; snapshot: { fields: FieldDef[] }; values: Record<string, string> }): string {
@@ -77,9 +84,9 @@ export default async function EditOrder({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ updated?: string; removed?: string; e?: string; draft?: string; item?: string }>;
+  searchParams: Promise<{ updated?: string; removed?: string; e?: string; draft?: string; item?: string; takenBack?: string }>;
 }) {
-  const { updated, removed, e, draft, item: openItem } = await searchParams;
+  const { updated, removed, e, draft, item: openItem, takenBack } = await searchParams;
   const order = getOrder(Number((await params).id));
   if (!order) notFound();
   // a customer that is behind its item (the item was changed) is brought up to date here, so nobody has to press a button
@@ -107,6 +114,10 @@ export default async function EditOrder({
     facts: itemFacts(i),
     photos: referencePhotos(i.id).map((r) => ({ id: r.id, fieldKey: r.fieldKey ?? "" })),
   }));
+  // a returned shipment line came from a remake when the remake stamped the same moment on the item; else the office took it back
+  const remadeAt = new Map(items.map((i) => [i.id, i.remadeAt?.getTime() ?? null]));
+  const returnedWhy = (itemId: number, at: Date | null) => (at && remadeAt.get(itemId) === at.getTime() ? "sent back for a remake" : "taken back");
+  const canTakeBack = order.status === "active" || order.status === "completed";
   const history = orderHistory(order.id);
   const canRemake = order.status !== "cancelled" && !(order.status === "archived" && order.archivedFrom === "cancelled");
   const templates = pickerGroups().flatMap((g) => g.items.map((t) => ({ ...t, group: g.name })));
@@ -146,19 +157,34 @@ export default async function EditOrder({
       {updated && <Notice tone="success">Updated from the item. The master will see it was changed.</Notice>}
       {caughtUp > 0 && <Notice tone="success">Brought up to date with the latest form and steps. Your entries are kept. Check any new fields.</Notice>}
       {removed && <Notice tone="success">The item was removed.</Notice>}
+      {takenBack && <Notice tone="success">The item was taken back. It is in the master&apos;s cart again.</Notice>}
       {e && REFRESH_ERRORS[e] && <Notice tone="error">{REFRESH_ERRORS[e]}</Notice>}
       {shipments.length > 0 && (
         <div className="space-y-1 panel text-base">
           <b>Shipments</b>
           {shipments.map((sh) => (
-            <p key={sh.id}>
-              {fmtDate(sh.submittedAt)}: {sh.items.map((i) => (i.returned ? `${i.label} (sent back for a remake)` : i.label)).join(", ")}{" "}
+            <div key={sh.id} className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span>{fmtDate(sh.submittedAt)}:</span>
+              {sh.items.map((i) => (
+                <span key={i.itemId} className="inline-flex flex-wrap items-center gap-2">
+                  {i.returned ? `${i.label} (${returnedWhy(i.itemId, i.returnedAt)})` : i.label}
+                  {!i.returned && canTakeBack && (
+                    <AskFirst label="Take back" question={`Take ${i.label} back? It returns to the master's cart.`} className={btnSmall}>
+                      <form action={takeBackItemAction}>
+                        <input type="hidden" name="orderId" value={order.id} />
+                        <input type="hidden" name="itemId" value={i.itemId} />
+                        <button className={btnPrimary}>Yes, take it back</button>
+                      </form>
+                    </AskFirst>
+                  )}
+                </span>
+              ))}
               {sh.billPhotoId && (
                 <a href={`/api/admin/photos/${sh.billPhotoId}`} target="_blank" rel="noreferrer" className="link">
                   Open bill
                 </a>
               )}
-            </p>
+            </div>
           ))}
         </div>
       )}
@@ -245,6 +271,10 @@ export default async function EditOrder({
           <form id="remove-item-form" action={removeItemAction}>
             <input type="hidden" name="orderId" value={order.id} />
           </form>
+          {/* the up and down arrows on each item's card send to this form */}
+          <form id="move-item-form" action={moveItemAction}>
+            <input type="hidden" name="orderId" value={order.id} />
+          </form>
 
           <div className="flex flex-wrap gap-3">
             {order.sentAt ? (
@@ -259,18 +289,28 @@ export default async function EditOrder({
                 <button type="submit" form="order-form" name="intent" value="send" className={btnPrimary}>
                   Send to master
                 </button>
+                <AskFirst label="Delete this draft" question="Delete this draft? Its items, pictures, PDFs and videos go too. This cannot be undone." className={btnDanger}>
+                  <form action={deleteDraftAction}>
+                    <input type="hidden" name="id" value={order.id} />
+                    <button className={btnDanger}>Yes, delete it</button>
+                  </form>
+                </AskFirst>
               </>
             )}
-            <form action={setStatusAction}>
-              <input type="hidden" name="id" value={order.id} />
-              <input type="hidden" name="status" value="completed" />
-              <button className={btnPrimary}>Mark complete</button>
-            </form>
-            <form action={setStatusAction}>
-              <input type="hidden" name="id" value={order.id} />
-              <input type="hidden" name="status" value="cancelled" />
-              <button className={btnDanger}>Cancel order</button>
-            </form>
+            <AskFirst label="Mark complete" question="Mark this customer complete? You can make it active again later." className={btnPrimary}>
+              <form action={setStatusAction}>
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="status" value="completed" />
+                <button className={btnPrimary}>Yes, mark complete</button>
+              </form>
+            </AskFirst>
+            <AskFirst label="Cancel order" question="Cancel this customer? The master sees it as cancelled." className={btnDanger}>
+              <form action={setStatusAction}>
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="status" value="cancelled" />
+                <button className={btnDanger}>Yes, cancel it</button>
+              </form>
+            </AskFirst>
           </div>
         </>
       ) : (
@@ -318,11 +358,17 @@ export default async function EditOrder({
             ))}
           </div>
           {order.status !== "archived" && (
-            <form action={setStatusAction}>
-              <input type="hidden" name="id" value={order.id} />
-              <input type="hidden" name="status" value="archived" />
-              <button className={btnSecondary}>Archive</button>
-            </form>
+            <div className="flex flex-wrap gap-3">
+              <form action={setStatusAction}>
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="status" value="archived" />
+                <button className={btnSecondary}>Archive</button>
+              </form>
+              <form action={reopenOrderAction}>
+                <input type="hidden" name="id" value={order.id} />
+                <button className={btnSecondary}>Make active again</button>
+              </form>
+            </div>
           )}
         </div>
       )}

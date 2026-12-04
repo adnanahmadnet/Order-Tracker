@@ -11,10 +11,13 @@ import { addOrderVideo, chosenVideos, removeOrderVideo, videoProblem } from "@/l
 import { checkDesignNumbers,
   addItem,
   createOrder,
+  deleteDraft,
   getOrder,
   listItems,
+  moveItem,
   moveOrder,
   removeItem,
+  reopenOrder,
   sendOrder,
   setAllowOutOfSequence,
   setStatus,
@@ -23,7 +26,7 @@ import { checkDesignNumbers,
   type OrderInput,
 } from "@/lib/orders";
 import { remakeItems } from "@/lib/remake";
-import { setSetting } from "@/lib/settings";
+import { takeBackItem } from "@/lib/shipping";
 import { cleanValues, itemLabel, missingFields, noteKey, type NewItem } from "@/lib/items";
 import { templateForItem } from "@/lib/templates";
 import { addReferencePhoto, completeStage, reviewPhoto } from "@/lib/stages";
@@ -33,7 +36,7 @@ import { attachDesign } from "@/lib/designs";
 import { addStageNote, setInstruction } from "@/lib/history";
 import { refreshItemFromCategory } from "@/lib/item-sync";
 import type { EditorState } from "@/lib/editor-state";
-import { createMaster, deleteMaster, reissueLink, setActive, setPin } from "@/lib/masters";
+import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaster } from "@/lib/masters";
 import { ORDER_STATUSES, type FieldDef, type OrderStatus } from "@/db/schema";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -254,6 +257,23 @@ export async function removeItemAction(f: FormData) {
   redirect(res.ok ? `/admin/orders/${orderId}?removed=1` : `/admin/orders/${orderId}?e=remove-${res.reason}`);
 }
 
+/** The up and down arrows on an item's card: value "<itemId>:up" or "<itemId>:down". */
+export async function moveItemAction(f: FormData) {
+  await requireAdmin();
+  const orderId = num(f, "orderId");
+  const [itemId, dir] = str(f, "move").split(":");
+  if (dir === "up" || dir === "down") moveItem(orderId, Number(itemId), dir);
+  redirect(`/admin/orders/${orderId}`);
+}
+
+/** Deletes a customer that was never sent to a master (a sent one is refused). */
+export async function deleteDraftAction(f: FormData) {
+  await requireAdmin();
+  const id = num(f, "id");
+  const ok = await deleteDraft(id);
+  redirect(ok ? "/admin/customers?deleted=1" : `/admin/orders/${id}?e=delete-refused`);
+}
+
 /** The office sends some items of an order (or all) back for a remake, with the reason. */
 export async function remakeItemsAction(f: FormData) {
   await requireAdmin();
@@ -261,6 +281,14 @@ export async function remakeItemsAction(f: FormData) {
   const ids = f.getAll("item").map(Number).filter(Boolean);
   const res = remakeItems(orderId, ids, str(f, "reason"));
   redirect(res.ok ? `/admin/customers?notify=updated:${orderId}` : `/admin/orders/${orderId}?e=remake-${res.reason}`);
+}
+
+/** Take one item back out of a sent shipment, without a remake: it returns to the master's cart. */
+export async function takeBackItemAction(f: FormData) {
+  await requireAdmin();
+  const orderId = num(f, "orderId");
+  const res = takeBackItem(orderId, num(f, "itemId"));
+  redirect(`/admin/orders/${orderId}?${res === "ok" ? "takenBack=1" : `e=takeback-${res}`}`);
 }
 
 export async function moveOrderAction(f: FormData) {
@@ -278,6 +306,14 @@ export async function setStatusAction(f: FormData) {
   redirect(status === "archived" ? "/admin/archive" : status === "cancelled" ? `/admin/customers?notify=cancelled:${num(f, "id")}` : "/admin/customers");
 }
 
+/** Make a completed or cancelled customer active again (the office pressed Mark complete or Cancel by mistake). */
+export async function reopenOrderAction(f: FormData) {
+  await requireAdmin();
+  const id = num(f, "id");
+  reopenOrder(id);
+  redirect(`/admin/orders/${id}`);
+}
+
 /** Bring an archived order back to the Finished list. */
 export async function unarchiveOrderAction(f: FormData) {
   await requireAdmin();
@@ -291,14 +327,6 @@ export async function allowOutOfSequenceAction(f: FormData) {
   redirect(`/admin/orders/${num(f, "id")}`);
 }
 
-/** The office WhatsApp number masters send their questions to (digits only; empty clears it). */
-export async function saveOfficeWhatsappAction(f: FormData) {
-  await requireAdmin();
-  setSetting("office_whatsapp", str(f, "number").replace(/\D/g, ""));
-  revalidatePath("/admin/masters");
-  redirect("/admin/masters?office=saved");
-}
-
 export async function createMasterAction(f: FormData) {
   await requireAdmin();
   const name = str(f, "name");
@@ -306,6 +334,14 @@ export async function createMasterAction(f: FormData) {
   if (!name || !pin) throw new Error("Name and PIN are required.");
   createMaster({ name, pin, whatsappNumber: str(f, "whatsapp").replace(/\D/g, "") });
   redirect("/admin/masters");
+}
+
+/** Renames a master and/or changes his WhatsApp number. */
+export async function updateMasterAction(f: FormData) {
+  await requireAdmin();
+  const id = num(f, "id");
+  const res = updateMaster(id, { name: str(f, "name"), whatsappNumber: str(f, "whatsapp") });
+  redirect(res === "saved" ? `/admin/masters?saved=${id}` : "/admin/masters?e=no-name");
 }
 
 export async function setPinAction(f: FormData) {

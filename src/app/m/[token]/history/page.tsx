@@ -2,6 +2,8 @@ import Link from "next/link";
 import { DownloadLink } from "@/components/DownloadLink";
 import { Icon } from "@/components/Icon";
 import { PinForm } from "@/components/PinForm";
+import { SearchBox } from "@/components/SearchBox";
+import { cleanQuery, matchesQuery } from "@/lib/list-search";
 import { fmtDate, PageTitle } from "@/components/ui";
 import { linkState, requireMaster } from "@/lib/master-session";
 import { masterSentShipments } from "@/lib/shipping";
@@ -29,14 +31,16 @@ const box = "rounded-xl border border-rule bg-paper-3/60 px-3 py-1.5 text-base";
  * open it and see the customer, the design, the items and the bill, each in its own small box. It stays after the orders are
  * completed (the Finished page forgets them), because he sometimes needs to look at a bill again.
  */
-export default async function MasterHistory({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string }> }) {
+export default async function MasterHistory({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ e?: string; q?: string }> }) {
   const { token } = await params;
-  const { e } = await searchParams;
+  const { e, q } = await searchParams;
+  const search = cleanQuery(q); // customer name or order number
   const state = await linkState(token);
   if (state === "invalid") return <p className="text-xl">This link is not valid. Ask the office for a new link.</p>;
   if (state === "need-pin") return <PinForm token={token} error={e} />;
   const master = (await requireMaster(token))!;
-  const sent = masterSentShipments(master.id);
+  const all = masterSentShipments(master.id);
+  const sent = all.filter((s) => matchesQuery(search, { text: s.items.map((i) => i.customerName), orderNumbers: s.items.map((i) => i.orderNumber) }));
   const photo = (id: number, thumb = false) => `/api/m/${token}/photos/${id}${thumb ? "?thumb=1" : ""}`;
 
   return (
@@ -45,8 +49,14 @@ export default async function MasterHistory({ params, searchParams }: { params: 
         <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
       </Link>
       <PageTitle icon="history" large>History</PageTitle>
-      {sent.length === 0 ? (
+      {all.length > 0 && <SearchBox q={search} placeholder="Search name or order" large />}
+      {all.length === 0 ? (
         <p className="text-xl">No sent orders yet.</p>
+      ) : sent.length === 0 ? (
+        <div className="space-y-1">
+          <p className="text-xl">No sent orders match.</p>
+          <p className="text-base text-muted">Try another word, or press Clear.</p>
+        </div>
       ) : (
         <>
           <p className="text-base text-muted">Sent orders and their bills are kept here.</p>
@@ -67,7 +77,7 @@ export default async function MasterHistory({ params, searchParams }: { params: 
                           </span>
                         )}
                       </span>
-                      {s.billPhotoId !== null && <Icon name="receipt" className="h-6 w-6 shrink-0 text-accent-deep" />}
+                      {s.billPhotoId !== null && <Icon name="receipt" className="h-6 w-6 shrink-0" />}
                       <Icon name="chevron" className="h-6 w-6 shrink-0 text-muted transition-transform group-open/sent:rotate-180" />
                     </summary>
 

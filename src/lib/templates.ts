@@ -88,8 +88,20 @@ export function copyGroup(mainId: number): number | null {
   });
 }
 
-export function updateCategory(id: number, name: string, colour: string) {
-  db.update(categories).set({ name, colour }).where(eq(categories.id, id)).run();
+/** Renames; for an item (sub-category) a parentId that is another main group also moves it to the end of that group. */
+export function updateCategory(id: number, name: string, colour: string, parentId?: number) {
+  db.transaction((tx) => {
+    const cur = tx.select().from(categories).where(eq(categories.id, id)).get();
+    const set: { name: string; colour: string; parentId?: number; position?: number } = { name, colour };
+    if (cur?.parentId != null && parentId !== undefined && parentId !== cur.parentId) {
+      const target = tx.select().from(categories).where(eq(categories.id, parentId)).get();
+      if (target && target.parentId === null) {
+        set.parentId = parentId;
+        set.position = nextPosition(parentId);
+      }
+    }
+    tx.update(categories).set(set).where(eq(categories.id, id)).run();
+  });
 }
 
 /** Deletes a category (and, for a main category, its sub-categories and templates). Old orders keep their snapshots. */

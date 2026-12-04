@@ -29,7 +29,7 @@ export function StageTrack({ steps }: { steps: TrackStep[] }) {
                   ? "border-accent bg-accent text-accent-ink"
                   : s.state === "current"
                     ? "border-accent bg-paper-2 text-accent-deep ring-4 ring-accent/20"
-                    : "border-rule-2 bg-paper-2 text-muted"
+                    : "ic-off border-rule-2 bg-paper-2 text-muted"
               }`}
             >
               {icon ? (

@@ -163,6 +163,8 @@ export function describeEvent(h: HistoryLine): string {
     case "remade":
       return `${h.who} sent ${h.item ?? "an item"} back for a remake`;
     case "reopened":
+      // no step: the office took the item back out of a sent shipment (takeBackItem)
+      if (!h.stageKey) return `${h.who} took ${h.item ?? "an item"} back from the shipment`;
       return `${h.who} reopened ${h.stage ?? "a step"}${of}`;
   }
 }

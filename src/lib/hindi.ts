@@ -201,6 +201,8 @@ export const HINDI: Record<string, string> = {
   "Sent back": "वापस भेजा गया",
   "No sent orders yet.": "अभी कोई भेजा हुआ ऑर्डर नहीं।",
   "Sent orders and their bills are kept here.": "भेजे गए ऑर्डर और उनके बिल यहाँ रहते हैं।",
+  "Search name or order": "नाम या ऑर्डर खोजें",
+  "No sent orders match.": "कोई भेजा हुआ ऑर्डर नहीं मिला।",
   "The office": "ऑफिस",
   "(the office fills this in)": "(ऑफिस इसे भरता है)",
   "Measurements (inches)": "नाप (इंच में)",
@@ -359,6 +361,7 @@ const hindiPack: Pack = {
     instruction: (who, stage, of) => `${who} ने ${stage} के लिए निर्देश दिया${of ? ` (${of})` : ""}`,
     image: (who, stage, of) => `${who} ने ${stage} में फोटो जोड़ी${of ? ` (${of})` : ""}`,
     reopened: (who, stage, of) => `${who} ने ${stage} फिर से खोला${of ? ` (${of})` : ""}`,
+    takenBack: (who, item) => `${who} ने ${item} शिपमेंट से वापस लिया`,
   },
 };
 

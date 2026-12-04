@@ -163,7 +163,7 @@ export type ShipmentView = {
   billPhotoId: number | null;
   packagePhotoId: number | null;
   submittedAt: Date | null;
-  items: { itemId: number; label: string; checked: boolean; orderId: number; orderNumber: number; customerName: string; designNumber: string | null; returned: boolean }[];
+  items: { itemId: number; label: string; checked: boolean; orderId: number; orderNumber: number; customerName: string; designNumber: string | null; returned: boolean; returnedAt: Date | null }[];
 };
 
 export function shipmentView(shipmentId: number): ShipmentView | null {
@@ -193,7 +193,7 @@ export function shipmentView(shipmentId: number): ShipmentView | null {
     billPhotoId: s.billPhotoId,
     packagePhotoId: s.packagePhotoId,
     submittedAt: s.submittedAt,
-    items: items.map(({ returnedAt, ...i }) => ({ ...i, returned: returnedAt !== null })),
+    items: items.map((i) => ({ ...i, returned: i.returnedAt !== null })),
   };
 }
 
@@ -315,6 +315,41 @@ export function submitShipment(masterId: number, shipmentId: number): SubmitResu
       }
     }
     return { ok: true, orderCompleted } as const;
+  });
+}
+
+// ---------------------------------------------------------------- the office takes an item back
+
+export type TakeBackResult = "ok" | "not-sent" | "closed" | "not-found";
+
+/**
+ * The office takes one item back out of a SENT shipment, without a remake: its line no longer counts as sent (the
+ * shipment and its bill stay in the record), its finished steps stay finished, so it is back in the master's cart by
+ * itself. A completed order becomes active again (its place in the list and its due date are not touched); a cancelled
+ * or archived order is refused. The master sees the order as Updated, and the history says what happened.
+ */
+export function takeBackItem(orderId: number, itemId: number): TakeBackResult {
+  return db.transaction((tx) => {
+    const o = tx.select().from(orders).where(eq(orders.id, orderId)).get();
+    const item = tx.select({ id: orderItems.id }).from(orderItems).where(and(eq(orderItems.id, itemId), eq(orderItems.orderId, orderId))).get();
+    if (!o || !item) return "not-found";
+    if (o.status === "cancelled" || o.status === "archived") return "closed";
+    const line = tx
+      .select({ id: shipmentItems.id })
+      .from(shipmentItems)
+      .innerJoin(shipments, eq(shipmentItems.shipmentId, shipments.id))
+      .where(and(eq(shipmentItems.itemId, itemId), eq(shipments.status, "submitted"), isNull(shipmentItems.returnedAt)))
+      .get();
+    if (!line) return "not-sent";
+    const now = new Date();
+    tx.update(shipmentItems).set({ returnedAt: now }).where(eq(shipmentItems.id, line.id)).run();
+    tx.update(orders)
+      .set({ status: "active", closedAt: null, changedForMasterAt: now, updatedAt: now })
+      .where(eq(orders.id, orderId))
+      .run();
+    // "reopened" with no step: worded "The office took Kurta back from the shipment" (describeEvent)
+    addEvent({ orderId, itemId, kind: "reopened", by: "admin" }, tx);
+    return "ok";
   });
 }
 

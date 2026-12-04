@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gt, inArray, isNotNull, lt, max, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { itemStages, masters, orderItems, orders, photos, shipmentItems, shipments, stageEvents, type OrderStatus } from "@/db/schema";
+import { itemStages, masters, orderFiles, orderItems, orderMasters, orders, orderVideos, photos, shipmentItems, shipments, stageEvents, type OrderStatus } from "@/db/schema";
+import { remove } from "./storage";
 import { cleanValues, fieldProgress, isTextEditable, orderDesigns, withAutoValues, type ItemValues, type NewItem, type OrderDesign } from "./items";
 import { createStageRows, orderProgress, referencePhotos } from "./stages";
 import { cardTrack, orderStage } from "./track";
@@ -207,6 +208,19 @@ export function setStatus(id: number, status: OrderStatus): boolean {
     })
     .where(eq(orders.id, id))
     .run();
+  return true;
+}
+
+/**
+ * The office takes back a Mark complete or Cancel: a completed or cancelled order becomes active again and the master
+ * sees it as Updated. An archived order must be taken out of the archive first (unarchiveOrder). It stays active even when
+ * every item was already sent; it completes again when the office marks it so, or when a shipment sends its last item.
+ */
+export function reopenOrder(id: number): boolean {
+  const o = db.select().from(orders).where(eq(orders.id, id)).get();
+  if (!o || (o.status !== "completed" && o.status !== "cancelled")) return false;
+  const now = new Date();
+  db.update(orders).set({ status: "active", closedAt: null, changedForMasterAt: now, updatedAt: now }).where(eq(orders.id, id)).run();
   return true;
 }
 
@@ -463,6 +477,67 @@ export function removeItem(orderId: number, itemId: number): RemoveItemResult {
     }
     return { ok: true } as const;
   });
+}
+
+/**
+ * The office moves an item one place up or down on a live customer (swaps with its neighbour). Only the order of the
+ * cards changes, so the master is not told. False when the order is closed or the item is already first/last.
+ */
+export function moveItem(orderId: number, itemId: number, dir: "up" | "down"): boolean {
+  return db.transaction((tx) => {
+    const order = tx.select({ status: orders.status }).from(orders).where(eq(orders.id, orderId)).get();
+    if (!order || order.status !== "active") return false;
+    const list = tx
+      .select({ id: orderItems.id, position: orderItems.position })
+      .from(orderItems)
+      .where(eq(orderItems.orderId, orderId))
+      .orderBy(asc(orderItems.position), asc(orderItems.id))
+      .all();
+    const i = list.findIndex((r) => r.id === itemId);
+    const j = dir === "up" ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= list.length) return false;
+    // two items can share a position (older data): renumber the whole order 1..n with the two swapped
+    [list[i], list[j]] = [list[j], list[i]];
+    list.forEach((r, k) => {
+      if (r.position !== k + 1) tx.update(orderItems).set({ position: k + 1 }).where(eq(orderItems.id, r.id)).run();
+    });
+    return true;
+  });
+}
+
+/**
+ * The office deletes a customer that was never sent to a master, with its items, steps, pictures, PDFs and videos.
+ * A sent customer is never deleted (false); neither is one that a shipment points at, or one that is missing.
+ */
+export async function deleteDraft(id: number): Promise<boolean> {
+  const keys = db.transaction((tx) => {
+    const o = tx.select({ sentAt: orders.sentAt }).from(orders).where(eq(orders.id, id)).get();
+    if (!o || o.sentAt) return null;
+    const itemIds = tx.select({ id: orderItems.id }).from(orderItems).where(eq(orderItems.orderId, id)).all().map((r) => r.id);
+    const shipped =
+      tx.select({ id: shipments.id }).from(shipments).where(eq(shipments.orderId, id)).get() ??
+      (itemIds.length ? tx.select({ id: shipmentItems.id }).from(shipmentItems).where(inArray(shipmentItems.itemId, itemIds)).get() : undefined);
+    if (shipped) return null;
+
+    const files: string[] = [];
+    for (const p of tx.select({ f: photos.fileKey, t: photos.thumbKey }).from(photos).where(eq(photos.orderId, id)).all()) files.push(p.f, p.t);
+    for (const f of tx.select({ f: orderFiles.fileKey }).from(orderFiles).where(eq(orderFiles.orderId, id)).all()) files.push(f.f);
+    for (const v of tx.select({ f: orderVideos.fileKey }).from(orderVideos).where(eq(orderVideos.orderId, id)).all()) files.push(v.f);
+
+    tx.delete(stageEvents).where(eq(stageEvents.orderId, id)).run();
+    tx.delete(photos).where(eq(photos.orderId, id)).run();
+    if (itemIds.length) tx.delete(itemStages).where(inArray(itemStages.itemId, itemIds)).run();
+    tx.delete(orderItems).where(eq(orderItems.orderId, id)).run();
+    tx.delete(orderMasters).where(eq(orderMasters.orderId, id)).run();
+    tx.delete(orderFiles).where(eq(orderFiles.orderId, id)).run();
+    tx.delete(orderVideos).where(eq(orderVideos.orderId, id)).run();
+    tx.delete(orders).where(eq(orders.id, id)).run();
+    return files;
+  });
+  if (!keys) return false;
+  // the rows are gone first, so a file that cannot be removed only leaves a stray file, never a broken record
+  for (const k of keys) await remove(k);
+  return true;
 }
 
 /** Items for the master. Only call after masterOrder() confirmed the order is theirs. */

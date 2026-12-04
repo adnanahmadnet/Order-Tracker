@@ -114,3 +114,30 @@ describe("templates", () => {
     expect(subs.subs.every((x) => x.template.fields.length === 1)).toBe(true);
   });
 });
+
+describe("moving an item to another group", () => {
+  it("moves a sub-category to the end of the target group, ignores bad targets", async () => {
+    const { db } = await import("@/db");
+    const { categories } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const get = (id: number) => db.select().from(categories).where(eq(categories.id, id)).get()!;
+    const a = t.createMainCategory("MoveA", "#111111");
+    const b = t.createMainCategory("MoveB", "#222222");
+    const x = t.createSubCategory(a, "X", "#333333");
+    t.createSubCategory(b, "Y", "#333333");
+    const z = t.createSubCategory(b, "Z", "#333333");
+    t.updateCategory(x, "X2", "#444444", b);
+    expect(get(x)).toMatchObject({ name: "X2", colour: "#444444", parentId: b });
+    expect(get(x).position).toBeGreaterThan(get(z).position);
+    const pos = get(x).position;
+    t.updateCategory(x, "X2", "#444444", b);
+    expect(get(x).position).toBe(pos);
+    const sub = t.createSubCategory(a, "Q", "#333333");
+    t.updateCategory(x, "X2", "#444444", sub);
+    expect(get(x).parentId).toBe(b);
+    t.updateCategory(x, "X2", "#444444", 999999);
+    expect(get(x).parentId).toBe(b);
+    t.updateCategory(a, "MoveA", "#111111", b);
+    expect(get(a).parentId).toBeNull();
+  });
+});

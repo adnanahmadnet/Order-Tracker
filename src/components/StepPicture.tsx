@@ -1,12 +1,12 @@
 import { stepIconName } from "@/lib/step-icon";
-import { Icon } from "./Icon";
+import { Icon, iconHue } from "./Icon";
 
 /** The picture of a step in a round tile (scissors for cutting...). Nothing is shown for a step name with no known word. */
 export function StepPicture({ label, className = "h-14 w-14", badge }: { label: string; className?: string; badge?: "done" | "locked" | null }) {
   const icon = stepIconName(label);
   if (!icon) return null;
   return (
-    <span aria-hidden className={`relative grid shrink-0 place-items-center rounded-2xl bg-accent-soft text-accent-deep ${className}`}>
+    <span aria-hidden className={`ic-tile ${iconHue(icon)} relative grid shrink-0 place-items-center rounded-2xl text-accent-deep ${className}`}>
       <Icon name={icon} className="h-9 w-9" />
       {badge && (
         <span className={`absolute -bottom-1 -end-1 grid h-6 w-6 place-items-center rounded-full text-white ring-2 ring-paper-3 ${badge === "done" ? "bg-ok" : "bg-muted"}`}>

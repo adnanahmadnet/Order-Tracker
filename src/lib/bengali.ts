@@ -201,6 +201,8 @@ export const BENGALI: Record<string, string> = {
   "Sent back": "ফেরত পাঠানো হয়েছে",
   "No sent orders yet.": "এখনও কোনো পাঠানো অর্ডার নেই।",
   "Sent orders and their bills are kept here.": "পাঠানো অর্ডার ও তাদের বিল এখানে থাকে।",
+  "Search name or order": "নাম বা অর্ডার খুঁজুন",
+  "No sent orders match.": "কোনো পাঠানো অর্ডার মেলেনি।",
   "The office": "অফিস",
   "(the office fills this in)": "(অফিস এটি পূরণ করে)",
   "Measurements (inches)": "মাপ (ইঞ্চিতে)",
@@ -359,6 +361,7 @@ const bengaliPack: Pack = {
     instruction: (who, stage, of) => `${who} ${stage}-এর জন্য নির্দেশ দিয়েছে${of ? ` (${of})` : ""}`,
     image: (who, stage, of) => `${who} ${stage}-এ ছবি যোগ করেছে${of ? ` (${of})` : ""}`,
     reopened: (who, stage, of) => `${who} ${stage} আবার খুলেছে${of ? ` (${of})` : ""}`,
+    takenBack: (who, item) => `${who} ${item} চালান থেকে ফেরত নিয়েছে`,
   },
 };
 

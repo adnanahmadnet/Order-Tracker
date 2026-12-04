@@ -126,6 +126,24 @@ header label,
     box-shadow: var(--shadow-card);
     padding: 1.25rem;
   }
+  /* Icon colours (Icon.tsx gives each icon one hue). --ic: on a light surface; --ic-light: on the dark sidebar; --ic-soft: the tile behind it. */
+  .ic-purple { --ic: #4F46E5; --ic-light: #B9BCFF; --ic-soft: #E0E1FF; }
+  .ic-blue { --ic: oklch(52% 0.18 250); --ic-light: oklch(82% 0.1 250); --ic-soft: oklch(94.5% 0.035 250); }
+  .ic-teal { --ic: oklch(52% 0.1 195); --ic-light: oklch(84% 0.09 195); --ic-soft: oklch(95% 0.035 195); }
+  .ic-green { --ic: oklch(50% 0.13 150); --ic-light: oklch(84% 0.12 150); --ic-soft: oklch(95.5% 0.035 150); }
+  .ic-orange { --ic: oklch(58% 0.16 55); --ic-light: oklch(84% 0.12 70); --ic-soft: oklch(95.5% 0.04 70); }
+  .ic-red { --ic: oklch(52% 0.19 27); --ic-light: oklch(80% 0.11 27); --ic-soft: oklch(95.5% 0.03 27); }
+  .ic-pink { --ic: oklch(55% 0.2 350); --ic-light: oklch(83% 0.1 350); --ic-soft: oklch(95.5% 0.035 350); }
+  svg.ic { color: var(--ic); }
+  .ic-tile { background: var(--ic-soft, var(--color-accent-soft)); }
+  /* On a filled button, a coloured status (late, done...) or a step still to come, the icon follows the text around it. */
+  :is(.btn-primary, .btn-danger, .badge-primary, .badge-accent, .bg-ink, .bg-accent, .bg-ok, .bg-bad, .bg-muted, .text-white, .text-accent-ink, .text-bad, .text-ok, .text-leaf, .text-thread, .text-cloth, .text-cool, .ic-off) svg.ic {
+    color: inherit;
+  }
+  .bg-side svg.ic.ic { color: var(--ic-light); }
+  @media print {
+    svg.ic.ic { color: inherit; }
+  }
   a.panel,
   button.panel {
     transition: background-color var(--dur-micro) var(--ease-out);

@@ -33,6 +33,7 @@ const PATHS: Record<string, string> = {
   heading: "M6 4v16M18 4v16M6 12h12",
   note: "M5 4h14v16H5zM8.5 9h7M8.5 13h7M8.5 17h4",
   grip: "M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01",
+  pencil: "M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Zm9.5-13.5 4 4",
   trash: "M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13",
   up: "m6 15 6-6 6 6",
   down: "m6 9 6 6 6-6",
@@ -68,6 +69,22 @@ const PATHS: Record<string, string> = {
   video: "M3.5 7h11v10h-11zM14.5 10.5 20.5 7.5v9l-6-3z",
 };
 
+// The colour of each icon (classes ic-<hue> in globals.css). Arrows, chevrons, the menu and the drag handle have none
+// and take the colour of the text around them. On a filled button or a coloured status the icon follows the text too.
+const HUES: Record<string, string[]> = {
+  purple: ["home", "categories", "group", "plus", "copy", "history", "select", "radio", "heading", "machine"],
+  blue: ["customers", "note", "info", "download", "link", "eye", "pencil", "text", "longtext", "notesline", "customername", "clipboard", "drop"],
+  teal: ["shipments", "box", "receipt", "number", "ordernumber", "yesno", "hanger", "cloth"],
+  green: ["masters", "finished", "check", "qc", "phone", "checkboxes"],
+  orange: ["reminders", "clock", "time", "calendar", "date", "deliverydate", "lock", "alert", "remake", "iron", "tape"],
+  red: ["trash", "close", "scissors"],
+  pink: ["designs", "picture", "photos", "video", "designnumber", "thread", "button"],
+};
+const HUE_OF = new Map(Object.entries(HUES).flatMap(([hue, names]) => names.map((n) => [n, hue] as const)));
+
+/** The colour class of an icon ("ic-blue"), or "" for one that follows the text. Also used by the tile around an icon. */
+export const iconHue = (name: string): string => (HUE_OF.has(name) ? `ic-${HUE_OF.get(name)}` : "");
+
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof PATHS | string; className?: string }) {
   return (
     <svg
@@ -77,7 +94,7 @@ export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof PATHS
       strokeWidth={name === "grip" ? 3 : 1.8}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className={className}
+      className={`${iconHue(name) && `ic ${iconHue(name)}`} ${className}`}
       aria-hidden="true"
     >
       <path d={PATHS[name] ?? PATHS.text} />

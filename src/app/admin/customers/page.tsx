@@ -6,6 +6,8 @@ import { BAND_CLASS, BAND_LABEL, daysLeftText, daysUntil } from "@/lib/colour";
 import { EmptyState, PageHeader, Ruler, btnPrimary, btnSecondary, card, fmtDate, fmtDay, input } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { DesignChips } from "@/components/DesignChips";
+import { SearchBox } from "@/components/SearchBox";
+import { cleanQuery, matchesQuery } from "@/lib/list-search";
 import { WhatsAppNotice } from "@/components/WhatsAppNotice";
 import { orderNotices, type OrderNoticeKind } from "@/lib/notify";
 import { moveOrderAction } from "../actions";
@@ -13,9 +15,10 @@ import { moveOrderAction } from "../actions";
 export default async function Customers({
   searchParams,
 }: {
-  searchParams: Promise<{ master?: string; notify?: string; show?: string; sort?: string; draft?: string; dn?: string }>;
+  searchParams: Promise<{ master?: string; notify?: string; show?: string; sort?: string; draft?: string; deleted?: string; dn?: string; q?: string }>;
 }) {
-  const { master, notify, show, sort, draft, dn } = await searchParams;
+  const { master, notify, show, sort, draft, deleted, dn, q: rawQ } = await searchParams;
+  const search = cleanQuery(rawQ); // the search box: customer name, order number, design numbers
   const allDesigns = dn === "all"; // the chip "Show all design numbers": every card starts unfolded
   const byDue = sort === "due"; // the chip "Sort by due date": earliest Karigar due date first
   const [kind, nid] = (notify ?? "").split(":");
@@ -35,7 +38,7 @@ export default async function Customers({
   // the deadline tags, counted the same way the tag on each card is decided
   const bandCount = { red: 0, green: 0, blue: 0 };
   for (const r of everyone) if (r.band) bandCount[r.band]++;
-  const picked =
+  const chosen =
     show === "overdue"
       ? overdue
       : show === "draft"
@@ -45,6 +48,9 @@ export default async function Customers({
         : show?.startsWith("stage:")
           ? everyone.filter((r) => r.stage === show.slice(6))
           : everyone;
+  const picked = search
+    ? chosen.filter((r) => matchesQuery(search, { text: [r.customerName, r.designNumber, ...r.designs.map((d) => d.design)], orderNumbers: [r.orderNumber] }))
+    : chosen;
   // by due date: the earliest first; orders with the same date keep their priority order
   const rank = new Map(everyone.map((r, i) => [r.id, i]));
   const rows = byDue ? [...picked].sort((a, b) => a.karigarDueDate.localeCompare(b.karigarDueDate) || (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0)) : picked;
@@ -54,6 +60,7 @@ export default async function Customers({
     if (to) q.set("show", to);
     if (due) q.set("sort", "due");
     if (designs) q.set("dn", "all");
+    if (search) q.set("q", search);
     return `/admin/customers${q.size ? `?${q}` : ""}`;
   };
   const back = href(show);
@@ -79,6 +86,7 @@ export default async function Customers({
           Draft saved. The master cannot see it yet. Open it and press Send to master when it is ready.
         </p>
       )}
+      {deleted && <p className="alert alert-success text-base font-medium">Draft deleted.</p>}
       <WhatsAppNotice notices={notices} />
       <PageHeader icon="customers" title="Customers" sub={byDue ? "By due date, the earliest first." : "In the order the masters should work them."}>
         <Link href="/admin/orders/new" className={btnPrimary}>
@@ -126,7 +134,7 @@ export default async function Customers({
 
       {byDue && rows.length > 0 && (
         <p role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-ink/15 bg-paper-2 px-4 py-2.5 text-base">
-          <Icon name="clock" className="h-4 w-4 shrink-0 text-muted" />
+          <Icon name="clock" className="h-4 w-4 shrink-0" />
           <span>
             Earliest Karigar due date first: <b className="font-medium">{fmtDay(rows[0].karigarDueDate)}</b>
             {rows.length > 1 && (
@@ -142,11 +150,13 @@ export default async function Customers({
         </p>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+        <SearchBox q={search} placeholder="Search name, order or design number" />
         <form className="flex w-full flex-wrap gap-2">
           {show && <input type="hidden" name="show" value={show} />}
           {byDue && <input type="hidden" name="sort" value="due" />}
           {allDesigns && <input type="hidden" name="dn" value="all" />}
+          {search && <input type="hidden" name="q" value={search} />}
           <select name="master" defaultValue={masterId ?? ""} className={`${input} min-w-0 flex-1 basis-40`}>
             <option value="">All masters</option>
             {masters.map((m) => (
@@ -160,7 +170,9 @@ export default async function Customers({
       </div>
 
       {rows.length === 0 &&
-        (show || masterId ? (
+        (search ? (
+          <EmptyState title="No customers match">Try another word, or press Clear.</EmptyState>
+        ) : show || masterId ? (
           <EmptyState title="No customers here">Nothing matches. Choose All live orders to see everyone.</EmptyState>
         ) : (
           <EmptyState title="No customers yet">Press New customer to start the order book.</EmptyState>
@@ -247,7 +259,7 @@ export default async function Customers({
                   </div>
                 </div>
                 <div className={`${tile} flex items-center gap-3 border-rule bg-paper-3/60`}>
-                  <Icon name="date" className="h-5 w-5 shrink-0 text-muted" />
+                  <Icon name="date" className="h-5 w-5 shrink-0" />
                   <div>
                     <p className={`${tileLabel} text-muted`}>My due</p>
                     <p className="font-medium">{fmtDay(o.myDueDate)}</p>
@@ -255,7 +267,7 @@ export default async function Customers({
                 </div>
                 {o.eventDate && (
                   <div className={`${tile} flex items-center gap-3 border-rule bg-paper-3/60`}>
-                    <Icon name="date" className="h-5 w-5 shrink-0 text-muted" />
+                    <Icon name="date" className="h-5 w-5 shrink-0" />
                     <div>
                       <p className={`${tileLabel} text-muted`}>Event</p>
                       <p className="font-medium">

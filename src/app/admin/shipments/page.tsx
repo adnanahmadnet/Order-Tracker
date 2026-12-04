@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { markShipmentsSeen, submittedShipmentsForAdmin } from "@/lib/shipping";
-import { EmptyState, fmtDate, PageTitle } from "@/components/ui";
+import { EmptyState, btnSecondary, fmtDate, input, PageTitle } from "@/components/ui";
+import { SearchBox } from "@/components/SearchBox";
+import { cleanQuery, matchesQuery } from "@/lib/list-search";
 import { DownloadLink } from "@/components/DownloadLink";
 
 export const dynamic = "force-dynamic";
@@ -22,15 +24,41 @@ function byCustomer(s: Row) {
  * The shipments, newest first. A master sends all his finished items in one shipment with one bill, so a card shows
  * the master, the date, the items grouped by customer, the bill and the photo of the packed items.
  */
-export default function Shipments() {
-  const rows = submittedShipmentsForAdmin(); // newest first
-  // Shown once now; the "new" badge clears after this page has been opened.
+export default async function Shipments({ searchParams }: { searchParams: Promise<{ q?: string; master?: string }> }) {
+  const { q, master } = await searchParams;
+  const search = cleanQuery(q); // customer name, order number, master name
+  const all = submittedShipmentsForAdmin(); // newest first
+  const masterNames = [...new Set(all.map((s) => s.masterName))].sort((a, b) => a.localeCompare(b));
+  const rows = all.filter(
+    (s) =>
+      (!master || s.masterName === master) &&
+      matchesQuery(search, { text: [s.masterName, ...s.items.map((i) => i.customerName)], orderNumbers: s.items.map((i) => i.orderNumber) }),
+  );
+  // Shown once now; the "new" badge clears after this page has been opened (only for the shipments on screen).
   markShipmentsSeen(rows.filter((r) => r.isNew).map((r) => r.id));
 
   return (
     <div className="space-y-4">
       <PageTitle icon="shipments">Shipments</PageTitle>
-      {rows.length === 0 && <EmptyState title="No shipments yet">When a master sends items, they appear here with the bill.</EmptyState>}
+      {all.length > 0 && (
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+          <SearchBox q={search} placeholder="Search name, order or master" />
+          <form className="flex w-full flex-wrap gap-2">
+            {search && <input type="hidden" name="q" value={search} />}
+            <select name="master" defaultValue={master ?? ""} aria-label="Master" className={`${input} min-w-0 flex-1 basis-40`}>
+              <option value="">All masters</option>
+              {masterNames.map((m) => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            <button className={btnSecondary}>Filter</button>
+          </form>
+        </div>
+      )}
+      {all.length === 0 && <EmptyState title="No shipments yet">When a master sends items, they appear here with the bill.</EmptyState>}
+      {all.length > 0 && rows.length === 0 && <EmptyState title="No shipments match">Try another word, or press Clear.</EmptyState>}
       <ul className="space-y-4">
         {rows.map((s) => {
           const groups = byCustomer(s);

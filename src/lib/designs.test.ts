@@ -50,6 +50,33 @@ describe("design library", () => {
     expect(d.sectionOfGroup(undefined)).toBeNull();
   });
 
+  it("lets the office add sections of its own, each name once", () => {
+    expect(d.addSection("  Kids   wear ")).toEqual({ key: "Kids wear", label: "Kids wear" });
+    expect(d.listSections().map((x) => x.label)).toEqual(["Mens", "Womens", "Kids wear"]);
+    for (const name of ["", "kids WEAR", "mens", "Women", "ALL", "x".repeat(31)]) expect(() => d.addSection(name)).toThrow();
+    const id = d.createDesign({ name: "SEC-KID", section: "Kids wear" });
+    expect(d.getDesign(id)?.section).toBe("Kids wear");
+    d.updateDesign(id, { name: "SEC-KID", notes: "x" }); // section left out: kept
+    expect(d.getDesign(id)?.section).toBe("Kids wear");
+  });
+
+  it("renames and deletes an added section without losing its designs", () => {
+    d.addSection("Old name");
+    d.addSection("Other");
+    const id = d.createDesign({ name: "SEC-REN", section: "Old name" });
+    expect(() => d.renameSection("Old name", "other")).toThrow();
+    expect(() => d.renameSection("men", "Boys")).toThrow();
+    expect(() => d.deleteSection("women")).toThrow();
+    expect(d.renameSection("Old name", "OLD NAME").key).toBe("OLD NAME"); // only the capitals
+    d.renameSection("OLD NAME", "New name");
+    expect(d.getDesign(id)?.section).toBe("New name");
+    expect(d.listSections().map((x) => x.label).slice(-2)).toEqual(["New name", "Other"]);
+    d.deleteSection("New name");
+    expect(d.getDesign(id)?.section).toBe("men");
+    expect(d.listSections().map((x) => x.label)).not.toContain("New name");
+    expect(d.listSections().map((x) => x.label)).toContain("Other");
+  });
+
   it("keeps design numbers with pictures, each number once, and finds one by its number", async () => {
     const a = d.createDesign({ name: "NS-1042", notes: "gold thread" });
     const c = d.createDesign({ name: "Hidden one" });

@@ -1,7 +1,10 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
+import os from "node:os";
+import path from "node:path";
 
 process.env.DATABASE_URL = ":memory:";
+process.env.UPLOAD_DIR = path.join(os.tmpdir(), `orders-test-${Date.now()}`);
 
 let o: typeof import("./orders");
 let m: typeof import("./masters");
@@ -212,5 +215,123 @@ describe("orders", () => {
     expect(o.getOrder(withEvent)!.changedForMasterAt).toEqual(before);
     o.updateOrder(withEvent, { ...input(a, "Wedding"), eventDate: "" });
     expect(o.getOrder(withEvent)!.eventDate).toBeNull();
+  });
+
+  it("reopenOrder makes a completed or cancelled customer active again, the master sees it Updated", async () => {
+    const a = m.createMaster({ name: "Reopen", pin: "1" });
+    const done = o.createOrder(input(a, "Done by mistake"));
+    o.markSeen(a, done);
+    expect(o.reopenOrder(done)).toBe(false); // already active
+    await new Promise((r) => setTimeout(r, 5));
+    expect(o.setStatus(done, "completed")).toBe(true);
+    expect(o.reopenOrder(done)).toBe(true);
+    expect(o.getOrder(done)).toMatchObject({ status: "active", closedAt: null });
+    expect(o.masterDashboard(a).active.find((x) => x.id === done)!.badge).toBe("Updated");
+
+    const cancelled = o.createOrder(input(a, "Cancelled by mistake"));
+    o.setStatus(cancelled, "cancelled");
+    expect(o.reopenOrder(cancelled)).toBe(true);
+    expect(o.getOrder(cancelled)!.status).toBe("active");
+
+    // an archived one must come out of the archive first
+    o.setStatus(cancelled, "cancelled");
+    o.setStatus(cancelled, "archived");
+    expect(o.reopenOrder(cancelled)).toBe(false);
+    expect(o.unarchiveOrder(cancelled)).toBe("cancelled");
+    expect(o.reopenOrder(cancelled)).toBe(true);
+  });
+
+  it("reopenOrder on a customer whose items were all sent: it stays active until completed again", async () => {
+    const t = await import("./templates");
+    const sh = await import("./shipping");
+    const h = await import("./history");
+    const a = m.createMaster({ name: "Reopen ship", pin: "1" });
+    const main = t.createMainCategory("Reopen group", "#000000");
+    t.createSubCategory(main, "Shawl", "#111111");
+    const tplId = t.listCategoryTree().find((c) => c.id === main)!.subs[0].template.id;
+    const snapshot = t.templateForItem(tplId)!.snapshot; // no steps: ready to send at once
+    const id = o.createOrder(input(a, "All sent"), [{ templateId: tplId, label: "Shawl", snapshot, values: {} }]);
+    h.confirmOrder(a, id);
+    const itemId = o.listItems(id)[0].id;
+    expect(sh.addToCart(a, itemId)).toBe(true);
+    const sid = sh.findDraft(a)!.id;
+    expect(sh.submitShipment(a, sid)).toEqual({ ok: true, orderCompleted: true });
+    expect(o.getOrder(id)!.status).toBe("completed");
+
+    expect(o.reopenOrder(id)).toBe(true);
+    expect(o.getOrder(id)!.status).toBe("active"); // nothing completes it again by itself
+    expect(sh.cartCandidates(a).map((c) => c.itemId)).not.toContain(itemId); // still counted as sent
+    expect(o.masterComplete(a, id)).toEqual({ ok: true }); // the usual completion checks still work
+  });
+
+  /** A small item type with one step, for the delete and move tests. */
+  async function oneStepItem(name: string) {
+    const t = await import("./templates");
+    const main = t.createMainCategory(`${name} group`, "#000000");
+    t.createSubCategory(main, name, "#111111");
+    const tplId = t.listCategoryTree().find((c) => c.id === main)!.subs[0].template.id;
+    t.saveTemplate(tplId, [], [{ key: "cut", label: "Cutting", photo: "none" }]);
+    return (label: string) => ({ templateId: tplId, label, snapshot: t.templateForItem(tplId)!.snapshot, values: {} });
+  }
+
+  it("deleteDraft removes a draft with its items, steps, pictures and files; a sent customer is refused", async () => {
+    const { db } = await import("@/db");
+    const s = await import("@/db/schema");
+    const storage = await import("./storage");
+    const { eq } = await import("drizzle-orm");
+    const item = await oneStepItem("Delete kurta");
+    const a = m.createMaster({ name: "Deleter", pin: "1" });
+
+    const draft = o.createOrder(input(a, "Draft to delete"), [item("Kurta")], { draft: true });
+    const itemId = o.listItems(draft)[0].id;
+    await storage.save("t/pic.webp", Buffer.from("p"));
+    await storage.save("t/pic-thumb.webp", Buffer.from("t"));
+    await storage.save("t/order.pdf", Buffer.from("%PDF"));
+    db.insert(s.photos).values({ orderId: draft, itemId, type: "reference", fileKey: "t/pic.webp", thumbKey: "t/pic-thumb.webp", bytes: 1, uploadedBy: "admin" }).run();
+    db.insert(s.orderFiles).values({ orderId: draft, name: "order.pdf", fileKey: "t/order.pdf", bytes: 4 }).run();
+    expect(db.select().from(s.itemStages).where(eq(s.itemStages.itemId, itemId)).all()).toHaveLength(1);
+
+    expect(await o.deleteDraft(draft)).toBe(true);
+    expect(o.getOrder(draft)).toBeUndefined();
+    expect(o.listItems(draft)).toEqual([]);
+    expect(db.select().from(s.itemStages).where(eq(s.itemStages.itemId, itemId)).all()).toEqual([]);
+    expect(db.select().from(s.photos).where(eq(s.photos.orderId, draft)).all()).toEqual([]);
+    expect(db.select().from(s.orderFiles).where(eq(s.orderFiles.orderId, draft)).all()).toEqual([]);
+    expect(db.select().from(s.orderMasters).where(eq(s.orderMasters.orderId, draft)).all()).toEqual([]);
+    expect(await storage.get("t/pic.webp")).toBeNull();
+    expect(await storage.get("t/pic-thumb.webp")).toBeNull();
+    expect(await storage.get("t/order.pdf")).toBeNull();
+    expect(await o.deleteDraft(draft)).toBe(false); // already gone
+
+    const sent = o.createOrder(input(a, "Sent, keep it"), [item("Kurta")]);
+    expect(await o.deleteDraft(sent)).toBe(false);
+    expect(o.getOrder(sent)).toBeDefined();
+    expect(o.listItems(sent)).toHaveLength(1);
+  });
+
+  it("moveItem swaps an item with its neighbour, only on a live customer, without telling the master", async () => {
+    const item = await oneStepItem("Move sherwani");
+    const a = m.createMaster({ name: "Mover", pin: "1" });
+    const id = o.createOrder(input(a, "Three items"), [item("One"), item("Two"), item("Three")]);
+    const labels = () => o.listItems(id).map((i) => i.label);
+    const [one, two, three] = o.listItems(id).map((i) => i.id);
+    const before = o.getOrder(id)!.changedForMasterAt;
+
+    expect(o.moveItem(id, one, "up")).toBe(false); // already first
+    expect(o.moveItem(id, three, "down")).toBe(false); // already last
+    expect(o.moveItem(id, three, "up")).toBe(true);
+    expect(labels()).toEqual(["One", "Three", "Two"]);
+    expect(o.moveItem(id, one, "down")).toBe(true);
+    expect(labels()).toEqual(["Three", "One", "Two"]);
+    expect(o.moveItem(id, two, "up")).toBe(true);
+    expect(labels()).toEqual(["Three", "Two", "One"]);
+    expect(o.getOrder(id)!.changedForMasterAt).toEqual(before);
+
+    const other = o.createOrder(input(a, "Other"), [item("Else")]);
+    expect(o.moveItem(id, o.listItems(other)[0].id, "up")).toBe(false); // not an item of this customer
+
+    o.setStatus(id, "completed");
+    expect(o.moveItem(id, one, "up")).toBe(false);
+    expect(labels()).toEqual(["Three", "Two", "One"]);
   });
 });

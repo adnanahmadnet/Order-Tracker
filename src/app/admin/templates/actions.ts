@@ -52,7 +52,7 @@ export async function updateCategoryAction(f: FormData) {
   await requireAdmin();
   revalidatePath("/admin", "layout");
   const name = str(f, "name");
-  if (name) updateCategory(Number(f.get("id")), name, colourOf(f));
+  if (name) updateCategory(Number(f.get("id")), name, colourOf(f), Number(f.get("parentId")) || undefined);
   const back = str(f, "back");
   redirect(back.startsWith("/admin/") ? back : "/admin/templates");
 }
