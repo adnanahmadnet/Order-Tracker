@@ -163,3 +163,5 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 99. The office can change a master's name and WhatsApp number, move the items of a customer up and down, and move an item type to another group. (4 Dec 2026.)
 
 100. The Karigar due date box of a card turns light pink 7 days before the date and darker each day, and it flashes; on the due date and after it the whole card is red, without flashing. Only the Karigar due date decides it, so masters see the same and My due date is never involved. The office sets these days, and the days of the Urgent and Coming due tags, and how fast the box flashes, on the Due date colour page. (Client request, 5 Dec 2026.)
+
+101. The office can change the kind of a box on an item form (for example a text box into a Design number box) without losing what customers already have in it or the pictures under it. Only kinds that keep any text are offered, and a form takes one Design number box. (6 Dec 2026.)

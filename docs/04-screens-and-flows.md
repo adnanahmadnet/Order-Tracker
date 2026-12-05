@@ -117,7 +117,7 @@ Customer form: "Order PDF" box under the masters (choose a PDF, saved with the c
 The Masters page shows each master as a card: name and status, progress (items, made, percent), his link with Copy, Send link on WhatsApp, Set PIN, New link, Deactivate, Delete.
 
 ## Item builder additions (12 Nov 2026)
-- Group of boxes: per box a name, "Words or numbers" / "Numbers only", and "Pictures next to it". A plain field has a "What can be typed" box.
+- Group of boxes: per box a name, "Words or numbers" / "Numbers only", and "Pictures next to it". A field has a "Kind of box" choice (words, long writing, measurement, or a From-the-order box such as Design number); the box keeps what customers already typed.
 - "Copy fields from another item" in the builder; "Make a copy" at the bottom of an item page; "Copy this group with its items" on the Items page.
 
 ## Drafts and Send (12 Nov 2026)

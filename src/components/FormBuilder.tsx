@@ -22,6 +22,7 @@ import { useFormStatus } from "react-dom";
 import type { PrintLayout } from "@/db/schema";
 import { PrintSlips } from "./PrintSlips";
 import { duplicateFieldNames } from "@/lib/items";
+import { KEEP_KINDS, canChangeKind, kindPatch } from "@/lib/field-kinds";
 import { onSlip, slipEligible, underMeasurements } from "@/lib/slip-fields";
 import { Icon } from "./Icon";
 import { btnDanger, btnPrimary, btnSecondary, input, select, textarea } from "./ui";
@@ -215,9 +216,11 @@ function FieldCard({
   onMove,
   duplicate,
   slipOn,
+  otherDesignBox,
 }: {
   f: BField;
   duplicate: boolean;
+  otherDesignBox: boolean; // another field is already the Design number box (a form takes one)
   slipOn: boolean; // printed on the tailor slip (its own switch, or the default under a Measurements heading)
   index: number;
   count: number;
@@ -311,14 +314,24 @@ function FieldCard({
             </>
           )}
 
-          {(f.type === "text" || f.type === "number" || f.type === "longtext") && (
+          {canChangeKind(f.type) && (
             <label className="block">
-              <span className="mb-1 block text-base font-medium">What can be typed</span>
-              <select value={f.type} onChange={(e) => onChange({ type: e.target.value })} className={select} aria-label="What can be typed">
+              <span className="mb-1 block text-base font-medium">Kind of box</span>
+              <select value={f.type} onChange={(e) => onChange(kindPatch(e.target.value))} className={select} aria-label="Kind of box">
+                {!(KEEP_KINDS as readonly string[]).includes(f.type) && <option value={f.type}>{NAME[f.type]}</option>}
                 <option value="text">Words or numbers (one line)</option>
                 <option value="longtext">Long writing</option>
                 <option value="number">Measurement (with a unit)</option>
+                <optgroup label="From the order">
+                  <option value="designnumber" disabled={otherDesignBox}>
+                    {otherDesignBox ? "Design number (this form already has one)" : "Design number"}
+                  </option>
+                  <option value="customername">Customer name</option>
+                  <option value="ordernumber">Order number</option>
+                  <option value="deliverydate">Delivery date</option>
+                </optgroup>
               </select>
+              {f.key && <span className="mt-1 block text-sm opacity-70">What customers already have in this box stays.</span>}
             </label>
           )}
           {f.type === "heading" && /measure/i.test(f.label) && <PerRow value={f.perRow} onChange={(perRow) => onChange({ perRow })} />}
@@ -676,6 +689,7 @@ export function FormBuilder({
                     index={i}
                     count={fields.length}
                     slipOn={slipOn(f, i)}
+                    otherDesignBox={fields.some((x) => x.uid !== f.uid && x.type === "designnumber")}
                     selected={selected === f.uid}
                     onSelect={() => setSelected(selected === f.uid ? null : f.uid)}
                     onChange={(p) => patch(f.uid, p)}
