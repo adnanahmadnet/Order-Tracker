@@ -1,9 +1,9 @@
 import { saveColourRulesAction } from "../actions";
 import { btnPrimary, Field, input, Notice, PageHeader } from "@/components/ui";
-import { FLASH_SECONDS, heatOf, heatProps, MAX_RULE_DAYS, SHADES } from "@/lib/colour";
+import { FLASH_SECONDS, heatOf, MAX_RULE_DAYS, PAINTS, SHADES } from "@/lib/colour";
 import { colourRules } from "@/lib/colour-rules";
 import { FlashSpeed } from "@/components/FlashSpeed";
-import { DueColourLook } from "@/components/DueColourLook";
+import { DueColourLook, DueColourSamples, type DueSample } from "@/components/DueColourLook";
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -16,19 +16,24 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
   // shades and stops the flashing when the switch is off, so a change shows before Save.
   const sampleRules = { ...rules, flashOn: true, shades: "pink" as const };
   const first = Math.min(Math.max(rules.pinkDays, rules.flashDays) + 1, 15);
-  const samples = Array.from({ length: first + 1 }, (_, i) => first - i).map((days) => {
+  // What is coloured comes from DueColourLook too (the live paint choice); heatParts stops the flashing on the due date.
+  const samples: DueSample[] = Array.from({ length: first + 1 }, (_, i) => first - i).map((days) => {
     const due = new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
-    const heat = heatOf(ymd(due), now, sampleRules);
-    return { days, heat: heatProps(heat && days <= 0 ? { ...heat, flash: false } : heat) }; // a red card does not flash
+    return {
+      days,
+      label: days === 0 ? "Due date" : `${days} day${days === 1 ? "" : "s"} left`,
+      date: due.toLocaleDateString("en-GB", { day: "numeric", month: "long" }),
+      heat: heatOf(ymd(due), now, sampleRules),
+    };
   });
   const days = (name: "urgentDays" | "soonDays" | "pinkDays" | "flashDays") => ({ name, type: "number", min: 0, max: MAX_RULE_DAYS, step: 1, required: true, defaultValue: rules[name], className: input, inputMode: "numeric" as const });
 
   return (
     <div className="space-y-4">
-      <PageHeader icon="clock" title="Due date colour" sub="Counted from the Karigar due date. The whole card is red from the due date." />
+      <PageHeader icon="clock" title="Due date colour" sub="Counted from the Karigar due date." />
       {saved && <Notice tone="success">Saved.</Notice>}
 
-      <DueColourLook flashOn={rules.flashOn} shades={rules.shades}>
+      <DueColourLook flashOn={rules.flashOn} shades={rules.shades} paint={rules.paint}>
         <form action={saveColourRulesAction} className="panel space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Pink starts (days before)" hint="The due date box turns light pink, then darker each day.">
@@ -56,6 +61,22 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
           </div>
 
           <fieldset className="space-y-2">
+            <legend className="mb-1 block text-base font-medium text-ink">What is coloured</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              {PAINTS.map((p) => (
+                <label key={p.key} className="flex cursor-pointer items-center gap-3 rounded-2xl border border-rule-2 p-3 has-checked:border-ink has-checked:ring-2 has-checked:ring-ink">
+                  <input type="radio" name="paint" value={p.key} defaultChecked={rules.paint === p.key} className="radio radio-primary peer" />
+                  <span className="min-w-0 flex-1 space-y-0.5">
+                    <span className="block font-medium">{p.name}</span>
+                    <span className="block text-sm text-muted">{p.hint}</span>
+                  </span>
+                  <span className="hidden text-sm font-medium text-ink peer-checked:inline">Chosen</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="space-y-2">
             <legend className="mb-1 block text-base font-medium text-ink">Shades</legend>
             <p className="text-sm text-muted">Pick the colours for the days before the due date.</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -81,13 +102,7 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
 
         <section className="panel space-y-3" aria-label="How it looks">
           <h2 className="text-lg font-medium">How it looks</h2>
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-            {samples.map((s) => (
-              <li key={s.days} style={s.heat.style} className={`rounded-2xl border border-rule-2 px-3 py-4 text-center text-base font-medium ${s.heat.className}`}>
-                {s.days === 0 ? "Due date" : `${s.days} day${s.days === 1 ? "" : "s"} left`}
-              </li>
-            ))}
-          </ul>
+          <DueColourSamples samples={samples} />
         </section>
       </DueColourLook>
     </div>

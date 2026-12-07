@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, FLASH_SECONDS, isShadeKey, MAX_RULE_DAYS, type ColourRules } from "./colour";
+import { DEFAULT_RULES, FLASH_SECONDS, isPaintKey, isShadeKey, MAX_RULE_DAYS, type ColourRules } from "./colour";
 import { getSetting, setSetting } from "./settings";
 
 const KEY = "colour_rules";
@@ -17,6 +17,8 @@ export function cleanRules(input: Partial<Record<keyof ColourRules, unknown>>): 
   // older saved settings have no flashOn: they keep flashing
   if (input.flashOn === false || input.flashOn === "0" || input.flashOn === "false") rules.flashOn = false;
   if (isShadeKey(input.shades)) rules.shades = input.shades;
+  // older saved settings have no paint: they keep the original look ("both")
+  if (isPaintKey(input.paint)) rules.paint = input.paint;
   rules.soonDays = Math.max(rules.soonDays, rules.urgentDays);
   return rules;
 }

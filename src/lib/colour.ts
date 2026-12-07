@@ -11,7 +11,20 @@ export type ColourRules = {
   flashSeconds: number; // how long one flash takes: more seconds = slower
   flashOn: boolean; // false = nothing flashes, whatever flashDays says (the days and speed are kept)
   shades: ShadeKey; // which light-to-dark colours the heat uses
+  paint: PaintKey; // what is coloured: the due date box, the whole card, or the box first and the card from the due date
 };
+
+/** What gets the heat. "both" is the original look: the date box before the due date, the whole card from it. */
+export const PAINTS = [
+  { key: "both", name: "Date first, then the whole card", hint: "The date is coloured before the due date. The whole card from the due date." },
+  { key: "date", name: "Date only", hint: "Only the date is coloured, also after the due date." },
+  { key: "card", name: "Whole card", hint: "The whole card is coloured from the first day." },
+] as const;
+export type PaintKey = (typeof PAINTS)[number]["key"];
+
+export function isPaintKey(v: unknown): v is PaintKey {
+  return PAINTS.some((p) => p.key === v);
+}
 
 /** The ready-made light-to-dark colour sets the office can pick for the heat. "pink" is the original look. */
 export const SHADES = [
@@ -38,7 +51,7 @@ export function shadeVars(key: ShadeKey): CSSProperties {
   return { "--heat-from": s.from, "--heat-to": s.to, "--heat-edge-from": s.edgeFrom, "--heat-edge-to": s.edgeTo } as CSSProperties;
 }
 
-export const DEFAULT_RULES: ColourRules = { urgentDays: 3, soonDays: 14, pinkDays: 7, flashDays: 7, flashSeconds: 3, flashOn: true, shades: "pink" };
+export const DEFAULT_RULES: ColourRules = { urgentDays: 3, soonDays: 14, pinkDays: 7, flashDays: 7, flashSeconds: 3, flashOn: true, shades: "pink", paint: "both" };
 export const FLASH_SECONDS = { min: 0.5, max: 10, step: 0.5 };
 export const MAX_RULE_DAYS = 90;
 
@@ -70,8 +83,8 @@ export function colourBand(karigarDueDate: string, now: Date = new Date(), rules
   return "blue";
 }
 
-/** How far a card is from light pink (0) to red (1), whether it flashes, and in which shade set. */
-export type Heat = { level: number; flash: boolean; seconds: number; shades: ShadeKey };
+/** How far a card is from light pink (0) to red (1), whether it flashes, in which shade set and on what. */
+export type Heat = { level: number; flash: boolean; seconds: number; shades: ShadeKey; paint: PaintKey };
 
 /**
  * The pink-to-red colour of a card, from the Karigar due date only. Light pink when `pinkDays` are left, a step darker
@@ -82,7 +95,7 @@ export function heatOf(karigarDueDate: string, now: Date = new Date(), rules: Co
   const flash = rules.flashOn && rules.flashDays > 0 && days <= rules.flashDays;
   if (days > rules.pinkDays && !flash && days > 0) return null;
   const level = days <= 0 ? 1 : days >= rules.pinkDays ? 0 : 1 - days / rules.pinkDays;
-  return { level: Math.round(level * 100) / 100, flash, seconds: rules.flashSeconds, shades: rules.shades };
+  return { level: Math.round(level * 100) / 100, flash, seconds: rules.flashSeconds, shades: rules.shades, paint: rules.paint };
 }
 
 /** The class and style that paint a card with its heat (see `.heat` in globals.css). */
@@ -95,14 +108,17 @@ export function heatProps(heat: Heat | null | undefined): { className: string; s
 }
 
 /**
- * Where the heat is painted: the whole card only on the due date and after it; before that only the due date box.
- * Each part is ready to spread onto its element.
+ * Where the heat is painted, by `heat.paint`: "both" = the due date box before the date, the whole card on the date
+ * and after it; "date" = always the box; "card" = always the whole card. Whatever is coloured may flash before the
+ * due date, never on it or after it. Each part is ready to spread onto its element.
  */
 export function heatParts(heat: Heat | null | undefined) {
   const none = { className: "" as string, style: undefined as CSSProperties | undefined };
   if (!heat) return { card: none, box: none };
-  // a red card never flashes; only the date box does, before the date
-  return heat.level >= 1 ? { card: heatProps({ ...heat, flash: false }), box: none } : { card: none, box: heatProps(heat) };
+  const due = heat.level >= 1;
+  const painted = heatProps(due ? { ...heat, flash: false } : heat);
+  const onCard = heat.paint === "card" || (heat.paint !== "date" && due);
+  return onCard ? { card: painted, box: none } : { card: none, box: painted };
 }
 
 // Left band colour on order cards, and a word so colour is never the only signal.

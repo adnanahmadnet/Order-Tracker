@@ -128,3 +128,40 @@ describe("flashing switch and shades", () => {
     expect(heatProps(heatOf(due(3), now))!.style).not.toHaveProperty("--heat-to");
   });
 });
+
+describe("what is coloured", () => {
+  const ruled = (paint: "both" | "date" | "card") => ({ ...DEFAULT_RULES, paint });
+
+  it("is the date first, then the whole card, by default and for settings saved before the choice", () => {
+    expect(DEFAULT_RULES.paint).toBe("both");
+    const old = { urgentDays: 3, soonDays: 14, pinkDays: 7, flashDays: 7, flashSeconds: 3, flashOn: true, shades: "rose" };
+    expect(r.cleanRules(JSON.parse(JSON.stringify(old))).paint).toBe("both");
+    expect(heatOf(due(3), now, r.cleanRules(old))!.paint).toBe("both");
+  });
+
+  it("keeps a known choice and falls back for an unknown one", () => {
+    expect(r.cleanRules({ paint: "card" }).paint).toBe("card");
+    expect(r.cleanRules({ paint: "date" }).paint).toBe("date");
+    expect(r.cleanRules({ paint: "sky" }).paint).toBe("both");
+    expect(r.saveColourRules({ paint: "card" }).paint).toBe("card");
+    expect(r.colourRules().paint).toBe("card");
+  });
+
+  it("both: the box before the date, the whole card without flashing from it", () => {
+    expect(heatParts(heatOf(due(3), now, ruled("both")))).toMatchObject({ card: { className: "" }, box: { className: "heat heat-flash" } });
+    expect(heatParts(heatOf(due(0), now, ruled("both")))).toMatchObject({ card: { className: "heat" }, box: { className: "" } });
+  });
+
+  it("date: only the box, also on the date and after it, never flashing then", () => {
+    expect(heatParts(heatOf(due(3), now, ruled("date")))).toMatchObject({ card: { className: "" }, box: { className: "heat heat-flash" } });
+    expect(heatParts(heatOf(due(0), now, ruled("date")))).toMatchObject({ card: { className: "" }, box: { className: "heat" } });
+    expect(heatParts(heatOf(due(-4), now, ruled("date")))).toMatchObject({ card: { className: "" }, box: { className: "heat" } });
+  });
+
+  it("card: the whole card from the first day, flashing before the date, the box never", () => {
+    expect(heatParts(heatOf(due(3), now, ruled("card")))).toMatchObject({ card: { className: "heat heat-flash" }, box: { className: "" } });
+    expect(heatParts(heatOf(due(0), now, ruled("card")))).toMatchObject({ card: { className: "heat" }, box: { className: "" } });
+    expect(heatParts(heatOf(due(-4), now, ruled("card")))).toMatchObject({ card: { className: "heat" }, box: { className: "" } });
+    expect(heatParts(heatOf(due(30), now, ruled("card")))).toMatchObject({ card: { className: "" }, box: { className: "" } });
+  });
+});
