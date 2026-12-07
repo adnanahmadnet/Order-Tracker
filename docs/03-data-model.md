@@ -216,7 +216,7 @@ The accountant's invoice and the handover to the shipping company are handled by
 
 ## Added 13 Nov 2026
 - `item_stages.started_at`: when the step became the one being worked on (the expected days count from it). `StageDef.days` (in templates, workflows and item snapshots): expected days, optional.
-- `app_settings(key, value)`: small office settings; `office_whatsapp` is the number masters send questions to. `design_sections` is the JSON list of Product sections the office added; `admin_password` (hash of a password chosen on "Change password", 1 Dec 2026). `colour_rules` is the JSON of the Due colours days (`urgentDays`, `soonDays`, `pinkDays`, `flashDays`, `flashSeconds`; 5 Dec 2026).
+- `app_settings(key, value)`: small office settings; `office_whatsapp` is the number masters send questions to. `design_sections` is the JSON list of Product sections the office added; `admin_password` (hash of a password chosen on "Change password", 1 Dec 2026). `colour_rules` is the JSON of the Due colours days (`urgentDays`, `soonDays`, `pinkDays`, `flashDays`, `flashSeconds`, and since 7 Dec 2026 `flashOn` true/false `shades`, the key of the chosen shade set, and `paint` (`both`, `date` or `card`: what is coloured); 5 Dec 2026).
 - New field types `customername`, `ordernumber`, `designnumber`, `deliverydate`: start with the order's value (name; number; design number; Karigar due date), stored in the item's values like any text.
 
 ## Design library (13 Nov 2026)
