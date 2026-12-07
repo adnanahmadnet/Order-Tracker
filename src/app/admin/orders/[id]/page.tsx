@@ -124,6 +124,9 @@ export default async function EditOrder({
 
   return (
     <div className="space-y-6">
+      <Link href={active ? "/admin/customers" : order.status === "archived" ? "/admin/archive?view=archived" : "/admin/archive"} className="link inline-flex min-h-11 items-center gap-2 text-base font-medium">
+        <Icon name="arrow" className="h-4 w-4 rotate-180" /> {active ? "All customers" : order.status === "archived" ? "Archived" : "Finished"}
+      </Link>
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-rule bg-paper-2 px-5 py-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="page-title normal-case">
