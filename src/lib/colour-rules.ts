@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, FLASH_SECONDS, MAX_RULE_DAYS, type ColourRules } from "./colour";
+import { DEFAULT_RULES, FLASH_SECONDS, isShadeKey, MAX_RULE_DAYS, type ColourRules } from "./colour";
 import { getSetting, setSetting } from "./settings";
 
 const KEY = "colour_rules";
@@ -14,6 +14,9 @@ export function cleanRules(input: Partial<Record<keyof ColourRules, unknown>>): 
   }
   const secs = Number(typeof input.flashSeconds === "string" && input.flashSeconds.trim() === "" ? NaN : input.flashSeconds);
   if (Number.isInteger(secs / FLASH_SECONDS.step) && secs >= FLASH_SECONDS.min && secs <= FLASH_SECONDS.max) rules.flashSeconds = secs;
+  // older saved settings have no flashOn: they keep flashing
+  if (input.flashOn === false || input.flashOn === "0" || input.flashOn === "false") rules.flashOn = false;
+  if (isShadeKey(input.shades)) rules.shades = input.shades;
   rules.soonDays = Math.max(rules.soonDays, rules.urgentDays);
   return rules;
 }

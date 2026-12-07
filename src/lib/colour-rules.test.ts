@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { colourBand, DEFAULT_RULES, heatOf, heatParts } from "./colour";
+import { colourBand, DEFAULT_RULES, heatOf, heatParts, heatProps, SHADES } from "./colour";
 
 process.env.DATABASE_URL = ":memory:";
 
@@ -62,8 +62,8 @@ describe("the saved day counts", () => {
   });
 
   it("are kept, and bad numbers fall back to the default", () => {
-    expect(r.saveColourRules({ urgentDays: "5", soonDays: "21", pinkDays: "10", flashDays: "0" })).toEqual({ urgentDays: 5, soonDays: 21, pinkDays: 10, flashDays: 0, flashSeconds: 3 });
-    expect(r.colourRules()).toEqual({ urgentDays: 5, soonDays: 21, pinkDays: 10, flashDays: 0, flashSeconds: 3 });
+    expect(r.saveColourRules({ urgentDays: "5", soonDays: "21", pinkDays: "10", flashDays: "0" })).toEqual({ ...DEFAULT_RULES, urgentDays: 5, soonDays: 21, pinkDays: 10, flashDays: 0, flashSeconds: 3 });
+    expect(r.colourRules()).toEqual({ ...DEFAULT_RULES, urgentDays: 5, soonDays: 21, pinkDays: 10, flashDays: 0, flashSeconds: 3 });
     expect(r.saveColourRules({ urgentDays: "-1", soonDays: "abc", pinkDays: "2.5", flashDays: "500" })).toEqual(DEFAULT_RULES);
   });
 
@@ -80,5 +80,51 @@ describe("the saved day counts", () => {
 
   it("never lets Coming due end before Urgent", () => {
     expect(r.saveColourRules({ urgentDays: "10", soonDays: "4" }).soonDays).toBe(10);
+  });
+
+  it("keeps flashing on for settings saved before the switch, and takes the switch from the form", () => {
+    const old = { urgentDays: 3, soonDays: 14, pinkDays: 7, flashDays: 7, flashSeconds: 3 };
+    expect(r.cleanRules(JSON.parse(JSON.stringify(old)))).toMatchObject({ flashOn: true, shades: "pink" });
+    expect(r.cleanRules({ flashOn: "0" }).flashOn).toBe(false);
+    expect(r.cleanRules({ flashOn: "1" }).flashOn).toBe(true);
+    expect(r.cleanRules({ flashOn: false }).flashOn).toBe(false);
+    expect(r.cleanRules({ flashOn: true }).flashOn).toBe(true);
+    expect(r.cleanRules({ flashOn: "maybe" }).flashOn).toBe(true);
+    expect(r.saveColourRules({ flashOn: "0", flashDays: "5", flashSeconds: "6" })).toMatchObject({ flashOn: false, flashDays: 5, flashSeconds: 6 });
+    expect(r.colourRules().flashOn).toBe(false);
+  });
+
+  it("keeps a known shade set and falls back to pink for an unknown one", () => {
+    expect(r.cleanRules({ shades: "rose" }).shades).toBe("rose");
+    expect(r.cleanRules({ shades: "purple" }).shades).toBe("pink");
+    expect(r.saveColourRules({ shades: "berry" }).shades).toBe("berry");
+    expect(heatOf(due(3), now, r.colourRules())!.shades).toBe("berry");
+  });
+});
+
+describe("flashing switch and shades", () => {
+  it("flash by default, in pink", () => {
+    expect(DEFAULT_RULES).toMatchObject({ flashOn: true, shades: "pink" });
+    expect(heatOf(due(3), now)).toMatchObject({ flash: true, shades: "pink" });
+  });
+
+  it("never flash when the switch is off, and keep the same colour", () => {
+    const off = { ...DEFAULT_RULES, flashOn: false };
+    for (const d of [10, 7, 5, 3, 1, 0, -1, -5]) {
+      const on = heatOf(due(d), now);
+      const h = heatOf(due(d), now, off);
+      expect(h?.flash ?? false).toBe(false);
+      expect(h?.level).toBe(on?.level);
+    }
+    expect(heatParts(heatOf(due(3), now, off))).toMatchObject({ box: { className: "heat" } });
+  });
+
+  it("paint a rose heat with the rose colours, and pink without any", () => {
+    const rose = SHADES.find((s) => s.key === "rose")!;
+    const style = heatProps(heatOf(due(3), now, { ...DEFAULT_RULES, shades: "rose" }))!.style as Record<string, unknown>;
+    expect(style["--heat-to"]).toBe(rose.to);
+    expect(style["--heat-edge-to"]).toBe(rose.edgeTo);
+    expect(heatParts(heatOf(due(-1), now, { ...DEFAULT_RULES, shades: "rose" })).card.style).toMatchObject({ "--heat-from": rose.from });
+    expect(heatProps(heatOf(due(3), now))!.style).not.toHaveProperty("--heat-to");
   });
 });
