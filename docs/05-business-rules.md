@@ -31,7 +31,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 20. If a stage is photo-required, the master **cannot complete it** and the next stage stays locked until a photo is uploaded **and approved by Admin**.
 21. Admin can **approve or reject** with a comment; the master must be notified of the result.
 22. If a photo is optional, the master may skip it.
-23. Photos are **compressed on the phone before upload**. Target about 200-400 KB (long side about 1600 px). 5-10 MB originals are not acceptable on Pakistani connections.
+23. Photos are **compressed on the phone before upload**. Target about 200-400 KB (long side about 1600 px) for the photos a master takes. 5-10 MB originals are not acceptable on Pakistani connections. The pictures the office adds (reference pictures, pictures under a field or the notes, the Product library) are kept sharper, about 1 MB and 2400 px, so the karigar can make out the details (8 Dec 2026, client request); pictures added before that stay as they were.
 
 ## Visibility and security
 24. A master sees **only** orders assigned to them. One master must never see another's orders or links.
@@ -58,7 +58,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 37. Masters must be able to **print / export** order details. This is critical: the printout is attached to the fabric and travels with it through every station.
 38. **One page per item type per order** (Sherwani page, Kurta + pants page, Pagri page...).
 39. Admin can configure which item types **share a page** (for example Pagri and Shoes), because printing costs about 10 rupees per page.
-40. Attached pictures **auto-resize** to fit a single concise page, except the "Reference picture" field, whose pictures always print 52 mm high (14 Nov 2026, by request).
+40. Attached pictures **auto-resize** to fit a single concise page, except the "Reference picture" field, whose pictures always print 90 mm high (52 mm from 14 Nov 2026; every printed picture was made about 1.75 times bigger on 8 Dec 2026, client request: the karigar could not make out the details, so an order with pictures may take an extra page).
 
 ## Usability constraints
 41. The end user is **very basic**: click, click, click. English-only UI. Large buttons. Minimal options.
@@ -94,7 +94,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 61. The WhatsApp reminders to a master say in plain words which order it is, the Karigar due date, how late it is, and which items are finished, sent or still to make. They never contain My due date.
 62. The master sees, for each order, which items are sent, finished (waiting in the cart) and still to make.
 63. A text, long text or number field can allow pictures right under it (for example Embroidery details): Admin switches it on per field in the item form; the office adds the pictures on the customer form and the master sees them as small pictures under that field. The text is still needed if marked "Warn if empty"; a picture does not replace it.
-64. The printed order sheet and the PDF are the same: a header with the order, customer, design number and due date in words (never My due date), a divider under every row, measurements in a ruled grid, pictures added under a field printed right under that field, and the item's other pictures (reference pictures) at the end. The pictures of the "Reference picture" field print 52 mm high; the others stay small. The header is repeated at the top of every printed page, also when an item type runs on to a second page.
+64. The printed order sheet and the PDF are the same: a header with the order, customer, design number and due date in words (never My due date), a divider under every row, measurements in a ruled grid, pictures added under a field printed right under that field, and the item's other pictures (reference pictures) at the end. The pictures of the "Reference picture" field print 90 mm high; a picture under a field 42 mm, inside a measurement box 28 mm, the others 32 to 70 mm (8 Dec 2026); these are the usual sizes, the office can change them (rule 102). The header is repeated at the top of every printed page, also when an item type runs on to a second page.
 
 ## Order PDF
 65. The office can attach a PDF (for example the customer's own order form) to an order instead of typing every detail. With a PDF attached, the item fields may stay empty; without one, the "Warn if empty" fields are still needed (rule 10).
@@ -165,3 +165,5 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 100. The Karigar due date box of a card turns light pink 7 days before the date and darker each day, and it flashes; on the due date and after it the whole card is red, without flashing. Only the Karigar due date decides it, so masters see the same and My due date is never involved. The office sets these days, and the days of the Urgent and Coming due tags, and how fast the box flashes, on the Due date colour page. (Client request, 5 Dec 2026.) The office can also switch the flashing off altogether, and pick the shades from six ready-made sets; every set stays light enough for the text on a card to be read. The office also chooses what is coloured: the date box first and the whole card from the due date (the default), only the date box, or the whole card from the first day. (7 Dec 2026.)
 
 101. The office can change the kind of a box on an item form (for example a text box into a Design number box) without losing what customers already have in it or the pictures under it. Only kinds that keep any text are offered, and a form takes one Design number box. (6 Dec 2026.)
+
+102. The office sets how big pictures print (Reference picture, other pictures, a picture under a box, a picture in a measurement box, in millimetres) on the Due date colour page, and sees a sample page change before saving. A bigger size never prints less sharp: the PDF gives a bigger picture more pixels, up to what was stored. The setting applies to every printout made after it is saved. (8 Dec 2026.)

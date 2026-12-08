@@ -125,7 +125,7 @@ export async function addDesignPictures(designId: number, files: File[]): Promis
   let n = 0;
   for (const file of files) {
     if (file.size === 0) continue;
-    const out = await processImage(Buffer.from(await file.arrayBuffer()));
+    const out = await processImage(Buffer.from(await file.arrayBuffer()), "sharp");
     if (!out) continue;
     const fileKey = randomKey(`designs/${designId}`, "webp");
     const thumbKey = randomKey(`designs/${designId}`, "webp");

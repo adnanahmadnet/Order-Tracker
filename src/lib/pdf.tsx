@@ -1,6 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import sharp from "sharp";
-import { FIELD_CELL_PHOTO_MM, FIELD_PHOTO_MM, REF_PHOTO_MM, allPhotoIds, gridRows, layoutDetails, photoHeightMm, slipExtras, slipItemTitle, type PrintData, type SheetItem } from "./print";
+import { DEFAULT_SIZES, printPx } from "./picture-sizes";
+import { gridRows, layoutDetails, photoHeightMm, slipExtras, slipItemTitle, type PrintData, type SheetItem } from "./print";
 import { getPhoto } from "./stages";
 import { get } from "./storage";
 
@@ -49,19 +50,34 @@ const s = StyleSheet.create({
   notes: { marginTop: 10, paddingTop: 6, borderTopWidth: 1.5, borderTopColor: "#000" },
 });
 
-/** Small JPEG for a stored photo (react-pdf does not read WebP). */
-async function jpeg(photoId: number): Promise<Buffer | null> {
+/**
+ * JPEG for a stored photo (react-pdf does not read WebP), with `px` on its long side: enough for the height it is
+ * printed at (printPx), so a bigger printed picture gets more pixels and stays as sharp on paper. It was 700 px for
+ * every picture until 8 Dec 2026, which printed blurred. A picture stored smaller is not enlarged.
+ */
+async function jpeg(photoId: number, px: number): Promise<Buffer | null> {
   const p = getPhoto(photoId);
   const data = p ? await get(p.fileKey) : null;
-  return data ? sharp(data).resize({ width: 700, height: 700, fit: "inside" }).jpeg({ quality: 70 }).toBuffer() : null;
+  return data ? sharp(data).resize({ width: px, height: px, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer() : null;
 }
 
 /** The same pages as the on-screen print view, as one PDF file. */
 /** The order as a PDF. `only: "slips"` makes just the Tailor slips page(s) (the "Download tailor slips" button). */
 export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } = {}): Promise<Buffer> {
+  const sz = data.sizes ?? DEFAULT_SIZES; // the office's picture sizes
+  // the height (mm) each picture is printed at, so each gets the pixels that height needs
+  const printedMm = new Map<number, number>();
+  const printed = (ids: number[] | undefined, mm: number) => ids?.forEach((id) => printedMm.set(id, Math.max(printedMm.get(id) ?? 0, mm)));
+  for (const sheet of data.sheets) {
+    for (const item of sheet.items) {
+      printed(item.photoIds, photoHeightMm(sheet, sz.other));
+      printed(item.refPhotoIds, sz.ref);
+      for (const d of item.details) printed(d.photoIds, sz.field);
+    }
+  }
   const images = new Map<number, Buffer>();
-  for (const id of allPhotoIds(data)) {
-    const b = await jpeg(id);
+  for (const [id, mm] of printedMm) {
+    const b = await jpeg(id, printPx(mm));
     if (b) images.set(id, b);
   }
   // inBox: a picture inside a measurement box is never wider than the box (and never taller than twice `mm`)
@@ -76,7 +92,7 @@ export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } =
           <Image
             key={id}
             src={{ data: images.get(id)!, format: "jpg" }}
-            style={inBox ? { width: `${share}%`, height: mm * MM, objectFit: "contain", objectPositionX: 0, marginRight: 2, marginBottom: 4 } : { height: mm * MM, marginRight: 6, marginBottom: 6 }}
+            style={inBox ? { width: `${share}%`, height: mm * MM, objectFit: "contain", objectPositionX: 0, marginRight: 2, marginBottom: 4 } : { height: mm * MM, maxWidth: "100%", objectFit: "contain", objectPositionX: 0, marginRight: 6, marginBottom: 6 }}
           />
         ))}
       </View>
@@ -164,7 +180,7 @@ export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } =
           </Page>,
         ]
       : data.sheets.map((sheet) => {
-          const h = photoHeightMm(sheet);
+          const h = photoHeightMm(sheet, sz.other);
           return (
             <Page key={sheet.key} size="A4" style={s.page}>
               {head(sheet.title, sheet.design ?? null)}
@@ -191,7 +207,7 @@ export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } =
                                   {c ? <Text style={s.cellLabel}>{c.label}</Text> : null}
                                   {c ? <Text style={s.cellValue}>{c.value}</Text> : null}
                                   {c?.note ? <Text style={s.cellNote}>{c.note}</Text> : null}
-                                  {c?.photoIds && c.photoIds.length > 0 ? pics(c.photoIds, FIELD_CELL_PHOTO_MM, true) : null}
+                                  {c?.photoIds && c.photoIds.length > 0 ? pics(c.photoIds, sz.box, true) : null}
                                 </View>
                               );
                             })}
@@ -199,12 +215,12 @@ export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } =
                         ))}
                       </View>
                     ) : (
-                      <View key={i} style={s.row} wrap={false}>
+                      <View key={i} style={s.row} wrap={b.photoIds.length > 0 && sz.field > 70}>
                         <View style={s.rowLine}>
                           <Text style={s.rowLabel}>{b.label}</Text>
                           <Text style={s.rowValue}>{b.value}</Text>
                         </View>
-                        {b.photoIds.length > 0 && pics(b.photoIds, FIELD_PHOTO_MM)}
+                        {b.photoIds.length > 0 && pics(b.photoIds, sz.field)}
                       </View>
                     ),
                   )}
@@ -214,7 +230,7 @@ export async function renderOrderPdf(data: PrintData, opts: { only?: "slips" } =
                       <Text style={s.galleryHead} minPresenceAhead={60}>
                         Pictures
                       </Text>
-                      {(item.refPhotoIds?.length ?? 0) > 0 && pics(item.refPhotoIds!, REF_PHOTO_MM)}
+                      {(item.refPhotoIds?.length ?? 0) > 0 && pics(item.refPhotoIds!, sz.ref)}
                       {pics(item.photoIds.filter((id) => !item.refPhotoIds?.includes(id)), h)}
                     </View>
                   )}

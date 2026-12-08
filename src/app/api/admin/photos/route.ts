@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const field = item?.snapshot.fields.find((f) => f.key === fieldKey);
   if (!item || (field?.type !== "picture" && field?.type !== "longtext")) return fail("This item has no such picture field.", 404);
 
-  const saved = await storeUpload(item.orderId, file);
+  const saved = await storeUpload(item.orderId, file, "sharp");
   if ("error" in saved) return fail(saved.error);
   const id = addReferencePhoto({ orderId: item.orderId, itemId, fieldKey, ...saved });
   return Response.json({ ok: true, id });

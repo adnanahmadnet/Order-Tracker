@@ -126,6 +126,17 @@ describe("image processing", () => {
     expect(out!.thumb.length).toBeLessThan(out!.image.length);
   });
 
+  it("keeps the office's pictures sharper: long side 2400, about 1 MB or less", async () => {
+    const big = await sharp({ create: { width: 4000, height: 3000, channels: 3, noise: { type: "gaussian", mean: 128, sigma: 40 } } } as never)
+      .blur(8)
+      .jpeg({ quality: 98 })
+      .toBuffer();
+    const out = await st.processImage(big, "sharp");
+    expect(out!.image.length).toBeLessThanOrEqual(1024 * 1024);
+    const meta = await sharp(out!.image).metadata();
+    expect(Math.max(meta.width!, meta.height!)).toBe(2400);
+  });
+
   it("rejects non-images", async () => {
     expect(await st.processImage(Buffer.from("hello"))).toBeNull();
   });

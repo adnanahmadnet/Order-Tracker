@@ -1,9 +1,11 @@
-import { saveColourRulesAction } from "../actions";
+import { saveColourRulesAction, savePictureSizesAction } from "../actions";
 import { btnPrimary, Field, input, Notice, PageHeader } from "@/components/ui";
 import { FLASH_SECONDS, heatOf, MAX_RULE_DAYS, PAINTS, SHADES } from "@/lib/colour";
 import { colourRules } from "@/lib/colour-rules";
 import { FlashSpeed } from "@/components/FlashSpeed";
 import { DueColourLook, DueColourSamples, type DueSample } from "@/components/DueColourLook";
+import { PictureSizeForm } from "@/components/PictureSizeForm";
+import { pictureSizes } from "@/lib/picture-size-settings";
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -30,11 +32,15 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-4">
-      <PageHeader icon="clock" title="Due date colour" sub="Counted from the Karigar due date." />
-      {saved && <Notice tone="success">Saved.</Notice>}
+      <PageHeader icon="clock" title="Color and Pictures Setting" />
+      {saved && <Notice tone="success">{saved === "pictures" ? "Picture sizes saved." : "Saved."}</Notice>}
 
       <DueColourLook flashOn={rules.flashOn} shades={rules.shades} paint={rules.paint}>
         <form action={saveColourRulesAction} className="panel space-y-4">
+          <div>
+            <h2 className="text-lg font-medium">Due date colour</h2>
+            <p className="text-sm text-muted">Counted from the Karigar due date.</p>
+          </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="Pink starts (days before)" hint="The due date box turns light pink, then darker each day.">
               <input {...days("pinkDays")} />
@@ -105,6 +111,16 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
           <DueColourSamples samples={samples} />
         </section>
       </DueColourLook>
+
+      <section id="pictures" className="panel scroll-mt-4 space-y-4" aria-label="Picture size on the printout">
+        <div>
+          <h2 className="text-lg font-medium">Picture size on the printout</h2>
+          <p className="text-sm text-muted">Move a bar and the sample page changes. Save keeps it. Pictures stay sharp at any size.</p>
+        </div>
+        <form action={savePictureSizesAction}>
+          <PictureSizeForm sizes={pictureSizes()} />
+        </form>
+      </section>
     </div>
   );
 }

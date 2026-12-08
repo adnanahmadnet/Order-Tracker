@@ -76,7 +76,7 @@ describe("print pages", () => {
   });
 
   it("knows the Reference picture field by its name", () => {
-    expect(p.REF_PHOTO_MM).toBe(52);
+    expect(p.REF_PHOTO_MM).toBe(90);
     for (const name of ["Reference picture", "Referance Picture", " reference pictures "]) expect(p.isReferenceField(name)).toBe(true);
     for (const name of ["Fabric picture", "Reference", "Embroidery details"]) expect(p.isReferenceField(name)).toBe(false);
   });

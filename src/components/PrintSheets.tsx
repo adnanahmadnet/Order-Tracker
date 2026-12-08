@@ -1,7 +1,5 @@
+import { DEFAULT_SIZES } from "@/lib/picture-sizes";
 import {
-  FIELD_CELL_PHOTO_MM,
-  FIELD_PHOTO_MM,
-  REF_PHOTO_MM,
   gridRows,
   layoutDetails,
   photoHeightMm,
@@ -28,6 +26,7 @@ function groupUnderHeadings(blocks: Block[]) {
  * request 14 Nov 2026, so they are all cut from one sheet). The same layout as the PDF (`src/lib/pdf.tsx`).
  */
 export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoId: number) => string }) {
+  const sz = data.sizes ?? DEFAULT_SIZES; // the office's picture sizes
   const sheets: Sheet[] = data.sheets.length ? data.sheets : [{ key: "empty", title: "Order", items: [] }];
   const slipItems = sheets.flatMap((sh) => sh.items.filter((i) => i.slip));
   const pages: { sheet: Sheet; slips: boolean }[] = [
@@ -47,7 +46,7 @@ export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoI
     <div className="mt-1.5 flex flex-wrap gap-2">
       {ids.map((id) => (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={id} src={imgUrl(id)} alt="Picture" style={{ height: `${mm}mm`, width: "auto", maxWidth: "100%" }} className="border border-neutral-400" />
+        <img key={id} src={imgUrl(id)} alt="Picture" style={{ height: `${mm}mm`, width: "auto", maxWidth: "100%", objectFit: "contain", objectPosition: "left center" }} className="border border-neutral-400" />
       ))}
     </div>
   );
@@ -117,7 +116,7 @@ export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoI
    * are each their own row and the page can break between them.
    */
   const itemRows = (sheet: Sheet, item: SheetItem, key: string) => {
-    const h = photoHeightMm(sheet);
+    const h = photoHeightMm(sheet, sz.other);
     const rows: React.ReactNode[] = [];
     const row = (k: string, node: React.ReactNode, keep = false) =>
       rows.push(
@@ -154,7 +153,7 @@ export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoI
                             <p className="text-xs">{c.label}</p>
                             <p className="text-lg font-medium leading-tight">{c.value}</p>
                             {c.note && <p className="text-[0.625rem] uppercase leading-tight">{c.note}</p>}
-                            {c.photoIds && c.photoIds.length > 0 && pics(c.photoIds, FIELD_CELL_PHOTO_MM, true)}
+                            {c.photoIds && c.photoIds.length > 0 && pics(c.photoIds, sz.box, true)}
                           </>
                         )}
                       </div>
@@ -169,7 +168,7 @@ export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoI
                 <span className="font-medium">{b.label}</span>
                 <span className="whitespace-pre-wrap break-words">{b.value}</span>
               </div>
-              {b.photoIds.length > 0 && pics(b.photoIds, FIELD_PHOTO_MM)}
+              {b.photoIds.length > 0 && pics(b.photoIds, sz.field)}
             </div>
           ),
       );
@@ -183,7 +182,7 @@ export function PrintSheets({ data, imgUrl }: { data: PrintData; imgUrl: (photoI
           <p className="border-b-2 border-black pb-0.5 text-sm font-medium uppercase tracking-wider" style={{ breakAfter: "avoid" }}>
             Pictures
           </p>
-          {(item.refPhotoIds?.length ?? 0) > 0 && pics(item.refPhotoIds!, REF_PHOTO_MM)}
+          {(item.refPhotoIds?.length ?? 0) > 0 && pics(item.refPhotoIds!, sz.ref)}
           {pics(item.photoIds.filter((id) => !item.refPhotoIds?.includes(id)), h)}
         </div>,
       );

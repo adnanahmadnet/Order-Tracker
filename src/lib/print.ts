@@ -3,6 +3,8 @@ import { displayValue, isAuto, isDisplayOnly, itemDesign, noteFieldKeys, noteKey
 import { onSlip, underMeasurements } from "./slip-fields";
 import { getOrder, listItems } from "./orders";
 import { referencePhotos } from "./stages";
+import { DEFAULT_SIZES, otherHeightMm, type PictureSizes } from "./picture-sizes";
+import { pictureSizes } from "./picture-size-settings";
 
 export type SheetItem = {
   label: string;
@@ -97,6 +99,7 @@ export type PrintData = {
   dueLabel: string; // the same date in words, like "5 November 2026"
   notes: string;
   sheets: Sheet[];
+  sizes?: PictureSizes; // how high pictures print, set by the office (missing = the defaults)
 };
 
 /** "2026-11-05" -> "5 November 2026". */
@@ -200,26 +203,29 @@ export function buildPrintData(orderId: number): PrintData | null {
     dueLabel: longDate(order.karigarDueDate),
     notes: order.details,
     sheets: [...sheets.values()],
+    sizes: pictureSizes(),
   };
 }
 
-/** Height (mm) of a picture printed under a field: small, so the page stays easy to read. */
-export const FIELD_PHOTO_MM = 24;
+// Picture sizes were made about 1.75 times bigger on 8 Dec 2026 (client: the karigar could not make out the details).
+// These are the DEFAULTS: the office sets its own on the Due date colour page (PrintData.sizes, picture-sizes.ts).
+
+/** Height (mm) of a picture printed under a field. */
+export const FIELD_PHOTO_MM = DEFAULT_SIZES.field;
 
 /** Height (mm) of a picture inside a box of the measurements table (a field with up to MAX_CELL_PHOTOS pictures stays in the table). */
-export const FIELD_CELL_PHOTO_MM = 16;
+export const FIELD_CELL_PHOTO_MM = DEFAULT_SIZES.box;
 export const MAX_CELL_PHOTOS = 3;
 
 /** Pictures of the "Reference picture" field always print this high (mm), however many there are (by request 14 Nov 2026). */
-export const REF_PHOTO_MM = 52;
+export const REF_PHOTO_MM = DEFAULT_SIZES.ref;
 
 /** A picture field named "Reference picture" (any spelling of reference, any case). */
 export const isReferenceField = (label: string) => /^\s*refer[ae]nce\s+pictures?\s*$/i.test(label);
 
-/** Picture height (mm) for the item's other pictures at the end of a page: fewer pictures = bigger, but never large. */
-export function photoHeightMm(sheet: Sheet): number {
-  const n = sheet.items.reduce((sum, i) => sum + i.photoIds.length, 0);
-  return n <= 2 ? 40 : n <= 4 ? 32 : n <= 8 ? 24 : 18;
+/** Picture height (mm) for the item's other pictures at the end of a page: fewer pictures = bigger. */
+export function photoHeightMm(sheet: Sheet, other: number = DEFAULT_SIZES.other): number {
+  return otherHeightMm(sheet.items.reduce((sum, i) => sum + i.photoIds.length, 0), other);
 }
 
 /** Every picture id used on the sheets, field pictures included (the PDF fetches them all). */

@@ -74,23 +74,28 @@ export async function remove(key: string): Promise<void> {
 // ------------------------------------------------------------ images
 
 export const MAX_UPLOAD_BYTES = 12 * 1024 * 1024; // what we accept before re-encoding
-const TARGET_BYTES = 400 * 1024;
-const LONG_SIDE = 1600;
+/** Stored picture sizes. `small`: a master's phone photos (weak internet). `sharp`: the office's pictures, so the karigar can see the details (8 Dec 2026). */
+export const IMAGE_SIZES = {
+  small: { longSide: 1600, bytes: 400 * 1024 },
+  sharp: { longSide: 2400, bytes: 1024 * 1024 },
+} as const;
+export type ImageSize = keyof typeof IMAGE_SIZES;
 
 /**
- * Re-encode any JPEG/PNG/WebP to a small WebP (long side 1600 px, about 400 KB or less)
- * plus a thumbnail. The phone already compresses, this guarantees it and strips EXIF.
+ * Re-encode any JPEG/PNG/WebP to a WebP (`small`: long side 1600 px, about 400 KB or less; `sharp`: 2400 px, about 1 MB)
+ * plus a thumbnail. The browser already compresses, this guarantees it and strips EXIF.
  */
-export async function processImage(input: Buffer): Promise<{ image: Buffer; thumb: Buffer } | null> {
+export async function processImage(input: Buffer, size: ImageSize = "small"): Promise<{ image: Buffer; thumb: Buffer } | null> {
   if (input.length > MAX_UPLOAD_BYTES) return null;
+  const { longSide, bytes } = IMAGE_SIZES[size];
   try {
     const meta = await sharp(input).metadata();
     if (!meta.format || !["jpeg", "png", "webp"].includes(meta.format)) return null;
-    const base = sharp(input).rotate().resize({ width: LONG_SIDE, height: LONG_SIDE, fit: "inside", withoutEnlargement: true });
+    const base = sharp(input).rotate().resize({ width: longSide, height: longSide, fit: "inside", withoutEnlargement: true });
     let image = Buffer.alloc(0);
     for (const q of [80, 70, 60, 50]) {
       image = await base.clone().webp({ quality: q }).toBuffer();
-      if (image.length <= TARGET_BYTES) break;
+      if (image.length <= bytes) break;
     }
     const thumb = await sharp(image).resize({ width: 320, height: 320, fit: "inside" }).webp({ quality: 60 }).toBuffer();
     return { image, thumb };

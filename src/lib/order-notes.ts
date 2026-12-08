@@ -19,7 +19,7 @@ export async function addNotePictures(orderId: number, files: File[]): Promise<n
   let n = 0;
   for (const file of files) {
     if (file.size === 0) continue;
-    const saved = await storeUpload(orderId, file);
+    const saved = await storeUpload(orderId, file, "sharp");
     if ("error" in saved) continue;
     db.insert(photos).values({ orderId, itemId: null, fieldKey: NOTES_KEY, type: "reference", uploadedBy: "admin", status: "approved", ...saved }).run();
     n++;

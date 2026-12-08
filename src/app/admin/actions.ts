@@ -38,6 +38,7 @@ import { refreshItemFromCategory } from "@/lib/item-sync";
 import type { EditorState } from "@/lib/editor-state";
 import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaster } from "@/lib/masters";
 import { saveColourRules } from "@/lib/colour-rules";
+import { savePictureSizes } from "@/lib/picture-size-settings";
 import { ORDER_STATUSES, type FieldDef, type OrderStatus } from "@/db/schema";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -68,7 +69,7 @@ async function savePictures(f: FormData, orderId: number, itemId: number, key: s
     if (!["picture", "text", "longtext", "number", "designnumber"].includes(fd.type)) continue; // a picture pasted into any text or number box is kept under it
     for (const file of f.getAll(`pic:${key}:${fd.key}`)) {
       if (!(file instanceof File) || file.size === 0) continue;
-      const saved = await storeUpload(orderId, file);
+      const saved = await storeUpload(orderId, file, "sharp");
       if (!("error" in saved)) addReferencePhoto({ orderId, itemId, fieldKey: fd.key, ...saved });
     }
   }
@@ -350,6 +351,12 @@ export async function saveColourRulesAction(f: FormData) {
   await requireAdmin();
   saveColourRules({ urgentDays: str(f, "urgentDays"), soonDays: str(f, "soonDays"), pinkDays: str(f, "pinkDays"), flashDays: str(f, "flashDays"), flashSeconds: str(f, "flashSeconds"), flashOn: f.get("flashOn") ? "1" : "0", shades: str(f, "shades"), paint: str(f, "paint") });
   redirect("/admin/due-colours?saved=1");
+}
+
+export async function savePictureSizesAction(f: FormData) {
+  await requireAdmin();
+  savePictureSizes({ ref: str(f, "ref"), field: str(f, "field"), box: str(f, "box"), other: str(f, "other") });
+  redirect("/admin/due-colours?saved=pictures#pictures");
 }
 
 export async function setPinAction(f: FormData) {

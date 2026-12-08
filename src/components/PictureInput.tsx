@@ -82,7 +82,8 @@ export function PictureInput({
     try {
       const small: File[] = [];
       for (const file of picked) {
-        const out = await imageCompression(file, { maxSizeMB: 0.4, maxWidthOrHeight: 1600, useWebWorker: true });
+        // the office's pictures are kept sharp (2400 px, about 1 MB: IMAGE_SIZES.sharp in storage.ts) so the karigar sees the details
+        const out = await imageCompression(file, { maxSizeMB: 1, maxWidthOrHeight: 2400, useWebWorker: true });
         small.push(new File([out], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: out.type || "image/jpeg" }));
       }
       keep([...latest.current, ...small]);
