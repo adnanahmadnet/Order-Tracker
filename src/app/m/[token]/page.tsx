@@ -1,3 +1,4 @@
+import { LanguageButton } from "@/components/LanguageButton";
 import Link from "next/link";
 import { DesignChips } from "@/components/DesignChips";
 import { Icon } from "@/components/Icon";
@@ -46,35 +47,40 @@ export default async function MasterHome({
       <header>
         <div className="flex items-center gap-3">
           <TitleIcon name="masters" large />
-          <h1 className="page-title text-4xl">Hello <bdi translate="no">{master.name}</bdi></h1>
+          <h1 className="page-title min-w-0 text-4xl">Hello <bdi translate="no">{master.name}</bdi></h1>
+          <LanguageButton />
         </div>
         <p className="text-lg">{active.length === 0 ? "No orders right now." : "Open an order to work on it. Any order can be done first."}</p>
       </header>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:max-w-2xl md:gap-3">
-        <Link href={`/m/${token}/items`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="hanger" className="h-12 w-12" />
+      <div className="grid max-w-sm grid-cols-3 gap-2 sm:max-w-xl sm:grid-cols-5">
+        <Link href={`/m/${token}/items`} className="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-2 text-center text-muted hover:bg-paper-3">
+          <Icon name="hanger" className="h-10 w-10" />
           <span className="text-sm font-medium leading-tight text-ink-2">Items</span>
         </Link>
-        <Link href={`/m/${token}/pending`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="clock" className="h-12 w-12" />
+        <Link href={`/m/${token}/pending`} className="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-2 text-center text-muted hover:bg-paper-3">
+          <Icon name="clock" className="h-10 w-10" />
           {pendingOrders > 0 && <span className="absolute end-2 top-2 rounded-full bg-accent px-2.5 py-0.5 text-base text-white">{pendingOrders}</span>}
           <span className="text-sm font-medium leading-tight text-ink-2">My pending work</span>
         </Link>
-        <Link href={`/m/${token}/cart`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="shipments" className="h-12 w-12" />
+        <Link href={`/m/${token}/cart`} className="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-2 text-center text-muted hover:bg-paper-3">
+          <Icon name="shipments" className="h-10 w-10" />
           {ready > 0 && <span className="absolute end-2 top-2 rounded-full bg-accent px-2.5 py-0.5 text-base text-white">{ready}</span>}
           <span className="text-sm font-medium leading-tight text-ink-2">Cart</span>
         </Link>
         {SHOW_FINISHED && (
-          <Link href={`/m/${token}/finished`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-            <Icon name="check" className="h-12 w-12 text-ok" />
+          <Link href={`/m/${token}/finished`} className="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-2 text-center text-muted hover:bg-paper-3">
+            <Icon name="check" className="h-10 w-10 text-ok" />
             <span className="text-sm font-medium leading-tight text-ink-2">Finished</span>
           </Link>
         )}
-        <Link href={`/m/${token}/history`} className="relative flex min-h-28 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-3 text-center text-muted hover:bg-paper-3">
-          <Icon name="history" className="h-12 w-12" />
+        <Link href={`/m/${token}/history`} className="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-2 text-center text-muted hover:bg-paper-3">
+          <Icon name="history" className="h-10 w-10" />
           <span className="text-sm font-medium leading-tight text-ink-2">History</span>
+        </Link>
+        <Link href={`/m/${token}/dashboard`} className="relative flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-rule-2 bg-paper-2 p-2 text-center text-muted hover:bg-paper-3">
+          <Icon name="categories" className="h-10 w-10" />
+          <span className="text-sm font-medium leading-tight text-ink-2">Dashboard</span>
         </Link>
       </div>
 

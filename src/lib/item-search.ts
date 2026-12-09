@@ -166,6 +166,7 @@ export type PendingStep = {
   photoRule: string; // none | optional | upload | required
   confirmed: boolean; // the master has confirmed the order; he cannot work before
   canComplete: boolean; // "Mark complete" can be pressed right here
+  askPhoto: boolean; // pressing it first asks for a photo: the step takes one and has none that counts yet
   blocked: "photo" | "approval" | "fields" | null; // why not, for a confirmed order
   karigarDueDate: string;
 };
@@ -202,7 +203,9 @@ export function pendingWork(masterId: number): PendingStep[] {
       stepLabel: now.label,
       photoRule: now.photo,
       confirmed,
-      canComplete: confirmed && now.status === "open" && blocked === null,
+      // a missing photo does not hide the button: the pop-up takes it (an optional one can be left out there)
+      canComplete: confirmed && now.status === "open" && now.fieldsOk && blocked !== "approval",
+      askPhoto: now.photo !== "none" && (!now.photoOk || !now.latestPhoto),
       blocked,
       karigarDueDate: r.karigarDueDate,
     });

@@ -1,3 +1,4 @@
+import { LanguageButton } from "@/components/LanguageButton";
 import { PageTitle } from "@/components/ui";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
@@ -38,7 +39,7 @@ export default async function Cart({ params, searchParams }: { params: Promise<{
         <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
       </Link>
       <header>
-        <PageTitle icon="shipments" large>Cart</PageTitle>
+        <PageTitle icon="shipments" large end={<LanguageButton />}>Cart</PageTitle>
         <p className="text-lg">
           {candidates.length === 0
             ? "Nothing is ready to send."

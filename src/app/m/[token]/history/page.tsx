@@ -1,3 +1,4 @@
+import { LanguageButton } from "@/components/LanguageButton";
 import Link from "next/link";
 import { DownloadLink } from "@/components/DownloadLink";
 import { Icon } from "@/components/Icon";
@@ -48,7 +49,7 @@ export default async function MasterHistory({ params, searchParams }: { params: 
       <Link href={`/m/${token}`} className="link inline-flex min-h-12 items-center gap-2 text-lg font-medium">
         <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
       </Link>
-      <PageTitle icon="history" large>History</PageTitle>
+      <PageTitle icon="history" large end={<LanguageButton />}>History</PageTitle>
       {all.length > 0 && <SearchBox q={search} placeholder="Search name or order" large />}
       {all.length === 0 ? (
         <p className="text-xl">No sent orders yet.</p>

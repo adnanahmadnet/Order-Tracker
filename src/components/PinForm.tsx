@@ -1,10 +1,14 @@
 import { submitPinAction } from "@/app/m/actions";
+import { LanguageButton } from "./LanguageButton";
 import { btnPrimary, input } from "./ui";
 
 export function PinForm({ token, error }: { token: string; error?: string }) {
   return (
     <form action={submitPinAction} className="space-y-4">
-      <h1 className="page-title">Enter your code</h1>
+      <div className="flex items-center gap-3">
+        <h1 className="page-title min-w-0">Enter your code</h1>
+        <LanguageButton />
+      </div>
       <input type="hidden" name="token" value={token} />
       <input
         name="pin"

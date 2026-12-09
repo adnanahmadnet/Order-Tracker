@@ -56,12 +56,13 @@ export function TitleIcon({ name, large = false }: { name: string; large?: boole
   );
 }
 
-/** A page title with its icon tile, for pages that write their own subtitle. */
-export function PageTitle({ icon, children, large = false }: { icon: string; children: ReactNode; large?: boolean }) {
+/** A page title with its icon tile, for pages that write their own subtitle. `end` sits at the end of the row (the master's language button). */
+export function PageTitle({ icon, children, large = false, end }: { icon: string; children: ReactNode; large?: boolean; end?: ReactNode }) {
   return (
     <div className="flex items-center gap-3">
       <TitleIcon name={icon} large={large} />
-      <h1 className={`page-title ${large ? "text-4xl" : ""}`}>{children}</h1>
+      <h1 className={`page-title min-w-0 ${large ? "text-4xl" : ""}`}>{children}</h1>
+      {end}
     </div>
   );
 }

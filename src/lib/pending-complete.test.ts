@@ -40,7 +40,13 @@ describe("finishing the next step from My pending work", () => {
     expect(first).toMatchObject({ stepLabel: "Cutting", canComplete: true, blocked: null });
 
     expect(s.completeStage({ by: "master", masterId: master }, first.itemId, first.stepKey)).toEqual({ ok: true });
-    // the next step needs a photo first
-    expect(q.pendingWork(master)[0]).toMatchObject({ stepLabel: "Stitching", canComplete: false, blocked: "photo" });
+    expect(first.askPhoto).toBe(false); // Cutting takes no photo: no pop-up
+
+    // the next step takes a photo: the button is there and asks for the photo first (9 Dec 2026)
+    const next = q.pendingWork(master)[0];
+    expect(next).toMatchObject({ stepLabel: "Stitching", canComplete: true, askPhoto: true, blocked: "photo" });
+    // the photo is a must on this step: it cannot be finished without it
+    expect(s.completeStage({ by: "master", masterId: master }, next.itemId, next.stepKey)).toEqual({ ok: false, reason: "needs-photo" });
+    expect(q.pendingWork(master)[0]).toMatchObject({ stepLabel: "Stitching", askPhoto: true });
   });
 });

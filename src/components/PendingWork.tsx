@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { btnPrimary, fmtDay } from "./ui";
-import { PhotoUpload } from "./PhotoUpload";
+import { fmtDay } from "./ui";
+import { CompleteStep } from "./CompleteStep";
 import { StepPicture } from "./StepPicture";
 import { daysUntil } from "@/lib/colour";
-import { completeStageAction } from "@/app/m/actions";
-import { Icon } from "./Icon";
 import { DesignChips } from "./DesignChips";
 import type { PendingStep } from "@/lib/item-search";
 
@@ -12,8 +10,8 @@ const SHOWN = 6;
 
 /**
  * For a master: what is waiting for him, one card for each order (customer, design number, due date) with a line for each item inside (the step it is at),
- * nearest due date first. When the step takes a photo, "Take photo" opens the camera straight away, and "Mark complete"
- * finishes the step right here (the same rules as on the order page).
+ * nearest due date first. "Mark complete" sits next to the step's name and finishes the step right here; when the office asked
+ * for a photo on the step, it first asks for the photo in a pop-up (an optional photo can be left out there, a must cannot).
  */
 export function PendingWork({ token, steps, all = false }: { token: string; steps: PendingStep[]; all?: boolean }) {
   if (steps.length === 0) return null;
@@ -46,7 +44,7 @@ export function PendingWork({ token, steps, all = false }: { token: string; step
             <li key={o.orderId} className="panel space-y-2">
               <Link href={`/m/${token}/orders/${o.orderId}`} className="block">
                 <p className="text-xl font-medium leading-snug">
-                  #{s.orderNumber} - <bdi translate="no">{s.customerName}</bdi>
+                  <bdi translate="no">{s.orderNumber})</bdi> <bdi translate="no">{s.customerName}</bdi>
                 </p>
                 <p className={`text-base font-medium ${left < 0 ? "text-thread" : ""}`}>
                   {left < 0 ? `Late by ${-left} day${left === -1 ? "" : "s"}` : `Due ${fmtDay(s.karigarDueDate)}`}
@@ -62,38 +60,36 @@ export function PendingWork({ token, steps, all = false }: { token: string; step
               <ul className="space-y-2">
                 {o.steps.map((x) => (
                   <li key={x.itemId} className="space-y-2 border-t border-rule-2 pt-2">
-                    <Link href={`/m/${token}/orders/${o.orderId}`} className="flex items-center gap-3">
-                      <StepPicture label={x.stepLabel} />
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words text-lg font-medium leading-snug">
-                          {x.label}: {x.stepLabel}
-                        </p>
-                        {x.ownDesign && (
-                          <p className="text-base text-muted">
-                            Design: <bdi translate="no">{x.ownDesign}</bdi>
+                    {/* the step's name, with Mark complete right next to it (it drops under the name on a narrow phone) */}
+                    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+                      <Link href={`/m/${token}/orders/${o.orderId}`} className="flex min-w-[9rem] flex-1 items-center gap-3">
+                        <StepPicture label={x.stepLabel} />
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-lg font-medium leading-snug">
+                            {x.label}: {x.stepLabel}
                           </p>
-                        )}
-                      </div>
-                    </Link>
-                    {x.confirmed && x.photoRule !== "none" && (
-                      <PhotoUpload endpoint={`/api/m/${token}/photos`} fields={{ itemId: String(x.itemId), stageKey: x.stepKey }} label="Take photo" camera quiet />
-                    )}
-                    {x.canComplete && (
-                      <form action={completeStageAction}>
-                        <input type="hidden" name="token" value={token} />
-                        <input type="hidden" name="orderId" value={x.orderId} />
-                        <input type="hidden" name="itemId" value={x.itemId} />
-                        <input type="hidden" name="stageKey" value={x.stepKey} />
-                        <input type="hidden" name="from" value="pending" />
-                        <button className={`${btnPrimary} w-full gap-2`}>
-                          <Icon name="check" className="h-5 w-5" /> Mark complete
-                        </button>
-                      </form>
-                    )}
-                    {x.confirmed && x.blocked && (
-                      <p className="text-base text-muted">
-                        {x.blocked === "approval" ? "Waiting for approval" : x.blocked === "photo" ? "Add a photo to finish this step." : "Open the order to finish this step."}
-                      </p>
+                          {x.ownDesign && (
+                            <p className="text-base text-muted">
+                              Design: <bdi translate="no">{x.ownDesign}</bdi>
+                            </p>
+                          )}
+                        </div>
+                      </Link>
+                      {x.canComplete && (
+                        <CompleteStep
+                          token={token}
+                          orderId={x.orderId}
+                          itemId={x.itemId}
+                          stageKey={x.stepKey}
+                          title={`${x.label}: ${x.stepLabel}`}
+                          askPhoto={x.askPhoto}
+                          mustPhoto={x.photoRule === "upload" || x.photoRule === "required"}
+                          needsApproval={x.photoRule === "required"}
+                        />
+                      )}
+                    </div>
+                    {x.confirmed && (x.blocked === "approval" || x.blocked === "fields") && (
+                      <p className="text-base text-muted">{x.blocked === "approval" ? "Waiting for approval" : "Open the order to finish this step."}</p>
                     )}
                   </li>
                 ))}
