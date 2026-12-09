@@ -63,7 +63,8 @@ function shippedItemIds(): Set<number> {
 export function itemProduction(itemId: number, shipped: boolean): { status: ItemStatus; stage: string | null } {
   if (shipped) return { status: "shipped", stage: null };
   const steps = itemStageViews(itemId);
-  if (steps.length === 0) return { status: "not-started", stage: null };
+  // an item type with no steps has nothing to make: it is ready to send at once, the same as his cart and home page say
+  if (steps.length === 0) return { status: "ready", stage: null };
   const done = steps.filter((s) => s.status === "done").length;
   if (done === steps.length) return { status: "ready", stage: null };
   const now = steps.find((s) => s.status !== "done");

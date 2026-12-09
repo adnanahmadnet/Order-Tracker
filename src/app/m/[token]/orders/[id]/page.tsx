@@ -1,4 +1,3 @@
-import { LanguageButton } from "@/components/LanguageButton";
 import { DesignChips } from "@/components/DesignChips";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -68,8 +67,8 @@ export default async function MasterOrder({
         <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
       </Link>
       <section className="panel space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-          <div className="flex flex-1 items-center gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+          <div className="flex items-center gap-3">
             <TitleIcon name="note" />
             <h1 className="page-title normal-case">Order #{order.orderNumber}</h1>
           </div>
@@ -83,7 +82,6 @@ export default async function MasterOrder({
               {order.status === "completed" ? "Completed" : "Cancelled"}
             </span>
           )}
-          <LanguageButton />
         </div>
 
         <dl className="space-y-1.5 border-t border-rule pt-4 text-xl">

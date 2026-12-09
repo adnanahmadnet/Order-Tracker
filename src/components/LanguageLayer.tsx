@@ -1,19 +1,18 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef } from "react";
-import { LanguageButton, markPageReady, useLang, usePageHasLanguageButton, usePageReady } from "./LanguageButton";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { type Lang, cleanSource, isTranslatable } from "@/lib/i18n";
 import { LANGS, handWritten } from "@/lib/langs";
 
 /**
- * The translation of the master's screens. The language is chosen with the globe button in each page's title row (LanguageButton);
- * a page without one (a link that is not valid) gets the button at the top instead.
+ * The English / اردو / বাংলা / हिन्दी button of the master's screens, and the translation itself.
  * When Urdu, Bengali or Hindi is on, every text inside the page is swapped: first from the hand-written list (urdu.ts, bengali.ts, hindi.ts), then,
  * for text the office typed, from the translation route (saved on the server). Urdu turns the screen right-to-left.
  * Anything inside an element with translate="no" (customer names, design numbers) is left as it is. The choice is remembered on
  * that phone. The printed sheet (/print) is never translated. In English nothing here runs.
  */
+const KEY = "master-lang";
 const ATTRS = ["placeholder", "title", "aria-label", "alt"] as const;
 const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "TEXTAREA", "NOSCRIPT", "SVG", "CODE"]);
 
@@ -23,6 +22,26 @@ function skipped(el: Element | null): boolean {
     if (e.getAttribute("translate") === "no") return true;
   }
   return false;
+}
+
+const LANG_EVENT = "master-lang-change";
+
+function subscribeLang(cb: () => void) {
+  window.addEventListener(LANG_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(LANG_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+function readLang(): Lang {
+  try {
+    const v = localStorage.getItem(KEY);
+    return v === "ur" || v === "bn" || v === "hi" ? v : "en";
+  } catch {
+    return "en";
+  }
 }
 
 type AttrRec = { en: string; tr: string };
@@ -41,15 +60,33 @@ function putBack(nodes: Set<Text>, original: WeakMap<Text, string>, shown: WeakM
 export default function LanguageLayer({ token, children }: { token: string; children: React.ReactNode }) {
   const pathname = usePathname();
   const printing = pathname.endsWith("/print");
-  const lang = useLang();
-  const pageHasButton = usePageHasLanguageButton();
+  const lang = useSyncExternalStore(subscribeLang, readLang, () => "en" as Lang);
   const root = useRef<HTMLDivElement>(null);
 
-  // wait until the page has loaded in the browser before changing any text (see usePageReady)
-  const ready = usePageReady();
+  const choose = (l: Lang) => {
+    try {
+      localStorage.setItem(KEY, l);
+    } catch {
+      /* private window: not saved */
+    }
+    window.dispatchEvent(new Event(LANG_EVENT));
+  };
+
+  // Wait until the page has loaded in the browser (hydrated) before changing any text: the page sits under the loading
+  // boundary and hydrates after this layer, and text changed before that makes React draw the page again ("Hydration
+  // failed"). React puts a "__reactFiber$..." key on an element once it has hydrated it; if that is never seen, go on after 1.5 s.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const t = setTimeout(markPageReady, 1500); // a page without its own globe button
-    return () => clearTimeout(t);
+    const started = performance.now();
+    let frame = 0;
+    const look = () => {
+      const first = root.current?.firstElementChild;
+      const hydrated = !first || Object.keys(first).some((k) => k.startsWith("__reactFiber$"));
+      if (hydrated || performance.now() - started > 1500) setReady(true);
+      else frame = requestAnimationFrame(look);
+    };
+    frame = requestAnimationFrame(look);
+    return () => cancelAnimationFrame(frame);
   }, []);
   const on = lang !== "en" && !printing && ready;
   const info = LANGS.find((l) => l.code === lang)!;
@@ -194,9 +231,22 @@ export default function LanguageLayer({ token, children }: { token: string; chil
 
   return (
     <>
-      {!printing && !pageHasButton && (
-        <div className="mb-3 flex justify-end print:hidden">
-          <LanguageButton fallback />
+      {!printing && (
+        <div className="mb-3 flex justify-end print:hidden" translate="no">
+          <div role="group" aria-label="Language" className="inline-flex overflow-hidden rounded-full border border-rule-2 bg-paper-2 text-base shadow-sm">
+            {LANGS.map((l) => (
+              <button
+                key={l.code}
+                type="button"
+                onClick={() => choose(l.code)}
+                aria-pressed={lang === l.code}
+                lang={l.code}
+                className={`${l.font} min-h-11 px-4 ${lang === l.code ? "bg-ink font-medium text-white" : "text-ink"}`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       <div ref={root} dir={on ? info.dir : undefined} lang={on ? lang : undefined} className={on ? info.font : undefined}>

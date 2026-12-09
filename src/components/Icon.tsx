@@ -11,7 +11,6 @@ const PATHS: Record<string, string> = {
   finished: "M4 7.5h16V19H4zM3 4.5h18v3H3zM10 12h4",
   logout: "M9 4.5H5v15h4M16 8l4 4-4 4M20 12H9.5",
   menu: "M4 6.5h16M4 12h16M4 17.5h16",
-  globe: "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16ZM4 12h16M12 4c2.4 2.3 3.6 5 3.6 8s-1.2 5.7-3.6 8c-2.4-2.3-3.6-5-3.6-8s1.2-5.7 3.6-8Z",
   chevron: "m6 9 6 6 6-6",
   plus: "M12 5v14M5 12h14",
   // field type icons (form builder)
@@ -74,7 +73,7 @@ const PATHS: Record<string, string> = {
 // and take the colour of the text around them. On a filled button or a coloured status the icon follows the text too.
 const HUES: Record<string, string[]> = {
   purple: ["home", "categories", "group", "plus", "copy", "history", "select", "radio", "heading", "machine"],
-  blue: ["customers", "note", "info", "download", "link", "eye", "pencil", "text", "longtext", "notesline", "customername", "clipboard", "drop", "globe"],
+  blue: ["customers", "note", "info", "download", "link", "eye", "pencil", "text", "longtext", "notesline", "customername", "clipboard", "drop"],
   teal: ["shipments", "box", "receipt", "number", "ordernumber", "yesno", "hanger", "cloth"],
   green: ["masters", "finished", "check", "qc", "phone", "checkboxes"],
   orange: ["reminders", "clock", "time", "calendar", "date", "deliverydate", "lock", "alert", "remake", "iron", "tape"],

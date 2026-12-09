@@ -1,4 +1,3 @@
-import { LanguageButton } from "@/components/LanguageButton";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { PendingWork } from "@/components/PendingWork";
@@ -28,7 +27,7 @@ export default async function MasterPending({ params, searchParams }: { params: 
       <Link href={`/m/${token}`} className="link inline-flex min-h-12 items-center gap-2 text-lg font-medium">
         <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
       </Link>
-      <PageTitle icon="clock" large end={<LanguageButton />}>My pending work</PageTitle>
+      <PageTitle icon="clock" large>My pending work</PageTitle>
       {e === "not-finished" && <p role="alert" className="alert alert-error text-lg font-medium">Open the order to finish this step.</p>}
       {e === "undo-no" && <p role="alert" className="alert alert-error text-lg font-medium">This step cannot be undone now. Ask the office.</p>}
       {doneItem && doneStep && (

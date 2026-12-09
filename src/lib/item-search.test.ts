@@ -126,4 +126,20 @@ describe("searching ordered items", () => {
     expect(q.pendingWork(a).map((p) => p.customerName)).toEqual(["Late One", "Soon One", "Far One"]); // nearest due date first
     expect(q.pendingWork(a)[0]).toMatchObject({ stepLabel: "Making", designNumber: "DUE-1" });
   });
+  it("an item type with no steps is ready to ship at once, the same as the cart says", () => {
+    const main = t.createMainCategory("G" + ++seq, "#000000");
+    t.createSubCategory(main, "Bottoms", "#111111");
+    const tplId = t.listCategoryTree().find((c) => c.id === main)!.subs[0].template.id; // no fields, no steps
+    const a = m.createMaster({ name: "IS NoSteps", pin: "4" });
+    const id = o.createOrder(base(a, "No Steps"), [{ templateId: tplId, label: "Bottoms", snapshot: t.templateForItem(tplId)!.snapshot, values: {} }]);
+    const row = () => q.itemRows(a).find((r) => r.orderId === id)!;
+    expect(row()).toMatchObject({ status: "ready", stage: null });
+    expect(sh.cartCandidates(a).map((c) => c.itemId)).toEqual([row().itemId]); // the cart agrees
+    expect(q.pendingWork(a)).toEqual([]); // nothing to make
+    expect(q.searchItems(q.itemRows(a), { due: "late" })).toEqual([]); // a ready item is never "due"
+    const sid = sh.startShipment(a, id)!;
+    sh.saveShipmentItems(a, sid, [row().itemId], [row().itemId]);
+    expect(sh.submitShipment(a, sid)).toEqual({ ok: true, orderCompleted: true });
+    expect(row().status).toBe("shipped");
+  });
 });

@@ -49,13 +49,13 @@ const REFRESH_ERRORS: Record<string, string> = {
 
 const btnSmall = "inline-flex min-h-9 items-center rounded-full border border-rule px-3 text-sm font-medium hover:bg-paper-2";
 
-/** "3 of 11 fields filled. Now: Stitching" for the closed card of an item. */
+/** "3 of 11 fields filled. Now: Stitching" for the closed card of an item. An item with every step finished and not sent yet says "Now: ready to ship". */
 function itemSummary(i: { id: number; snapshot: { fields: FieldDef[] }; values: Record<string, string> }): string {
   const p = fieldProgress(i.snapshot.fields, i.values, referencePhotos(i.id).map((r) => r.fieldKey ?? ""));
   const now = itemTrack(i.id).find((s) => s.state === "current");
   const required = missingFields(i.snapshot.fields, i.values).length;
   const remade = remakeCount(i.id);
-  return `${p.filled} of ${p.total} fields filled${required > 0 ? `. ${required} still empty` : ""}${now ? `. Now: ${now.label}` : ". All done"}${remade > 0 ? `. Remade ${remade} time${remade === 1 ? "" : "s"}` : ""}`;
+  return `${p.filled} of ${p.total} fields filled${required > 0 ? `. ${required} still empty` : ""}${now ? `. Now: ${now.label === "Shipped" ? "ready to ship" : now.label}` : ". All done"}${remade > 0 ? `. Remade ${remade} time${remade === 1 ? "" : "s"}` : ""}`;
 }
 
 /** Fields filled out of all fields, for the little chip on an item's card. */

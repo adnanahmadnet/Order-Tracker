@@ -1,4 +1,3 @@
-import { LanguageButton } from "@/components/LanguageButton";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 import { PinForm } from "@/components/PinForm";
@@ -22,7 +21,7 @@ export default async function MasterFinished({ params, searchParams }: { params:
       <Link href={`/m/${token}`} className="link inline-flex min-h-12 items-center gap-2 text-lg font-medium">
         <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
       </Link>
-      <PageTitle icon="finished" large end={<LanguageButton />}>Finished</PageTitle>
+      <PageTitle icon="finished" large>Finished</PageTitle>
       {closed.length === 0 ? (
         <p className="text-xl">No finished orders yet.</p>
       ) : (

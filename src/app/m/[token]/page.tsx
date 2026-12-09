@@ -1,4 +1,3 @@
-import { LanguageButton } from "@/components/LanguageButton";
 import Link from "next/link";
 import { DesignChips } from "@/components/DesignChips";
 import { Icon } from "@/components/Icon";
@@ -47,8 +46,7 @@ export default async function MasterHome({
       <header>
         <div className="flex items-center gap-3">
           <TitleIcon name="masters" large />
-          <h1 className="page-title min-w-0 text-4xl">Hello <bdi translate="no">{master.name}</bdi></h1>
-          <LanguageButton />
+          <h1 className="page-title text-4xl">Hello <bdi translate="no">{master.name}</bdi></h1>
         </div>
         <p className="text-lg">{active.length === 0 ? "No orders right now." : "Open an order to work on it. Any order can be done first."}</p>
       </header>

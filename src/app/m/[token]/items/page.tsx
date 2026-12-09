@@ -1,4 +1,3 @@
-import { LanguageButton } from "@/components/LanguageButton";
 import Link from "next/link";
 import { ItemFilters } from "@/components/ItemFilters";
 import { ItemResult } from "@/components/ItemResult";
@@ -44,7 +43,7 @@ export default async function MasterItems({
         <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
       </Link>
       <header>
-        <PageTitle icon="box" large end={<LanguageButton />}>Items</PageTitle>
+        <PageTitle icon="box" large>Items</PageTitle>
         <p className="text-lg">The same items from different customers, together.</p>
       </header>
 
