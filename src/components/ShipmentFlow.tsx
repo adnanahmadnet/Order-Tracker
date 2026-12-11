@@ -25,13 +25,13 @@ function byOrder(items: Choice[]) {
 function OrderGroup({ title, count, open, onToggle, children }: { title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
   if (!title) return <>{children}</>;
   return (
-    <li className="overflow-hidden rounded-2xl border border-rule-2 bg-white">
-      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-12 w-full items-center gap-2 bg-paper-3 px-3 py-2 text-start text-lg font-medium">
+    <li className="overflow-hidden rounded-xl border border-rule-2 bg-white">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-10 w-full items-center gap-2 bg-paper-3 px-3 py-1 text-start text-base font-medium">
         <bdi translate="no" className="min-w-0 flex-1 break-words">{title}</bdi>
-        <bdi translate="no" className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full border border-rule-2 px-2 text-base">{count}</bdi>
+        <bdi translate="no" className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full border border-rule-2 px-1.5 text-sm">{count}</bdi>
         <Icon name="chevron" className={`h-5 w-5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && <ul className="my-2 me-2 ms-6 space-y-2 border-s-2 border-accent/40 ps-3">{children}</ul>}
+      {open && <ul className="my-1.5 me-1.5 ms-5 space-y-1.5 border-s-2 border-accent/40 ps-2.5">{children}</ul>}
     </li>
   );
 }
@@ -173,25 +173,25 @@ export function ShipmentFlow({
             {ticked.length} / {sending.length}
           </bdi>
         </p>
-        <ul className="space-y-3">
+        <ul className="space-y-2">
           {byOrder(sending).map((g) => (
-            <li key={g.key} className="overflow-hidden rounded-2xl border border-rule-2 bg-white">
+            <li key={g.key} className="overflow-hidden rounded-xl border border-rule-2 bg-white">
               {g.title && (
-                <bdi translate="no" className="block bg-paper-3 px-3 py-2 text-lg font-medium">
+                <bdi translate="no" className="flex min-h-10 items-center bg-paper-3 px-3 py-1 text-base font-medium">
                   {g.title}
                 </bdi>
               )}
-              <ul className="my-2 me-2 ms-6 space-y-2 border-s-2 border-accent/40 ps-3">
+              <ul className="my-1.5 me-1.5 ms-5 space-y-1.5 border-s-2 border-accent/40 ps-2.5">
                 {g.items.map((i) => {
                   const on = ticked.includes(i.id);
                   return (
                     <li key={i.id}>
-                      <label className={`flex min-h-14 items-center gap-3 rounded-xl border-2 px-3 py-2 text-lg ${on ? "border-ok/40 bg-ok-soft" : "border-rule-2 bg-white"}`}>
+                      <label className={`flex min-h-11 items-center gap-3 rounded-lg border-2 px-3 py-1 text-base leading-tight ${on ? "border-ok/40 bg-ok-soft" : "border-rule-2 bg-white"}`}>
                         <span className="min-w-0 flex-1 break-words font-medium">
                           {i.label}
-                          {i.sub && <span className="block text-sm font-normal text-muted" translate="no">{i.sub}</span>}
+                          {i.sub && <span className="block text-xs font-normal text-muted" translate="no">{i.sub}</span>}
                         </span>
-                        <input type="checkbox" name="chk" value={i.id} checked={on} onChange={(e) => tick(i, e.timeStamp)} className="checkbox h-8 w-8 shrink-0" />
+                        <input type="checkbox" name="chk" value={i.id} checked={on} onChange={(e) => tick(i, e.timeStamp)} className="checkbox h-7 w-7 shrink-0" />
                       </label>
                     </li>
                   );
@@ -264,14 +264,14 @@ export function ShipmentFlow({
             {g.items.map((i) => {
               const on = picked.includes(i.id);
               return (
-                <li key={i.id} className="flex items-center gap-3 rounded-2xl border-2 border-bad/40 bg-bad-soft/40 p-4 shadow-sm">
+                <li key={i.id} className="flex items-center gap-3 rounded-xl border-2 border-bad/40 bg-bad-soft/40 px-3 py-2">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
-                      <span className="break-words text-xl font-medium">{i.label}</span>
+                      <span className="break-words text-base font-medium">{i.label}</span>
                       <span className="rounded-full bg-ok-soft px-2.5 py-0.5 text-xs font-medium text-ok">Ready</span>
                     </span>
-                    {i.sub && <span className="block text-base font-medium text-ink-2" translate="no">{i.sub}</span>}
-                    <span className="mt-0.5 flex items-center gap-1.5 text-base text-muted">
+                    {i.sub && <span className="block text-xs text-muted" translate="no">{i.sub}</span>}
+                    <span className="mt-0.5 flex items-center gap-1.5 text-sm text-muted">
                       <Icon name="check" className="h-4 w-4 text-ok" /> I checked it is here
                     </span>
                   </span>
@@ -281,9 +281,9 @@ export function ShipmentFlow({
                       type="button"
                       onClick={() => toggle(i.id)}
                       aria-label={`Put ${i.label} in the shipment`}
-                      className="grid h-14 w-14 shrink-0 place-items-center rounded-full border-2 border-ok bg-ok text-white"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-ok bg-ok text-white"
                     >
-                      <svg viewBox="0 0 24 24" className="h-7 w-7" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                      <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
                         <path d="m5 12.5 4.5 4.5L19 7.5" />
                       </svg>
                     </button>
@@ -299,9 +299,10 @@ export function ShipmentFlow({
         )}
       </div>
 
-      <div className="space-y-4 overflow-hidden rounded-3xl border border-rule-2 bg-paper-2 p-5 shadow-sm lg:sticky lg:top-4 lg:order-1">
-        <span aria-hidden className="-mx-5 -mt-5 mb-1 block h-1 bg-gradient-to-r from-accent via-accent-deep to-ink" />
-        <h2 className="flex items-center gap-2 text-xl font-medium">
+      {/* on a phone the panel runs from one edge of the screen to the other (-mx-4 takes back the page's own padding) */}
+      <div className="-mx-4 space-y-4 overflow-hidden border-y border-rule-2 bg-paper-2 px-2 py-5 shadow-sm sm:mx-0 sm:rounded-3xl sm:border sm:px-5 lg:sticky lg:top-4 lg:order-1">
+        <span aria-hidden className="-mx-2 -mt-5 mb-1 block h-1 sm:-mx-5bg-gradient-to-r from-accent via-accent-deep to-ink" />
+        <h2 className="flex items-center gap-2 px-2 text-xl font-medium sm:px-0">
           <Icon name="shipments" className="h-6 w-6" />
           <span className="flex-1">Your shipment</span>
           <span className="grid h-7 min-w-7 place-items-center rounded-full border border-rule-2 px-2 text-base">{picked.length}</span>
@@ -312,18 +313,18 @@ export function ShipmentFlow({
             {byOrder(ready.filter((i) => picked.includes(i.id))).map((g) => (
               <OrderGroup key={g.key} title={g.title} count={g.items.length} open={!folded.includes(`in:${g.key}`)} onToggle={() => fold(`in:${g.key}`)}>
               {g.items.map((i) => (
-                <li key={i.id} className="flex items-center gap-3 rounded-xl border border-rule-2 bg-white px-3 py-2 text-lg">
+                <li key={i.id} className="flex items-center gap-2 rounded-lg border border-rule-2 bg-white py-1 pe-1.5 ps-3 text-base leading-tight">
                   <span className="min-w-0 flex-1 break-words font-medium">
                     {i.label}
-                    {i.sub && <span className="block text-sm font-normal text-muted" translate="no">{i.sub}</span>}
+                    {i.sub && <span className="block text-xs font-normal text-muted" translate="no">{i.sub}</span>}
                   </span>
                   <button
                     type="button"
                     onClick={() => toggle(i.id)}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-bad bg-white text-bad"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-bad bg-white text-bad"
                     aria-label={`Take ${i.label} out of the shipment`}
                   >
-                    <Icon name="close" className="h-5 w-5" />
+                    <Icon name="close" className="h-4 w-4" />
                   </button>
                 </li>
               ))}
