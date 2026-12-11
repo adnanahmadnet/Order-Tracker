@@ -7,12 +7,14 @@ import { DueColourLook, DueColourSamples, type DueSample } from "@/components/Du
 import { PictureSizeForm } from "@/components/PictureSizeForm";
 import { pictureSizes } from "@/lib/picture-size-settings";
 import { TICK_WAIT, tickWaitSeconds } from "@/lib/tick-wait";
+import { cartPhotoRules } from "@/lib/cart-photos";
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 export default async function DueColours({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const { saved } = await searchParams;
   const rules = colourRules();
+  const photos = cartPhotoRules();
   const now = new Date();
   // one sample card per day, from one day before the pink starts down to the due date.
   // The samples are drawn flashing and without their own shade colours: DueColourLook gives them the chosen
@@ -33,7 +35,7 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-4">
-      <PageHeader icon="clock" title="Color and Pictures Setting" />
+      <PageHeader icon="clock" title="Settings" />
       {saved && <Notice tone="success">{saved === "pictures" ? "Picture sizes saved." : saved === "cart" ? "Cart check saved." : "Saved."}</Notice>}
 
       <DueColourLook flashOn={rules.flashOn} shades={rules.shades} paint={rules.paint}>
@@ -129,9 +131,21 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
           <p className="text-sm text-muted">Before sending, the master ticks the items. Moving to the next customer too fast asks him to confirm that item.</p>
         </div>
         <form action={saveTickWaitAction} className="space-y-4">
-          <div className="max-w-xs">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Field label="Seconds before the next customer" hint="Ticks inside one customer are never asked about. 0 = never ask.">
               <input name="seconds" type="number" min={TICK_WAIT.min} max={TICK_WAIT.max} step={1} required defaultValue={tickWaitSeconds()} className={input} inputMode="numeric" />
+            </Field>
+            <Field label="Bill photo" hint="Must be added = the master cannot send without it.">
+              <select name="bill" defaultValue={photos.bill ? "must" : "optional"} className={input}>
+                <option value="optional">Optional</option>
+                <option value="must">Must be added</option>
+              </select>
+            </Field>
+            <Field label="Packed items photo" hint="Must be added = the master cannot send without it.">
+              <select name="pack" defaultValue={photos.pack ? "must" : "optional"} className={input}>
+                <option value="optional">Optional</option>
+                <option value="must">Must be added</option>
+              </select>
             </Field>
           </div>
           <button className={btnPrimary}>Save</button>

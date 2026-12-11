@@ -109,6 +109,25 @@ describe("shipping", () => {
     expect(sh.shipmentView(sid)!.status).toBe("submitted");
   });
 
+  it("the office can make the bill photo, the packed-items photo or both a must", async () => {
+    const rules = await import("./cart-photos");
+    const { master, orderId, itemIds } = setup(1);
+    const sid = sh.startShipment(master, orderId)!;
+    sh.saveShipmentItems(master, sid, itemIds, itemIds);
+    try {
+      expect(rules.cartPhotoRules()).toEqual({ bill: false, pack: false }); // both optional until the office says so
+      rules.saveCartPhotoRules({ bill: true, pack: true });
+      expect(sh.submitShipment(master, sid)).toEqual({ ok: false, reason: "no-bill" });
+      sh.attachShipmentPhoto({ id: sid, orderId }, "bill", file);
+      expect(sh.submitShipment(master, sid)).toEqual({ ok: false, reason: "no-package" });
+      rules.saveCartPhotoRules({ bill: true, pack: false }); // only the bill is a must: it is there, so it goes
+      expect(sh.submitShipment(master, sid)).toEqual({ ok: true, orderCompleted: true });
+    } finally {
+      rules.saveCartPhotoRules({ bill: false, pack: false });
+    }
+    expect(rules.cartPhotoRules()).toEqual({ bill: false, pack: false });
+  });
+
   it("the master keeps his history: sent shipments with their bills, newest first, even after the orders are completed and archived", () => {
     const first = setup(1);
     const master = first.master;

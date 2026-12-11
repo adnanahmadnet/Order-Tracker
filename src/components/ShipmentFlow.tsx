@@ -97,6 +97,8 @@ export function ShipmentFlow({
   packagePhotoId,
   error,
   tickSeconds = 2,
+  needBill = false,
+  needPack = false,
 }: {
   token: string;
   orderId: number;
@@ -109,6 +111,8 @@ export function ShipmentFlow({
   packagePhotoId: number | null;
   error: string | null;
   tickSeconds?: number; // the least time between a tick and the first tick on another customer's order, set by the office (0 = never ask)
+  needBill?: boolean; // the office made the bill photo a must
+  needPack?: boolean; // the office made the packed-items photo a must
 }) {
   const [picked, setPicked] = useState<number[]>(initialPicked);
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -154,7 +158,9 @@ export function ShipmentFlow({
 
   const hasItems = picked.length > 0;
   const pending = ready.filter((i) => !picked.includes(i.id)); // finished items the karigar left out of the shipment
-  const canSend = hasItems && turnOk; // the bill photo is optional
+  // a photo is optional unless the office made it a must on Settings
+  const photosOk = (!needBill || billPhotoId !== null) && (!needPack || packagePhotoId !== null);
+  const canSend = hasItems && turnOk && photosOk;
   const photoUrl = (id: number) => `/api/m/${token}/photos/${id}`;
   const endpoint = `/api/m/${token}/orders/${orderId}/ship-photos`;
   const mark = (ok: boolean) => <Icon name={ok ? "check" : "alert"} className={`h-5 w-5 shrink-0 ${ok ? "text-leaf" : "text-muted"}`} />;
@@ -364,10 +370,10 @@ export function ShipmentFlow({
             </li>
             {/* the two photos are optional: a plus on the row adds one (the camera opens); a small picture shows it is there */}
             {[
-              { id: billPhotoId, kind: "bill", name: "Bill photo", added: "Bill photo added", alt: "Bill", again: "Take the bill photo again", add: "Take photo of bill" },
-              { id: packagePhotoId, kind: "package", name: "Packed items photo", added: "Packed items photo", alt: "Packed items", again: "Take the photo again", add: "Take photo of packed items" },
+              { id: billPhotoId, need: needBill, kind: "bill", name: "Bill photo", added: "Bill photo added", alt: "Bill", again: "Take the bill photo again", add: "Take photo of bill" },
+              { id: packagePhotoId, need: needPack, kind: "package", name: "Packed items photo", added: "Packed items photo", alt: "Packed items", again: "Take the photo again", add: "Take photo of packed items" },
             ].map((r) => (
-              <li key={r.kind} className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 ${r.id !== null ? "border-ok/30 bg-ok-soft/40" : "border-rule-2"}`}>
+              <li key={r.kind} className={`flex flex-wrap items-center gap-2 rounded-xl border px-3 py-2 ${r.id !== null ? "border-ok/30 bg-ok-soft/40" : r.need ? "border-bad/40 bg-bad-soft/40" : "border-rule-2"}`}>
                 {r.id !== null ? (
                   <a href={photoUrl(r.id)} target="_blank" rel="noreferrer" className="shrink-0">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -376,8 +382,8 @@ export function ShipmentFlow({
                 ) : (
                   <Icon name="photos" className="h-5 w-5 shrink-0" />
                 )}
-                <span className={`min-w-0 flex-1 ${r.id !== null ? "" : "text-muted"}`}>{r.id !== null ? r.added : r.name}</span>
-                <Tag on={r.id !== null}>{r.id !== null ? "Attached" : "Optional"}</Tag>
+                <span className={`min-w-0 flex-1 ${r.id !== null || r.need ? "" : "text-muted"}`}>{r.id !== null ? r.added : r.name}</span>
+                {r.id !== null ? <Tag on>Attached</Tag> : r.need ? <span className="ml-auto shrink-0 rounded-full bg-bad px-2.5 py-0.5 text-xs font-medium text-white">Needed</span> : <Tag>Optional</Tag>}
                 <PhotoUpload endpoint={endpoint} fields={{ kind: r.kind }} label={r.id !== null ? r.again : r.add} camera iconOnly />
               </li>
             ))}

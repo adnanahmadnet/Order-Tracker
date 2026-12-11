@@ -40,6 +40,7 @@ import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaste
 import { saveColourRules } from "@/lib/colour-rules";
 import { savePictureSizes } from "@/lib/picture-size-settings";
 import { saveTickWait } from "@/lib/tick-wait";
+import { saveCartPhotoRules } from "@/lib/cart-photos";
 import { ORDER_STATUSES, type FieldDef, type OrderStatus } from "@/db/schema";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -363,6 +364,7 @@ export async function savePictureSizesAction(f: FormData) {
 export async function saveTickWaitAction(f: FormData) {
   await requireAdmin();
   saveTickWait(str(f, "seconds"));
+  saveCartPhotoRules({ bill: str(f, "bill") === "must", pack: str(f, "pack") === "must" });
   redirect("/admin/due-colours?saved=cart#cart");
 }
 

@@ -116,7 +116,7 @@ export function AdminSidebar({
       </nav>
 
       <form action={logout} className="mt-4 border-t border-white/15 pt-3">
-        {item("/admin/due-colours", "clock", "Color and Pictures Setting", is("/admin/due-colours"))}
+        {item("/admin/due-colours", "clock", "Settings", is("/admin/due-colours"))}
         {item("/admin/change-password", "lock", "Change password", is("/admin/change-password"))}
         <button className={`${row} text-side-text hover:bg-side-2 hover:text-white`}>
           <Icon name="logout" className="h-5 w-5 shrink-0" />

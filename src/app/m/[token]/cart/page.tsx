@@ -6,6 +6,7 @@ import { ShipmentFlow } from "@/components/ShipmentFlow";
 import { linkState, requireMaster } from "@/lib/master-session";
 import { cartCandidates, findDraft } from "@/lib/shipping";
 import { tickWaitSeconds } from "@/lib/tick-wait";
+import { cartPhotoRules } from "@/lib/cart-photos";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,8 @@ const ERRORS: Record<string, string> = {
   "already-shipped": "One of these items was already sent.",
   "not-draft": "This shipment was already sent.",
   unchecked: "Tick every item first.",
+  "no-bill": "Add the bill photo first.",
+  "no-package": "Add the packed items photo first.",
   blocked: "One of these orders is closed.",
 };
 
@@ -32,6 +35,7 @@ export default async function Cart({ params, searchParams }: { params: Promise<{
   const candidates = cartCandidates(master.id);
   const draft = findDraft(master.id);
   const anchor = candidates[0]?.orderId ?? 0; // an open order of his, where the bill picture is filed
+  const photos = cartPhotoRules();
   const customers = new Set(candidates.map((c) => c.orderId)).size;
 
   return (
@@ -64,6 +68,8 @@ export default async function Cart({ params, searchParams }: { params: Promise<{
           shipmentId={draft?.id ?? null}
           turnOk
           tickSeconds={tickWaitSeconds()}
+          needBill={photos.bill}
+          needPack={photos.pack}
           ready={candidates.map((c) => ({ id: c.itemId, label: c.label, orderId: c.orderId, order: `#${c.orderNumber} ${c.customerName}`, sub: c.designNumber ? `Design: ${c.designNumber}` : undefined }))}
           initialPicked={candidates.map((c) => c.itemId)}
           billPhotoId={draft?.billPhotoId ?? null}
