@@ -1,12 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { sendShipmentAction } from "@/app/m/actions";
 import { Icon } from "./Icon";
 import { PhotoUpload } from "./PhotoUpload";
 
-type Choice = { id: number; label: string; sub?: string }; // sub: the customer and design number
+// orderId + order ("#18 Bilal"): the order the item is listed under; sub: the item's design number
+type Choice = { id: number; label: string; sub?: string; orderId?: number; order?: string };
 export type LockedChoice = Choice & { blockers: string[] };
+
+/** The items one order after the other, in the order they came in. Items without an order share one untitled group. */
+function byOrder(items: Choice[]) {
+  const groups: { key: number; title: string; items: Choice[] }[] = [];
+  for (const i of items) {
+    const key = i.orderId ?? 0;
+    const g = groups.find((x) => x.key === key);
+    if (g) g.items.push(i);
+    else groups.push({ key, title: i.order ?? "", items: [i] });
+  }
+  return groups;
+}
+
+/** One order of the cart: its name and item count on a bar that folds and unfolds the items under it. */
+function OrderGroup({ title, count, open, onToggle, children }: { title: string; count: number; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  if (!title) return <>{children}</>;
+  return (
+    <li className="overflow-hidden rounded-2xl border border-rule-2 bg-white">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-h-12 w-full items-center gap-2 bg-paper-3 px-3 py-2 text-start text-lg font-medium">
+        <bdi translate="no" className="min-w-0 flex-1 break-words">{title}</bdi>
+        <bdi translate="no" className="grid h-7 min-w-7 shrink-0 place-items-center rounded-full border border-rule-2 px-2 text-base">{count}</bdi>
+        <Icon name="chevron" className={`h-5 w-5 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && <ul className="my-2 me-2 ms-6 space-y-2 border-s-2 border-accent/40 ps-3">{children}</ul>}
+    </li>
+  );
+}
 
 /** Items that cannot be sent yet, with exactly what is missing for each. */
 export function LockedItems({ items }: { items: LockedChoice[] }) {
@@ -65,6 +93,7 @@ export function ShipmentFlow({
   billPhotoId,
   packagePhotoId,
   error,
+  tickSeconds = 2,
 }: {
   token: string;
   orderId: number;
@@ -76,9 +105,40 @@ export function ShipmentFlow({
   billPhotoId: number | null;
   packagePhotoId: number | null;
   error: string | null;
+  tickSeconds?: number; // the least time between two ticks on the check screen, set by the office (0 = never ask)
 }) {
   const [picked, setPicked] = useState<number[]>(initialPicked);
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+  // orders the karigar folded up ("in:<order>" in Your shipment, "out:<order>" in Pending shipment); all start open
+  const [folded, setFolded] = useState<string[]>([]);
+  const fold = (key: string) => setFolded((f) => (f.includes(key) ? f.filter((x) => x !== key) : [...f, key]));
+
+  // the second screen: he ticks every item to say it is really there, before Send works. A tick that comes sooner
+  // after the one before it than the office allows is not taken: a pop-up asks him to confirm that item by name.
+  const [confirming, setConfirming] = useState(false);
+  const [ticked, setTicked] = useState<number[]>([]);
+  const [asking, setAsking] = useState<Choice | null>(null);
+  const lastTick = useRef(0); // when the last tick was taken, on the clock of the tap events (event.timeStamp)
+  const ask = useRef<HTMLDialogElement>(null);
+  const startConfirm = () => {
+    setTicked([]);
+    lastTick.current = 0; // the first box can be ticked at once
+    setConfirming(true);
+    window.scrollTo(0, 0);
+  };
+  const accept = (id: number, at: number) => {
+    setTicked((t) => (t.includes(id) ? t : [...t, id]));
+    lastTick.current = at;
+  };
+  const tick = (i: Choice, at: number) => {
+    if (ticked.includes(i.id)) return setTicked((t) => t.filter((x) => x !== i.id)); // taking a tick off is always allowed
+    if (lastTick.current && at - lastTick.current < tickSeconds * 1000) {
+      setAsking(i);
+      ask.current?.showModal();
+      return;
+    }
+    accept(i.id, at);
+  };
 
   const hasItems = picked.length > 0;
   const pending = ready.filter((i) => !picked.includes(i.id)); // finished items the karigar left out of the shipment
@@ -86,6 +146,97 @@ export function ShipmentFlow({
   const photoUrl = (id: number) => `/api/m/${token}/photos/${id}`;
   const endpoint = `/api/m/${token}/orders/${orderId}/ship-photos`;
   const mark = (ok: boolean) => <Icon name={ok ? "check" : "alert"} className={`h-5 w-5 shrink-0 ${ok ? "text-leaf" : "text-muted"}`} />;
+
+  if (confirming) {
+    const sending = ready.filter((i) => picked.includes(i.id));
+    const allTicked = sending.every((i) => ticked.includes(i.id));
+    return (
+      <form action={sendShipmentAction} className="mx-auto w-full max-w-xl space-y-4">
+        <input type="hidden" name="token" value={token} />
+        <input type="hidden" name="orderId" value={orderId} />
+        <input type="hidden" name="shipmentId" value={shipmentId ?? ""} />
+        {sending.map((i) => (
+          <input key={i.id} type="hidden" name="inc" value={i.id} />
+        ))}
+        {error && (
+          <p role="alert" className="rounded-2xl bg-thread/10 p-4 text-lg font-medium text-thread">
+            {error}
+          </p>
+        )}
+        <div className="space-y-1">
+          <h2 className="text-2xl font-medium">Is every item here?</h2>
+          <p className="text-lg text-muted">Look at each item, then tick it.</p>
+        </div>
+        <p role="status" className={`flex min-h-12 items-center justify-end gap-2 rounded-xl border px-3 text-lg font-medium ${allTicked ? "border-ok/30 bg-ok-soft/40" : "border-rule-2 bg-paper-3"}`}>
+          {allTicked && <Icon name="check" className="h-5 w-5 shrink-0" />}
+          <bdi translate="no" className="shrink-0 text-base">
+            {ticked.length} / {sending.length}
+          </bdi>
+        </p>
+        <ul className="space-y-3">
+          {byOrder(sending).map((g) => (
+            <li key={g.key} className="overflow-hidden rounded-2xl border border-rule-2 bg-white">
+              {g.title && (
+                <bdi translate="no" className="block bg-paper-3 px-3 py-2 text-lg font-medium">
+                  {g.title}
+                </bdi>
+              )}
+              <ul className="my-2 me-2 ms-6 space-y-2 border-s-2 border-accent/40 ps-3">
+                {g.items.map((i) => {
+                  const on = ticked.includes(i.id);
+                  return (
+                    <li key={i.id}>
+                      <label className={`flex min-h-14 items-center gap-3 rounded-xl border-2 px-3 py-2 text-lg ${on ? "border-ok/40 bg-ok-soft" : "border-rule-2 bg-white"}`}>
+                        <span className="min-w-0 flex-1 break-words font-medium">
+                          {i.label}
+                          {i.sub && <span className="block text-sm font-normal text-muted" translate="no">{i.sub}</span>}
+                        </span>
+                        <input type="checkbox" name="chk" value={i.id} checked={on} onChange={(e) => tick(i, e.timeStamp)} className="checkbox h-8 w-8 shrink-0" />
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>
+            </li>
+          ))}
+        </ul>
+        <button
+          disabled={!allTicked}
+          className="btn h-auto min-h-14 w-full gap-2 rounded-xl border !border-ink !bg-ink px-5 py-3 text-lg !text-white disabled:!border-rule-2 disabled:!bg-paper-3 disabled:!text-muted"
+        >
+          Send to shipping <Icon name="arrow" className="rtl-flip h-5 w-5" />
+        </button>
+        <button type="button" onClick={() => setConfirming(false)} className="btn btn-ghost min-h-12 w-full gap-2 text-lg">
+          <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
+        </button>
+        <dialog ref={ask} onClose={() => setAsking(null)} className="m-auto w-[min(92vw,24rem)] rounded-2xl border border-rule-2 bg-white p-5 text-ink shadow-xl backdrop:bg-black/50">
+          <div className="space-y-4">
+            <div className="flex items-start gap-3">
+              <Icon name="alert" className="h-9 w-9 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-xl font-medium leading-snug">Please confirm this item is there.</h2>
+                <p className="break-words text-xl font-medium">{asking?.label}</p>
+                {asking?.order && <bdi translate="no" className="block break-words text-base text-muted">{asking.order}{asking.sub ? ` - ${asking.sub}` : ""}</bdi>}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                if (asking) accept(asking.id, e.timeStamp);
+                ask.current?.close();
+              }}
+              className="btn h-auto min-h-14 w-full rounded-xl border !border-ink !bg-ink px-5 py-3 text-lg !text-white"
+            >
+              Yes, it is here
+            </button>
+            <button type="button" onClick={() => ask.current?.close()} className="link mx-auto flex min-h-12 items-center text-base font-medium">
+              Not now
+            </button>
+          </div>
+        </dialog>
+      </form>
+    );
+  }
 
   return (
     <div className="space-y-6 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
@@ -108,7 +259,9 @@ export function ShipmentFlow({
             Pending shipment
           </StepTitle>
           <ul className="space-y-2">
-            {pending.map((i) => {
+            {byOrder(pending).map((g) => (
+            <OrderGroup key={g.key} title={g.title} count={g.items.length} open={!folded.includes(`out:${g.key}`)} onToggle={() => fold(`out:${g.key}`)}>
+            {g.items.map((i) => {
               const on = picked.includes(i.id);
               return (
                 <li key={i.id} className="flex items-center gap-3 rounded-2xl border-2 border-bad/40 bg-bad-soft/40 p-4 shadow-sm">
@@ -138,23 +291,16 @@ export function ShipmentFlow({
                 </li>
               );
             })}
+            </OrderGroup>
+            ))}
           </ul>
           <LockedItems items={locked ?? []} />
         </section>
         )}
       </div>
 
-      <form action={sendShipmentAction} className="space-y-4 overflow-hidden rounded-3xl border border-rule-2 bg-paper-2 p-5 shadow-sm lg:sticky lg:top-4 lg:order-1">
+      <div className="space-y-4 overflow-hidden rounded-3xl border border-rule-2 bg-paper-2 p-5 shadow-sm lg:sticky lg:top-4 lg:order-1">
         <span aria-hidden className="-mx-5 -mt-5 mb-1 block h-1 bg-gradient-to-r from-accent via-accent-deep to-ink" />
-        <input type="hidden" name="token" value={token} />
-        <input type="hidden" name="orderId" value={orderId} />
-        <input type="hidden" name="shipmentId" value={shipmentId ?? ""} />
-        {picked.map((id) => (
-          <span key={id}>
-            <input type="hidden" name="inc" value={id} />
-            <input type="hidden" name="chk" value={id} />
-          </span>
-        ))}
         <h2 className="flex items-center gap-2 text-xl font-medium">
           <Icon name="shipments" className="h-6 w-6" />
           <span className="flex-1">Your shipment</span>
@@ -163,10 +309,10 @@ export function ShipmentFlow({
 
         {picked.length > 0 && (
           <ul className="space-y-2">
-            {ready
-              .filter((i) => picked.includes(i.id))
-              .map((i) => (
-                <li key={i.id} className="flex items-center gap-3 rounded-xl bg-paper-3 px-3 py-2 text-lg">
+            {byOrder(ready.filter((i) => picked.includes(i.id))).map((g) => (
+              <OrderGroup key={g.key} title={g.title} count={g.items.length} open={!folded.includes(`in:${g.key}`)} onToggle={() => fold(`in:${g.key}`)}>
+              {g.items.map((i) => (
+                <li key={i.id} className="flex items-center gap-3 rounded-xl border border-rule-2 bg-white px-3 py-2 text-lg">
                   <span className="min-w-0 flex-1 break-words font-medium">
                     {i.label}
                     {i.sub && <span className="block text-sm font-normal text-muted" translate="no">{i.sub}</span>}
@@ -181,6 +327,8 @@ export function ShipmentFlow({
                   </button>
                 </li>
               ))}
+              </OrderGroup>
+            ))}
           </ul>
         )}
 
@@ -219,15 +367,17 @@ export function ShipmentFlow({
         </div>
 
         <button
+          type="button"
+          onClick={startConfirm}
           disabled={!canSend}
           className="btn h-auto min-h-14 w-full gap-2 rounded-xl border !border-ink !bg-ink px-5 py-3 text-lg !text-white disabled:!border-rule-2 disabled:!bg-paper-3 disabled:!text-muted"
         >
-          Send to shipping <Icon name="arrow" className="rtl-flip h-5 w-5" />
+          Continue <Icon name="arrow" className="rtl-flip h-5 w-5" />
         </button>
         <p className="flex items-center gap-1.5 text-sm text-muted">
           <Icon name="info" className="h-4 w-4 shrink-0" /> The office can see it as soon as you send.
         </p>
-      </form>
+      </div>
     </div>
   );
 }

@@ -39,6 +39,7 @@ import type { EditorState } from "@/lib/editor-state";
 import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaster } from "@/lib/masters";
 import { saveColourRules } from "@/lib/colour-rules";
 import { savePictureSizes } from "@/lib/picture-size-settings";
+import { saveTickWait } from "@/lib/tick-wait";
 import { ORDER_STATUSES, type FieldDef, type OrderStatus } from "@/db/schema";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -357,6 +358,12 @@ export async function savePictureSizesAction(f: FormData) {
   await requireAdmin();
   savePictureSizes({ ref: str(f, "ref"), field: str(f, "field"), box: str(f, "box"), other: str(f, "other") });
   redirect("/admin/due-colours?saved=pictures#pictures");
+}
+
+export async function saveTickWaitAction(f: FormData) {
+  await requireAdmin();
+  saveTickWait(str(f, "seconds"));
+  redirect("/admin/due-colours?saved=cart#cart");
 }
 
 export async function setPinAction(f: FormData) {

@@ -1,4 +1,4 @@
-import { saveColourRulesAction, savePictureSizesAction } from "../actions";
+import { saveColourRulesAction, savePictureSizesAction, saveTickWaitAction } from "../actions";
 import { btnPrimary, Field, input, Notice, PageHeader } from "@/components/ui";
 import { FLASH_SECONDS, heatOf, MAX_RULE_DAYS, PAINTS, SHADES } from "@/lib/colour";
 import { colourRules } from "@/lib/colour-rules";
@@ -6,6 +6,7 @@ import { FlashSpeed } from "@/components/FlashSpeed";
 import { DueColourLook, DueColourSamples, type DueSample } from "@/components/DueColourLook";
 import { PictureSizeForm } from "@/components/PictureSizeForm";
 import { pictureSizes } from "@/lib/picture-size-settings";
+import { TICK_WAIT, tickWaitSeconds } from "@/lib/tick-wait";
 
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -33,7 +34,7 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-4">
       <PageHeader icon="clock" title="Color and Pictures Setting" />
-      {saved && <Notice tone="success">{saved === "pictures" ? "Picture sizes saved." : "Saved."}</Notice>}
+      {saved && <Notice tone="success">{saved === "pictures" ? "Picture sizes saved." : saved === "cart" ? "Cart check saved." : "Saved."}</Notice>}
 
       <DueColourLook flashOn={rules.flashOn} shades={rules.shades} paint={rules.paint}>
         <form action={saveColourRulesAction} className="panel space-y-4">
@@ -119,6 +120,21 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
         </div>
         <form action={savePictureSizesAction}>
           <PictureSizeForm sizes={pictureSizes()} />
+        </form>
+      </section>
+
+      <section id="cart" className="panel scroll-mt-4 space-y-4" aria-label="Cart check">
+        <div>
+          <h2 className="text-lg font-medium">Cart check</h2>
+          <p className="text-sm text-muted">Before sending, the master ticks every item. A tick made too fast asks him to confirm that item.</p>
+        </div>
+        <form action={saveTickWaitAction} className="space-y-4">
+          <div className="max-w-xs">
+            <Field label="Seconds between ticks" hint="0 = never ask.">
+              <input name="seconds" type="number" min={TICK_WAIT.min} max={TICK_WAIT.max} step={1} required defaultValue={tickWaitSeconds()} className={input} inputMode="numeric" />
+            </Field>
+          </div>
+          <button className={btnPrimary}>Save</button>
         </form>
       </section>
     </div>

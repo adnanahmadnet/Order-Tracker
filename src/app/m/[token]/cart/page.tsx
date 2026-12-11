@@ -5,6 +5,7 @@ import { PinForm } from "@/components/PinForm";
 import { ShipmentFlow } from "@/components/ShipmentFlow";
 import { linkState, requireMaster } from "@/lib/master-session";
 import { cartCandidates, findDraft } from "@/lib/shipping";
+import { tickWaitSeconds } from "@/lib/tick-wait";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ const ERRORS: Record<string, string> = {
   "not-ready": "An item you chose is not approved for shipping yet. Wait for the office to approve its photo.",
   "already-shipped": "One of these items was already sent.",
   "not-draft": "This shipment was already sent.",
+  unchecked: "Tick every item first.",
   blocked: "One of these orders is closed.",
 };
 
@@ -61,7 +63,8 @@ export default async function Cart({ params, searchParams }: { params: Promise<{
           orderId={anchor}
           shipmentId={draft?.id ?? null}
           turnOk
-          ready={candidates.map((c) => ({ id: c.itemId, label: c.label, sub: `#${c.orderNumber} ${c.customerName}${c.designNumber ? ` - Design: ${c.designNumber}` : ""}` }))}
+          tickSeconds={tickWaitSeconds()}
+          ready={candidates.map((c) => ({ id: c.itemId, label: c.label, orderId: c.orderId, order: `#${c.orderNumber} ${c.customerName}`, sub: c.designNumber ? `Design: ${c.designNumber}` : undefined }))}
           initialPicked={candidates.map((c) => c.itemId)}
           billPhotoId={draft?.billPhotoId ?? null}
           packagePhotoId={draft?.packagePhotoId ?? null}

@@ -68,6 +68,25 @@ export function refreshItemFromCategory(itemId: number): RefreshResult {
  * finished, and the master sees the customer as updated. Finished, cancelled and archived customers are left alone.
  * `templateId` limits it to one item type, `orderId` to one customer. Returns how many items were updated.
  */
+/**
+ * The item type (or its group) was renamed: give the customer's copy the new name, path and colour, and rename the
+ * item on the order when it still carries the old name ("Bottoms", "Bottoms 2"). A name the office typed itself stays.
+ * Nothing else is touched, and the master is not marked Updated (there is nothing new to do).
+ */
+function followName(item: typeof orderItems.$inferSelect, tpl: { snapshot: ItemSnapshot }): void {
+  const old = item.snapshot;
+  const now = tpl.snapshot;
+  if (old.templateName === now.templateName && old.path === now.path && old.colour === now.colour) return;
+  let label = item.label;
+  if (old.templateName !== now.templateName) {
+    if (label === old.templateName) label = now.templateName;
+    else if (label.startsWith(old.templateName + " ") && /^\d+$/.test(label.slice(old.templateName.length + 1))) label = now.templateName + label.slice(old.templateName.length);
+  }
+  item.snapshot = { ...old, templateName: now.templateName, path: now.path, colour: now.colour };
+  item.label = label;
+  db.update(orderItems).set({ snapshot: item.snapshot, label }).where(eq(orderItems.id, item.id)).run();
+}
+
 export function syncActiveItems(only: { templateId?: number; orderId?: number } = {}): number {
   const rows = db
     .select({ item: orderItems })
@@ -77,6 +96,8 @@ export function syncActiveItems(only: { templateId?: number; orderId?: number } 
     .all();
   let n = 0;
   for (const { item } of rows) {
+    const named = item.templateId ? templateForItem(item.templateId) : null;
+    if (named) followName(item, named);
     if (categoryDiffers(item)) {
       if (refreshItemFromCategory(item.id) === "ok") n++;
     } else if (item.templateId) {

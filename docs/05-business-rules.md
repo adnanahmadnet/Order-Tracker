@@ -17,7 +17,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 10. Every item field marked **"Warn if empty"** that is left empty is listed in a warning the **first** time the office tries to send an order (for example "You haven't given sleeve length"); nothing is sent then. Pressing Save / Send again sends it anyway (changed 13 Nov 2026: warn once, then go through). A field without the flag never warns; pictures, headings and notes are excepted; an attached PDF skips the warning. A draft can be saved with fields empty (rule 70). (Changed from "warn, then submit anyway", then from "every field" to "marked fields only" on 12 Nov 2026.)
 11. Templates are **pre-created** so Anas never re-enters the same fields; an order takes 30-40 minutes today and this must shrink.
 12. Number of measurements can change over time (6 today, 9 later); templates must allow this.
-13. Editing a template must not break existing orders. Finished, cancelled and archived customers keep their own snapshot. Customers **in progress** follow the item automatically when it (or its steps) is saved: what is filled in stays, finished steps stay, the master sees "Updated", and a new field appears empty (if it is marked "Warn if empty" it must be filled before that customer is sent). (Changed from "orders keep a snapshot, press Update from the item".)
+13. Editing a template must not break existing orders. Finished, cancelled and archived customers keep their own snapshot. Customers **in progress** follow the item automatically when it (or its steps) is saved: what is filled in stays, finished steps stay, the master sees "Updated", and a new field appears empty (if it is marked "Warn if empty" it must be filled before that customer is sent). (Changed from "orders keep a snapshot, press Update from the item".) A renamed item type or group also reaches customers in progress: the item keeps its new name on the order unless the office typed a name of its own (11 Dec 2026).
 
 ## Priority
 14. New orders are numbered in the sequence they are added (1, 2, 3...).
@@ -50,7 +50,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 
 ## Shipping
 33. The master builds a **checklist** of items being dropped off and confirms each is physically present (to avoid missing-item shipments that cost about $100 to resend).
-34. The bill photo is **optional** (changed 16 Nov 2026, client request; it was required before). The master can send the shipment without it, once the items are ticked as present. The packed-items photo is optional too.
+34. The bill photo is **optional** (changed 16 Nov 2026, client request; it was required before). The master can send the shipment without it, once the items are ticked as present. The packed-items photo is optional too. Before sending, the master must tick every item on a check screen, so nothing is sent unseen (11 Dec 2026). A tick made too soon after the one before it asks him in a pop-up to confirm that item by name; the office sets the seconds (usual 2) on the Color and Pictures Setting page (12 Dec 2026).
 35. One bill covers all the finished items of all of a master's customers: they wait in the master's **cart**, he takes one bill photo and sends them together. He can take an item out of the shipment that day.
 36. Admin receives a copy of the bill.
 
