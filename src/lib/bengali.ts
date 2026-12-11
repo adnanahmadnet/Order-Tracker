@@ -146,6 +146,7 @@ export const BENGALI: Record<string, string> = {
   "Look at each item, then tick it.": "প্রতিটি আইটেম দেখুন, তারপর টিক দিন।",
   "Please confirm this item is there.": "অনুগ্রহ করে নিশ্চিত করুন এই আইটেমটি আছে।",
   "Yes, it is here": "হ্যাঁ, এটি আছে",
+  "Only ticked items are sent. The others stay in the cart.": "শুধু টিক দেওয়া আইটেম পাঠানো হবে। বাকিগুলো কার্টে থাকবে।",
   "Tick every item first.": "আগে প্রতিটি আইটেমে টিক দিন।",
   Sent: "পাঠানো হয়েছে",
   "Sent. The office can see it now.": "পাঠানো হয়েছে। এখন অফিস দেখতে পাবে।",

@@ -150,12 +150,14 @@ export function ShipmentFlow({
   if (confirming) {
     const sending = ready.filter((i) => picked.includes(i.id));
     const allTicked = sending.every((i) => ticked.includes(i.id));
+    // only what he ticked is sent; an item he did not tick stays in the cart for another day
+    const going = sending.filter((i) => ticked.includes(i.id));
     return (
       <form action={sendShipmentAction} className="mx-auto w-full max-w-xl space-y-4">
         <input type="hidden" name="token" value={token} />
         <input type="hidden" name="orderId" value={orderId} />
         <input type="hidden" name="shipmentId" value={shipmentId ?? ""} />
-        {sending.map((i) => (
+        {going.map((i) => (
           <input key={i.id} type="hidden" name="inc" value={i.id} />
         ))}
         {error && (
@@ -166,6 +168,7 @@ export function ShipmentFlow({
         <div className="space-y-1">
           <h2 className="text-2xl font-medium">Is every item here?</h2>
           <p className="text-lg text-muted">Look at each item, then tick it.</p>
+          <p className="text-lg text-muted">Only ticked items are sent. The others stay in the cart.</p>
         </div>
         <p role="status" className={`flex min-h-12 items-center justify-end gap-2 rounded-xl border px-3 text-lg font-medium ${allTicked ? "border-ok/30 bg-ok-soft/40" : "border-rule-2 bg-paper-3"}`}>
           {allTicked && <Icon name="check" className="h-5 w-5 shrink-0" />}
@@ -201,7 +204,7 @@ export function ShipmentFlow({
           ))}
         </ul>
         <button
-          disabled={!allTicked}
+          disabled={going.length === 0}
           className="btn h-auto min-h-14 w-full gap-2 rounded-xl border !border-ink !bg-ink px-5 py-3 text-lg !text-white disabled:!border-rule-2 disabled:!bg-paper-3 disabled:!text-muted"
         >
           Send to shipping <Icon name="arrow" className="rtl-flip h-5 w-5" />

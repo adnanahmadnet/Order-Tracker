@@ -146,6 +146,7 @@ export const HINDI: Record<string, string> = {
   "Look at each item, then tick it.": "हर आइटम देखें, फिर उस पर निशान लगाएँ।",
   "Please confirm this item is there.": "कृपया पुष्टि करें कि यह आइटम मौजूद है।",
   "Yes, it is here": "हाँ, यह मौजूद है",
+  "Only ticked items are sent. The others stay in the cart.": "सिर्फ़ निशान लगे आइटम भेजे जाएँगे। बाकी कार्ट में रहेंगे।",
   "Tick every item first.": "पहले हर आइटम पर निशान लगाएँ।",
   Sent: "भेज दिया",
   "Sent. The office can see it now.": "भेज दिया। अब ऑफिस देख सकता है।",

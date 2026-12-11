@@ -146,6 +146,7 @@ export const URDU: Record<string, string> = {
   "Look at each item, then tick it.": "ہر آئٹم دیکھیں، پھر اس پر نشان لگائیں۔",
   "Please confirm this item is there.": "براہ کرم تصدیق کریں کہ یہ آئٹم موجود ہے۔",
   "Yes, it is here": "جی ہاں، یہ موجود ہے",
+  "Only ticked items are sent. The others stay in the cart.": "صرف نشان لگے آئٹمز بھیجے جائیں گے۔ باقی کارٹ میں رہیں گے۔",
   "Tick every item first.": "پہلے ہر آئٹم پر نشان لگائیں۔",
   Sent: "بھیج دیا",
   "Sent. The office can see it now.": "بھیج دیا۔ اب دفتر دیکھ سکتا ہے۔",
