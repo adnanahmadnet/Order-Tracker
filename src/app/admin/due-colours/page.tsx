@@ -126,11 +126,11 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
       <section id="cart" className="panel scroll-mt-4 space-y-4" aria-label="Cart check">
         <div>
           <h2 className="text-lg font-medium">Cart check</h2>
-          <p className="text-sm text-muted">Before sending, the master ticks every item. A tick made too fast asks him to confirm that item.</p>
+          <p className="text-sm text-muted">Before sending, the master ticks the items. Moving to the next customer too fast asks him to confirm that item.</p>
         </div>
         <form action={saveTickWaitAction} className="space-y-4">
           <div className="max-w-xs">
-            <Field label="Seconds between ticks" hint="0 = never ask.">
+            <Field label="Seconds before the next customer" hint="Ticks inside one customer are never asked about. 0 = never ask.">
               <input name="seconds" type="number" min={TICK_WAIT.min} max={TICK_WAIT.max} step={1} required defaultValue={tickWaitSeconds()} className={input} inputMode="numeric" />
             </Field>
           </div>

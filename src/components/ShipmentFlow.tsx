@@ -78,6 +78,9 @@ function Tag({ children, on }: { children: React.ReactNode; on?: boolean }) {
   return <span className={`ml-auto shrink-0 rounded-full px-2.5 py-0.5 text-xs font-medium ${on ? "bg-ok-soft text-ok" : "border border-rule-2 text-muted"}`}>{children}</span>;
 }
 
+// The "please confirm" pop-up opens this long after the too-fast tick, so it does not jump at the karigar mid-tap.
+const POPUP_DELAY_MS = 400;
+
 /**
  * The whole shipment on one page: choose the items, add the bill photo, send.
  * The ticks live in this component, so adding a photo (which refreshes the page) never loses them.
@@ -105,7 +108,7 @@ export function ShipmentFlow({
   billPhotoId: number | null;
   packagePhotoId: number | null;
   error: string | null;
-  tickSeconds?: number; // the least time between two ticks on the check screen, set by the office (0 = never ask)
+  tickSeconds?: number; // the least time between a tick and the first tick on another customer's order, set by the office (0 = never ask)
 }) {
   const [picked, setPicked] = useState<number[]>(initialPicked);
   const toggle = (id: number) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -113,31 +116,40 @@ export function ShipmentFlow({
   const [folded, setFolded] = useState<string[]>([]);
   const fold = (key: string) => setFolded((f) => (f.includes(key) ? f.filter((x) => x !== key) : [...f, key]));
 
-  // the second screen: he ticks every item to say it is really there, before Send works. A tick that comes sooner
-  // after the one before it than the office allows is not taken: a pop-up asks him to confirm that item by name.
+  // the second screen: he ticks the items that are really there, before Send works. Inside one customer's order he
+  // can tick as fast as he likes. A tick on ANOTHER customer's order that comes sooner after the last tick than the
+  // office allows is not taken: a pop-up (after a short pause) asks him to confirm that item by name.
   const [confirming, setConfirming] = useState(false);
   const [ticked, setTicked] = useState<number[]>([]);
   const [asking, setAsking] = useState<Choice | null>(null);
   const lastTick = useRef(0); // when the last tick was taken, on the clock of the tap events (event.timeStamp)
+  const lastOrder = useRef<number | undefined>(undefined); // the order of the last tick taken
   const ask = useRef<HTMLDialogElement>(null);
+  const popup = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const stopAsking = () => {
+    clearTimeout(popup.current);
+    setAsking(null);
+  };
   const startConfirm = () => {
     setTicked([]);
     lastTick.current = 0; // the first box can be ticked at once
     setConfirming(true);
     window.scrollTo(0, 0);
   };
-  const accept = (id: number, at: number) => {
-    setTicked((t) => (t.includes(id) ? t : [...t, id]));
+  const accept = (i: Choice, at: number) => {
+    setTicked((t) => (t.includes(i.id) ? t : [...t, i.id]));
     lastTick.current = at;
+    lastOrder.current = i.orderId;
   };
   const tick = (i: Choice, at: number) => {
     if (ticked.includes(i.id)) return setTicked((t) => t.filter((x) => x !== i.id)); // taking a tick off is always allowed
-    if (lastTick.current && at - lastTick.current < tickSeconds * 1000) {
+    if (asking) return; // the pop-up for another item is on its way
+    if (lastTick.current && i.orderId !== lastOrder.current && at - lastTick.current < tickSeconds * 1000) {
       setAsking(i);
-      ask.current?.showModal();
+      popup.current = setTimeout(() => ask.current?.showModal(), POPUP_DELAY_MS);
       return;
     }
-    accept(i.id, at);
+    accept(i, at);
   };
 
   const hasItems = picked.length > 0;
@@ -209,7 +221,14 @@ export function ShipmentFlow({
         >
           Send to shipping <Icon name="arrow" className="rtl-flip h-5 w-5" />
         </button>
-        <button type="button" onClick={() => setConfirming(false)} className="btn btn-ghost min-h-12 w-full gap-2 text-lg">
+        <button
+          type="button"
+          onClick={() => {
+            stopAsking();
+            setConfirming(false);
+          }}
+          className="btn btn-ghost min-h-12 w-full gap-2 text-lg"
+        >
           <Icon name="arrow" className="h-4 w-4 rotate-180 rtl:rotate-0" /> Back
         </button>
         <dialog ref={ask} onClose={() => setAsking(null)} className="m-auto w-[min(92vw,24rem)] rounded-2xl border border-rule-2 bg-white p-5 text-ink shadow-xl backdrop:bg-black/50">
@@ -225,7 +244,7 @@ export function ShipmentFlow({
             <button
               type="button"
               onClick={(e) => {
-                if (asking) accept(asking.id, e.timeStamp);
+                if (asking) accept(asking, e.timeStamp);
                 ask.current?.close();
               }}
               className="btn h-auto min-h-14 w-full rounded-xl border !border-ink !bg-ink px-5 py-3 text-lg !text-white"

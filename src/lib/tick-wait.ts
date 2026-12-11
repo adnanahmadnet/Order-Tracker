@@ -2,7 +2,10 @@ import { getSetting, setSetting } from "./settings";
 
 const KEY = "cart_tick_seconds";
 
-/** The least time between two ticks on the master's "Is every item here?" screen; a faster tick is asked about. */
+/**
+ * On the master's "Is every item here?" screen: the least time between a tick and the first tick on another customer's
+ * order; a faster one is asked about. Ticks inside one customer's order are never asked about.
+ */
 export const TICK_WAIT = { min: 0, max: 60, usual: 2 };
 
 /** A whole number of seconds inside the allowed range; anything else is the usual 2. */
