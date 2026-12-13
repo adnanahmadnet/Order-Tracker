@@ -623,7 +623,21 @@ export function FormBuilder({
   const moveStep = (i: number, dir: -1 | 1) => setSteps((rows) => (i + dir < 0 || i + dir >= rows.length ? rows : arrayMove(rows, i, i + dir)));
 
   return (
-    <form action={action} className="space-y-8">
+    <form
+      action={(fd) => {
+        // the name, colour and group boxes sit in their own small form above: Save item saves them too
+        const top = document.getElementById("item-details");
+        const val = (n: string) => top?.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${n}"]`)?.value;
+        const name = val("name");
+        if (name !== undefined) {
+          fd.set("itemName", name);
+          fd.set("colour", val("colour") ?? "");
+          fd.set("parentId", val("parentId") ?? "");
+        }
+        return action(fd);
+      }}
+      className="space-y-8"
+    >
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="fields" value={fieldsJson} />
       <input type="hidden" name="stages" value={stepsJson} />

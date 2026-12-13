@@ -43,7 +43,7 @@ export default async function CategoryBuilder({
         </p>
       )}
 
-      <form action={updateCategoryAction} className="panel flex flex-wrap items-center gap-2">
+      <form id="item-details" action={updateCategoryAction} className="panel flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={t.sub.id} />
         <input type="hidden" name="back" value={`/admin/templates/${t.id}`} />
         <input name="name" defaultValue={t.sub.name} required className={`${input} min-w-0 flex-1 basis-40`} aria-label="Item name" />

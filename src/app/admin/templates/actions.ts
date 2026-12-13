@@ -12,6 +12,7 @@ import {
   createSubCategory,
   deleteCategory,
   fieldsFromBuilder,
+  getTemplate,
   reorderCategories,
   saveTemplate,
   stagesFromBuilder,
@@ -79,6 +80,10 @@ export async function saveCategoryAction(f: FormData) {
   } catch {
     print = undefined;
   }
+  // Save item also saves the name, colour and group typed in the small form above it
+  const itemName = str(f, "itemName");
+  const sub = itemName ? getTemplate(id)?.sub : null;
+  if (sub) updateCategory(sub.id, itemName, colourOf(f), Number(f.get("parentId")) || undefined);
   saveTemplate(id, fields, stagesFromBuilder(String(f.get("stages") ?? "[]")), workflowId, print);
   const updated = syncActiveItems({ templateId: id }); // customers already in progress get the change too, nobody has to press a button
   redirect(`/admin/templates/${id}?saved=1${updated > 0 ? `&synced=${updated}` : ""}`);
