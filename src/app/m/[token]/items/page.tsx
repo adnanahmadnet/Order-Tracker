@@ -4,7 +4,7 @@ import { ItemResult } from "@/components/ItemResult";
 import { Icon } from "@/components/Icon";
 import { PinForm } from "@/components/PinForm";
 import { EmptyState, PageTitle } from "@/components/ui";
-import { itemRows, searchItems } from "@/lib/item-search";
+import { masterItemRows, searchItems } from "@/lib/item-search";
 import { linkState, requireMaster } from "@/lib/master-session";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export default async function MasterItems({
   if (state === "need-pin") return <PinForm token={token} error={e} />;
 
   const master = (await requireMaster(token))!;
-  const all = itemRows(master.id);
+  const all = masterItemRows(master.id);
   const found = searchItems(all, { q, type, status, due });
   const types = [...new Set(all.map((r) => r.itemName))].sort((a, b) => a.localeCompare(b));
 

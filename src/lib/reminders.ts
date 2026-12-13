@@ -1,3 +1,4 @@
+import { numberFor } from "./master-number";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { db } from "@/db";
 import { itemStages, masters, orderItems, orders, photos, shipmentItems, shipments } from "@/db/schema";
@@ -93,7 +94,7 @@ export function remindersList(now: Date = new Date()): Reminder[] {
     const f = orderFlags(o.karigarDueDate, lastActivityAt(o.id), now);
     const late = lateSteps(o.id, now);
     if (!needsReminder(f) && late.length === 0) continue;
-    const c = { masterName: m.name, token: m.token, orderNumber: o.orderNumber, customer: o.customerName };
+    const c = { masterName: m.name, token: m.token, orderNumber: numberFor(m.id, o.id, o.orderNumber), customer: o.customerName };
     const tags: Reminder["tags"] = [];
     if (f.overdue) tags.push({ kind: "late", text: `Overdue by ${f.daysOverdue} day${f.daysOverdue === 1 ? "" : "s"}` });
     else if (f.dueSoon) tags.push({ kind: "soon", text: f.daysLeft === 0 ? "Due today" : `Due in ${f.daysLeft} day${f.daysLeft === 1 ? "" : "s"}` });

@@ -235,3 +235,6 @@ The master's Urdu and Bengali for text the office typed. `lang` (ur, bn or hi), 
 
 ## order_videos (23 Nov 2026, migration 0023)
 Videos attached to an order (the Order video box): `id`, `order_id`, `name`, `file_key` (under `orders/<id>/` in the uploads folder), `bytes`, `mime` (video/mp4, video/quicktime or video/webm), `uploaded_at`. Apart from `order_files` (the PDFs). Also `orders.event_date` (22 Nov 2026, migration 0022): the optional, admin-only event date.
+
+## master_numbers (13 Dec 2026)
+A master's own number for an order: `master_id`, `order_id`, `number` (one row per master and order; a number is used once per master). Given the first time anything reads it, in the order the orders were sent to him (`src/lib/master-number.ts`). `orders.order_number` stays the office's number.

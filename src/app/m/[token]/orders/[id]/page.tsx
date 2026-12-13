@@ -5,6 +5,7 @@ import { PinForm } from "@/components/PinForm";
 import { TitleIcon, btnPrimary, fmtDay } from "@/components/ui";
 import { linkState, requireMaster } from "@/lib/master-session";
 import { markSeen, masterItems, masterOrder } from "@/lib/orders";
+import { withOrderNumber } from "@/lib/order-number-field";
 import { notePhotos } from "@/lib/order-notes";
 import { MasterStages } from "@/components/MasterStages";
 import { MasterItemFields } from "@/components/MasterItemFields";
@@ -240,7 +241,7 @@ export default async function MasterOrder({
                 orderId={order.id}
                 itemId={item.id}
                 snapshot={item.snapshot}
-                values={item.values}
+                values={withOrderNumber(item.snapshot.fields, item.values, order.officeNumber, order.orderNumber)}
                 canEdit={order.status === "active"}
                 afterMeasurements={<DesignPictures token={token} itemId={item.id} fieldKeys={designFieldKeys(item.snapshot.fields)} boxKeys={designBoxKeys(item.snapshot.fields)} only="design" />}
               />

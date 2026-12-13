@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, primaryKey } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, primaryKey, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 const ts = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -76,6 +76,24 @@ export const orderMasters = sqliteTable(
       .references(() => masters.id),
   },
   (t) => [primaryKey({ columns: [t.orderId, t.masterId] })],
+);
+
+/**
+ * A master's own number for an order: 1, 2, 3... in the order the orders were sent to him. It never changes and is
+ * never used again, so he and the office can always say "your order 7". The office keeps orders.order_number.
+ */
+export const masterNumbers = sqliteTable(
+  "master_numbers",
+  {
+    masterId: integer("master_id")
+      .notNull()
+      .references(() => masters.id),
+    orderId: integer("order_id")
+      .notNull()
+      .references(() => orders.id),
+    number: integer("number").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.masterId, t.orderId] }), uniqueIndex("master_numbers_master_number").on(t.masterId, t.number)],
 );
 
 // ---------------------------------------------------------------- Phase 2

@@ -2,6 +2,7 @@ import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders, shipmentItems, shipments } from "@/db/schema";
 import { mine, masterNames } from "./assign";
+import { masterNumbersOf } from "./master-number";
 import { isDisplayOnly, itemDesign, orderDesigns, type OrderDesign } from "./items";
 import { itemStageViews, referencePhotos } from "./stages";
 import { shippableItems } from "./shipping";
@@ -69,6 +70,14 @@ export function itemProduction(itemId: number, shipped: boolean): { status: Item
   if (done === steps.length) return { status: "ready", stage: null };
   const now = steps.find((s) => s.status !== "done");
   return { status: done > 0 ? "in-production" : "not-started", stage: now?.label ?? null };
+}
+
+/** A master's own items, with HIS order numbers in place of the office's (for every master screen). */
+export function masterItemRows(masterId: number): ItemRow[] {
+  const own = masterNumbersOf(masterId);
+  return itemRows(masterId)
+    .map((r) => ({ ...r, orderNumber: own.get(r.orderId) ?? r.orderNumber }))
+    .sort((a, b) => a.orderNumber - b.orderNumber);
 }
 
 /** All ordered items as rows, newest orders first within the list order of the orders. */
@@ -174,7 +183,7 @@ export type PendingStep = {
 
 /** The step each unfinished item of this master is waiting at, the nearest due date first. */
 export function pendingWork(masterId: number): PendingStep[] {
-  const rows = itemRows(masterId).filter((r) => r.status === "not-started" || r.status === "in-production");
+  const rows = masterItemRows(masterId).filter((r) => r.status === "not-started" || r.status === "in-production");
   const out: PendingStep[] = [];
   const headings = new Map<number, OrderDesign[]>(); // the shown design numbers of each order
   for (const r of rows) {

@@ -257,6 +257,9 @@ export default async function Customers({
                   <div>
                     <p className={`${tileLabel} text-accent-deep`}>Master</p>
                     <p className="font-medium">{o.masterName}</p>
+                    {o.masterNumbers.length > 0 && (
+                      <p className="text-xs text-muted">{o.masterNumbers.map((n) => (o.masterNumbers.length > 1 ? `${n.name}: his order ${n.number}` : `His order ${n.number}`)).join(", ")}</p>
+                    )}
                   </div>
                 </div>
                 <div className={`${tile} flex items-center gap-3 border-rule bg-paper-3/60`}>

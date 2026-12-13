@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
-import { masters, orderMasters, orders, shipments, stageEvents } from "@/db/schema";
+import { masterNumbers, masters, orderMasters, orders, shipments, stageEvents } from "@/db/schema";
 import { hashPin, newToken } from "./pin";
 
 export function createMaster(input: { name: string; pin: string; whatsappNumber?: string }) {
@@ -61,6 +61,7 @@ export function masterIsUnused(id: number): boolean {
 /** Deletes a master who has no work at all. One with customers or history is refused (Deactivate him instead). */
 export function deleteMaster(id: number): "deleted" | "has-work" {
   if (!masterIsUnused(id)) return "has-work";
+  db.delete(masterNumbers).where(eq(masterNumbers.masterId, id)).run(); // numbers left from orders he was taken off
   db.delete(masters).where(eq(masters.id, id)).run();
   return "deleted";
 }

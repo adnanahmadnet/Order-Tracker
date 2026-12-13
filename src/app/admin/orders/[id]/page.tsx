@@ -1,3 +1,4 @@
+import { orderMasterNumbers } from "@/lib/master-number";
 import { WhatsAppNotice } from "@/components/WhatsAppNotice";
 import { orderNotices } from "@/lib/notify";
 import Link from "next/link";
@@ -133,6 +134,11 @@ export default async function EditOrder({
             #{order.orderNumber} {order.customerName}
           </h1>
           {order.designNumber && <span className="rounded-lg bg-accent-soft px-2.5 py-1 text-sm font-medium text-accent-deep">{order.designNumber}</span>}
+          {orderMasterNumbers(order.id).map((n) => (
+            <span key={n.masterId} className="rounded-lg bg-paper-3 px-2.5 py-1 text-sm font-medium text-ink" title="The number this master sees for the order">
+              {n.name}: his order {n.number}
+            </span>
+          ))}
           <span
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium capitalize ${
               order.status === "active" ? "bg-ok-soft text-ok" : order.status === "completed" ? "bg-accent-soft text-accent-deep" : "bg-bad-soft text-bad"

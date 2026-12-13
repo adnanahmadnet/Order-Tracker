@@ -1,3 +1,4 @@
+import { masterNumber } from "./master-number";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { isDisplayOnly } from "@/lib/items";
 import { isAssigned, mine } from "./assign";
@@ -348,14 +349,15 @@ export function pendingPhotos() {
   }));
 }
 
-/** A readable file name for a downloaded photo, e.g. "order-11-upload_picture-23.jpg". */
-export function photoDownloadName(photoId: number): string {
+/** A readable file name for a downloaded photo, e.g. "order-11-upload_picture-23.jpg". For a master (`masterId`) it carries his own order number, never the office's. */
+export function photoDownloadName(photoId: number, masterId?: number): string {
   const p = db.select().from(photos).where(eq(photos.id, photoId)).get();
   if (!p) return `photo-${photoId}.jpg`;
   const o = db.select({ n: orders.orderNumber }).from(orders).where(eq(orders.id, p.orderId)).get();
   const what = p.type === "stage" ? (p.stageKey ?? "step") : p.type === "reference" ? (p.fieldKey ?? "picture") : p.type;
   const clean = what.toLowerCase().replace(/[^a-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "photo";
-  return `order-${o?.n ?? p.orderId}-${clean}-${photoId}.jpg`;
+  const n = masterId ? masterNumber(masterId, p.orderId) : (o?.n ?? p.orderId);
+  return `order-${n ?? "x"}-${clean}-${photoId}.jpg`;
 }
 
 export function getPhoto(id: number) {

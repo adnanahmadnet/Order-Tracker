@@ -183,6 +183,13 @@
       "when": 1796325096421,
       "tag": "0025_wild_leper_queen",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797126977756,
+      "tag": "0026_sticky_cannonball",
+      "breakpoints": true
     }
   ]
 }

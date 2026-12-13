@@ -4,6 +4,7 @@ import { masters, orderItems, orders, photos, shipmentItems, shipments } from "@
 import { itemStageViews } from "./stages";
 import { itemDesign } from "./items";
 import { mine } from "./assign";
+import { masterNumbersOf } from "./master-number";
 import { addEvent } from "./history";
 import { cartPhotoRules } from "./cart-photos";
 
@@ -126,6 +127,9 @@ export function cartCandidates(masterId: number) {
     .where(and(mine(masterId), eq(orders.status, "active")))
     .orderBy(orders.orderNumber)
     .all();
+  const own = masterNumbersOf(masterId); // his own order numbers
+  for (const o of list) o.orderNumber = own.get(o.id) ?? o.orderNumber;
+  list.sort((a, b) => a.orderNumber - b.orderNumber);
   return list.flatMap((o) => {
     const forms = new Map(db.select().from(orderItems).where(eq(orderItems.orderId, o.id)).all().map((x) => [x.id, x]));
     return shippableItems(o.id)
@@ -155,6 +159,12 @@ export function removeFromCart(masterId: number, itemId: number): boolean {
   if (!d) return false;
   db.delete(shipmentItems).where(and(eq(shipmentItems.shipmentId, d.id), eq(shipmentItems.itemId, itemId))).run();
   return true;
+}
+
+/** The same shipment with this master's own order numbers in place of the office's. */
+function forMaster(masterId: number, v: ShipmentView): ShipmentView {
+  const own = masterNumbersOf(masterId);
+  return { ...v, items: v.items.map((i) => ({ ...i, orderNumber: own.get(i.orderId) ?? i.orderNumber })).sort((a, b) => a.orderNumber - b.orderNumber) };
 }
 
 export type ShipmentView = {
@@ -370,7 +380,7 @@ export function masterSentShipments(masterId: number): ShipmentView[] {
     .where(and(eq(shipments.masterId, masterId), eq(shipments.status, "submitted")))
     .orderBy(desc(shipments.submittedAt), desc(shipments.id))
     .all()
-    .map((r) => shipmentView(r.id)!);
+    .map((r) => forMaster(masterId, shipmentView(r.id)!));
 }
 
 /** A bill or packed-items photo of one of this master's SENT shipments (open even when its order is completed or archived), else null. */

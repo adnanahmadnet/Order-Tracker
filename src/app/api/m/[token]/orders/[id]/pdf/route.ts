@@ -9,7 +9,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string; 
   const master = await requireMaster(token);
   if (!master) return new Response("Not found", { status: 404 });
   const order = masterOrder(master.id, Number(id));
-  const data = order ? buildPrintData(order.id) : null;
+  const data = order ? buildPrintData(order.id, master.id) : null;
   if (!order || !data) return new Response("Not found", { status: 404 });
   const q = new URL(req.url).searchParams;
   const slips = q.get("only") === "slips";

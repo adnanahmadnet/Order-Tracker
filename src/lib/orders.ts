@@ -6,6 +6,7 @@ import { cleanValues, fieldProgress, isTextEditable, orderDesigns, withAutoValue
 import { createStageRows, orderProgress, referencePhotos } from "./stages";
 import { cardTrack, orderStage } from "./track";
 import { assignedMasterIds, assignedTo, cleanMasterIds, masterNames, mine, setAssignedMasters } from "./assign";
+import { masterNumbersOf, numberFor, orderMasterNumbers } from "./master-number";
 import { lastActivityAt, orderFlags } from "./reminders";
 import { colourBand, heatOf, type Band } from "./colour";
 import { colourRules } from "./colour-rules";
@@ -266,6 +267,7 @@ export function listAdminOrders(opts: { masterId?: number; view: "active" | "fin
     stage: order.status === "active" ? orderStage(order.id) : null,
     ...(order.status === "active" ? { progress: orderProgress(order.id), ...cardInfo(order.id, order.designNumber) } : { progress: { done: 0, total: 0 }, itemLabels: [] as string[], fields: { filled: 0, total: 0 }, topDesign: order.designNumber, designs: [] as OrderDesign[] }),
     masterName: masterNames(order.id).join(", ") || masterName,
+    masterNumbers: orderMasterNumbers(order.id), // each master's own number for this order
     flags: order.status === "active" ? orderFlags(order.karigarDueDate, lastActivityAt(order.id)) : null,
     band: (order.status === "active"
       ? colourBand(order.karigarDueDate, today, rules)
@@ -334,6 +336,8 @@ export function masterDashboard(masterId: number, now = new Date()) {
     .where(and(mine(masterId), inArray(orders.status, ["active", "completed", "cancelled"])))
     .orderBy(asc(orders.priorityPosition))
     .all();
+  const own = masterNumbersOf(masterId); // he sees his own number for each order, not the office's
+  for (const r of rows) r.orderNumber = own.get(r.id) ?? r.orderNumber;
   const rules = colourRules();
   const active = rows
     .filter((r) => r.status === "active")
@@ -364,7 +368,8 @@ export function masterOrder(masterId: number, orderId: number, now = new Date())
   if (!o || o.status === "archived") return null;
   if (o.status !== "active" && (o.closedAt?.getTime() ?? 0) < closedCutoff(now).getTime()) return null;
   const canComplete = o.status === "active"; // no waiting for earlier orders: a master can work on any of his orders
-  return { ...o, canComplete, badge: badgeFor(o) };
+  // officeNumber is only for swapping an "Order number" box on his form; it is never shown to him
+  return { ...o, orderNumber: numberFor(masterId, o.id, o.orderNumber), officeNumber: o.orderNumber, canComplete, badge: badgeFor(o) };
 }
 
 export function markSeen(masterId: number, orderId: number): void {

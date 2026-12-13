@@ -1,3 +1,4 @@
+import { numberFor } from "./master-number";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { masters, orderItems, orders, photos } from "@/db/schema";
@@ -26,7 +27,7 @@ export function orderNotices(kind: OrderNoticeKind, orderId: number): Notice[] {
   for (const masterId of assignedMasterIds(orderId)) {
     const m = db.select().from(masters).where(eq(masters.id, masterId)).get();
     if (!m) continue;
-    const c = { masterName: m.name, token: m.token, orderNumber: o.orderNumber, customer: o.customerName };
+    const c = { masterName: m.name, token: m.token, orderNumber: numberFor(m.id, o.id, o.orderNumber), customer: o.customerName };
     const text =
       kind === "new"
         ? messages.newOrder({ ...c, karigarDue: o.karigarDueDate, info })
@@ -55,7 +56,7 @@ export function photoNotice(photoId: number): Notice | null {
   const c = {
     masterName: row.m.name,
     token: row.m.token,
-    orderNumber: row.o.orderNumber,
+    orderNumber: numberFor(row.m.id, row.o.id, row.o.orderNumber),
     customer: row.o.customerName,
     what: `${row.item.label} - ${stage}`,
   };

@@ -3,7 +3,7 @@ import { Icon } from "@/components/Icon";
 import { PendingWork } from "@/components/PendingWork";
 import { PageTitle } from "@/components/ui";
 import { PinForm } from "@/components/PinForm";
-import { itemRows, pendingWork } from "@/lib/item-search";
+import { masterItemRows, pendingWork } from "@/lib/item-search";
 import { itemStageViews } from "@/lib/stages";
 import { undoStageAction } from "../../actions";
 import { linkState, requireMaster } from "@/lib/master-session";
@@ -20,7 +20,7 @@ export default async function MasterPending({ params, searchParams }: { params: 
   const master = (await requireMaster(token))!;
   const steps = pendingWork(master.id);
   // the step he has just finished here: shown at the top, as long as it can still be taken back
-  const doneItem = done ? itemRows(master.id).find((r) => r.itemId === Number(done)) : undefined;
+  const doneItem = done ? masterItemRows(master.id).find((r) => r.itemId === Number(done)) : undefined;
   const doneStep = doneItem ? itemStageViews(doneItem.itemId).find((s) => s.key === step && s.lastDone && s.completedBy === "master") : undefined;
   return (
     <div className="space-y-5">

@@ -1,3 +1,5 @@
+import { numberFor } from "./master-number";
+import { withOrderNumber } from "./order-number-field";
 import type { FieldDef } from "@/db/schema";
 import { displayValue, isAuto, isDisplayOnly, itemDesign, noteFieldKeys, noteKey } from "./items";
 import { onSlip, underMeasurements } from "./slip-fields";
@@ -111,12 +113,15 @@ export function longDate(iso: string): string {
 /**
  * Pages for an order: one per item type. Picture / measurement sizing is decided by the renderers.
  */
-export function buildPrintData(orderId: number): PrintData | null {
-  const order = getOrder(orderId);
-  if (!order) return null;
+/** `masterId`: the printout a master makes carries HIS number for the order, not the office's. */
+export function buildPrintData(orderId: number, masterId?: number): PrintData | null {
+  const office = getOrder(orderId);
+  if (!office) return null;
+  const order = masterId ? { ...office, orderNumber: numberFor(masterId, orderId, office.orderNumber) } : office;
 
   const sheets = new Map<string, Sheet>();
-  const items = listItems(orderId);
+  // an "Order number" box that still holds the office's number shows the master his own
+  const items = listItems(orderId).map((i) => ({ ...i, values: withOrderNumber(i.snapshot.fields, i.values, office.orderNumber, order.orderNumber) }));
   // the tailor slip header extras the item's "Printed slips" switched on (design number, colour, "1 of 2")
   const kindOf = (i: (typeof items)[number]) => `t:${i.templateId ?? i.snapshot.templateName}`;
   const slipHead = (item: (typeof items)[number]): { head?: SlipHead } => {

@@ -1,3 +1,4 @@
+import { numberFor } from "@/lib/master-number";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { orderItems, orders } from "@/db/schema";
@@ -21,5 +22,5 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string;
     .filter((p): p is NonNullable<typeof p> => !!p);
   if (mine.length === 0) return new Response("Not found", { status: 404 });
 
-  return photosZipResponse(mine, `order-${order.orderNumber}-${item.label}-pictures.zip`);
+  return photosZipResponse(mine, `order-${numberFor(master.id, order.id, order.orderNumber)}-${item.label}-pictures.zip`, master.id);
 }

@@ -11,7 +11,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ token: string; 
   const photo = photoForMaster(master.id, Number(id)) ?? shipmentPhotoForMaster(master.id, Number(id));
   if (!photo) return new Response("Not found", { status: 404 });
   const query = new URL(req.url).searchParams;
-  if (query.get("download") === "1") return photoDownloadResponse(photo);
+  if (query.get("download") === "1") return photoDownloadResponse(photo, master.id);
   const thumb = query.get("thumb") === "1";
   const data = await get(thumb ? photo.thumbKey : photo.fileKey);
   if (!data) return new Response("Not found", { status: 404 });

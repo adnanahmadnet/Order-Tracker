@@ -19,7 +19,7 @@ export default async function MasterPrint({ params, searchParams }: { params: Pr
 
   const master = (await requireMaster(token))!;
   const order = masterOrder(master.id, Number(id));
-  const data = order ? buildPrintData(order.id) : null;
+  const data = order ? buildPrintData(order.id, master.id) : null;
   if (!order || !data) notFound();
 
   return (
