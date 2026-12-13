@@ -23,7 +23,8 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const orders = sqliteTable("orders", {
   id: integer("id").primaryKey({ autoIncrement: true }),
-  orderNumber: integer("order_number").notNull().unique(),
+  // the office's number: 1, 2, 3... and it starts again at 1 each New Year, so it is NOT unique (the id is)
+  orderNumber: integer("order_number").notNull(),
   customerName: text("customer_name").notNull(), // not unique
   // each order has its own Design Number (kept in capitals, never used twice). Older orders may not have one yet.
   designNumber: text("design_number"),

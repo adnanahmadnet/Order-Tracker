@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNotNull, lt, max, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, max, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { itemStages, masters, orderFiles, orderItems, orderMasters, orders, orderVideos, photos, shipmentItems, shipments, stageEvents, type OrderStatus } from "@/db/schema";
 import { remove } from "./storage";
@@ -55,6 +55,16 @@ function splitMasters(input: OrderInput) {
 // ---------------------------------------------------------------- admin
 
 /**
+ * The office's number for a new customer: the highest number given THIS YEAR plus one, so the first customer of a
+ * new year is number 1 again (the year is the server's, which is set to Pakistan time). Earlier years keep theirs.
+ */
+export function nextOrderNumber(tx: Pick<typeof db, "select"> = db, now = new Date()): number {
+  const newYear = new Date(now.getFullYear(), 0, 1);
+  const n = tx.select({ n: max(orders.orderNumber) }).from(orders).where(gte(orders.createdAt, newYear)).get()?.n;
+  return (n ?? 0) + 1;
+}
+
+/**
  * `draft: true` saves the order for the office only; the master sees it after sendOrder(). Without it the order is
  * sent at once (what the older code and tests expect).
  */
@@ -63,10 +73,7 @@ export function createOrder(input: OrderInput, items: NewItem[] = [], opts: { dr
   const bad = checkDesignNumbers(cols);
   if (bad) throw new Error(bad);
   return db.transaction((tx) => {
-    const row = tx
-      .select({ n: max(orders.orderNumber), p: max(orders.priorityPosition) })
-      .from(orders)
-      .get();
+    const row = { n: nextOrderNumber(tx) - 1, p: tx.select({ p: max(orders.priorityPosition) }).from(orders).get()?.p };
     const res = tx
       .insert(orders)
       .values({

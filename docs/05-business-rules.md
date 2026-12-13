@@ -20,7 +20,7 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 13. Editing a template must not break existing orders. Finished, cancelled and archived customers keep their own snapshot. Customers **in progress** follow the item automatically when it (or its steps) is saved: what is filled in stays, finished steps stay, the master sees "Updated", and a new field appears empty (if it is marked "Warn if empty" it must be filled before that customer is sent). (Changed from "orders keep a snapshot, press Update from the item".) A renamed item type or group also reaches customers in progress: the item keeps its new name on the order unless the office typed a name of its own (11 Dec 2026).
 
 ## Priority
-14. New orders are numbered in the sequence they are added (1, 2, 3...).
+14. New orders are numbered in the sequence they are added (1, 2, 3...). The numbering starts again at 1 each New Year; a customer from an earlier year is written with its year, for example "#12 (2026)" (user request, 13 Dec 2026). This is the office's number; a master has his own (rule 106), which does not restart.
 15. **Only Admin** can change the sequence. Masters cannot reorder.
 16. Moving an order up makes it **urgent**. The master's dashboard is sorted by this sequence, **not** by delivery date.
 17. Delivery date is important, but Anas sometimes sets an earlier internal date and then moves the order up himself.

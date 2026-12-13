@@ -1,3 +1,4 @@
+import { orderNo } from "@/lib/order-no";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { isAdmin } from "@/lib/admin-auth";
@@ -180,7 +181,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ m
                         <span aria-hidden className={`mt-2 h-3 w-3 shrink-0 rounded-full ${TONE[late(r) ? "red" : r.band!].dot}`} />
                         <span className="min-w-0 flex-1">
                           <Link href={openOrder(r.id)} className="block truncate text-lg font-medium after:absolute after:inset-0 after:rounded-2xl sm:text-xl">
-                            #{r.orderNumber} {r.customerName}
+                            {orderNo(r.orderNumber, r.createdAt)} {r.customerName}
                           </Link>
                           <span className="block truncate text-base text-muted">
                             {r.designNumber ? `${r.designNumber} · ` : ""}
@@ -245,7 +246,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ m
                   <div className="col-span-2 min-w-0 lg:col-span-1">
                     <p className="truncate text-xl font-medium sm:text-2xl">
                       <Link href={openOrder(r.id)} className="after:absolute after:inset-0 after:rounded-3xl">
-                        <span className="mr-2 rounded-lg bg-paper-3 px-2 py-0.5 text-lg">#{r.orderNumber}</span>
+                        <span className="mr-2 rounded-lg bg-paper-3 px-2 py-0.5 text-lg">{orderNo(r.orderNumber, r.createdAt)}</span>
                         {r.customerName}
                       </Link>
                     </p>

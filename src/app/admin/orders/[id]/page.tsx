@@ -1,3 +1,4 @@
+import { orderNo } from "@/lib/order-no";
 import { orderMasterNumbers } from "@/lib/master-number";
 import { WhatsAppNotice } from "@/components/WhatsAppNotice";
 import { orderNotices } from "@/lib/notify";
@@ -131,7 +132,7 @@ export default async function EditOrder({
       <header className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-rule bg-paper-2 px-5 py-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="page-title normal-case">
-            #{order.orderNumber} {order.customerName}
+            {orderNo(order.orderNumber, order.createdAt)} {order.customerName}
           </h1>
           {order.designNumber && <span className="rounded-lg bg-accent-soft px-2.5 py-1 text-sm font-medium text-accent-deep">{order.designNumber}</span>}
           {orderMasterNumbers(order.id).map((n) => (

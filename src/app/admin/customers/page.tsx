@@ -1,3 +1,4 @@
+import { orderNo } from "@/lib/order-no";
 import Link from "next/link";
 import { listAdminOrders } from "@/lib/orders";
 import { listMasters } from "@/lib/masters";
@@ -204,7 +205,7 @@ export default async function Customers({
                 <div className="min-w-0 flex-1 basis-48">
                   <div className="flex flex-wrap items-center gap-2 text-xl font-medium leading-snug">
                     <Link href={`/admin/orders/${o.id}`} className="group flex min-w-0 flex-wrap items-center gap-2 after:absolute after:inset-0 after:content-['']" aria-label={`Open customer ${o.customerName}`}>
-                      <span className="rounded-lg bg-accent-soft px-2 py-0.5 text-base text-accent-deep">#{o.orderNumber}</span>
+                      <span className="rounded-lg bg-accent-soft px-2 py-0.5 text-base text-accent-deep">{orderNo(o.orderNumber, o.createdAt)}</span>
                       <span className="break-words group-hover:underline">{o.customerName}</span>
                     </Link>
                     {/* the top item's design number; "+N" shows the others next to it */}

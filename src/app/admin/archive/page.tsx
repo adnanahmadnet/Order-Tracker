@@ -1,3 +1,4 @@
+import { orderNo } from "@/lib/order-no";
 import Link from "next/link";
 import { closedCounts, listAdminOrders } from "@/lib/orders";
 import { EmptyState, PageHeader, btnSecondary, fmtDate } from "@/components/ui";
@@ -60,7 +61,7 @@ export default async function Archive({ searchParams }: { searchParams: Promise<
           <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 panel">
             <Link href={`/admin/orders/${o.id}`} className="block min-w-0 flex-1 basis-40">
               <div className="text-xl font-medium">
-                #{o.orderNumber} {o.customerName}
+                {orderNo(o.orderNumber, o.createdAt)} {o.customerName}
               </div>
               <div>
                 {archived ? (o.archivedFrom ?? "closed") : o.status} {fmtDate(o.closedAt)}, {o.masterName}

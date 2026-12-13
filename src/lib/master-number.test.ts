@@ -106,3 +106,27 @@ describe("each master counts his own orders from 1", () => {
     expect(search.itemRows(a).map((r) => r.orderNumber)).not.toContain(1); // the office's own list keeps the office numbers
   });
 });
+
+describe("the office's order number starts again each New Year", () => {
+  it("gives 1 to the first customer of a new year, and keeps counting within the year", async () => {
+    const { db } = await import("@/db");
+    const { orders } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+    const { orderNo } = await import("./order-no");
+    const a = m.createMaster({ name: "NY", pin: "1" });
+    const before = o.getOrder(order([a], "This year"))!.orderNumber;
+    expect(o.getOrder(order([a], "Same year"))!.orderNumber).toBe(before + 1);
+    // every customer so far is moved to last year: the next one is the first of the new year
+    const lastYear = new Date(new Date().getFullYear() - 1, 5, 1);
+    db.update(orders).set({ createdAt: lastYear }).run();
+    const first = order([a], "New year");
+    expect(o.getOrder(first)!.orderNumber).toBe(1);
+    expect(o.getOrder(order([a], "New year 2"))!.orderNumber).toBe(2);
+    // an earlier year's number is written with its year, so two number 1s cannot be mixed up
+    const old = db.select().from(orders).where(eq(orders.customerName, "This year")).get()!;
+    expect(orderNo(old.orderNumber, old.createdAt)).toBe(`#${old.orderNumber} (${lastYear.getFullYear()})`);
+    expect(orderNo(1, o.getOrder(first)!.createdAt)).toBe("#1");
+    // a master's own numbers do not start again
+    expect(n.masterNumber(a, first)).toBe(3);
+  });
+});
