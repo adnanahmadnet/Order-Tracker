@@ -5,6 +5,9 @@ import { orderNotices } from "@/lib/notify";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listDesigns } from "@/lib/designs";
+import { getDeskCustomer } from "@/lib/desk";
+import { DeskContact } from "@/components/DeskContact";
+import { ContractBox } from "@/components/ContractBox";
 import { OrderEditor } from "@/components/OrderEditor";
 import { getOrder, listItems } from "@/lib/orders";
 import { assignedMasterIds } from "@/lib/assign";
@@ -91,6 +94,7 @@ export default async function EditOrder({
   const { updated, removed, e, draft, item: openItem, takenBack } = await searchParams;
   const order = getOrder(Number((await params).id));
   if (!order) notFound();
+  const desk = order.deskCustomerId ? getDeskCustomer(order.deskCustomerId) : undefined; // the front desk sign-in it was started from
   // a customer that is behind its item (the item was changed) is brought up to date here, so nobody has to press a button
   const caughtUp = order.status === "active" ? syncActiveItems({ orderId: order.id }) : 0;
   const assigned = assignedMasterIds(order.id);
@@ -240,6 +244,9 @@ export default async function EditOrder({
           : "Master has not opened it yet."}
         {order.confirmedAt ? ` Confirmed he has seen it on ${fmtDate(order.confirmedAt)}.` : " Has not confirmed yet."}
       </p>
+
+      {desk && <DeskContact contact={desk} />}
+      <ContractBox orderId={order.id} canShow={order.status !== "cancelled" && order.status !== "archived"} />
 
       {active ? (
         <>

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gt, gte, inArray, isNotNull, lt, max, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { itemStages, masters, orderFiles, orderItems, orderMasters, orders, orderVideos, photos, shipmentItems, shipments, stageEvents, type OrderStatus } from "@/db/schema";
+import { contracts, itemStages, masters, orderFiles, orderItems, orderMasters, orders, orderVideos, photos, shipmentItems, shipments, stageEvents, type OrderStatus } from "@/db/schema";
 import { remove } from "./storage";
 import { cleanValues, fieldProgress, isTextEditable, orderDesigns, withAutoValues, type ItemValues, type NewItem, type OrderDesign } from "./items";
 import { createStageRows, orderProgress, referencePhotos } from "./stages";
@@ -20,6 +20,8 @@ export type OrderInput = {
   masterId: number; // the main master (the first one)
   masterIds?: number[]; // every master of the order, main one first; leave out for just masterId
   details: string;
+  orderForm?: Record<string, string> | null; // the Order Form details (delivery date range, deposit, address, price...); left out = unchanged
+  deskCustomerId?: number | null; // the front desk sign-in this customer was started from; left out = unchanged
   designNumber?: string; // the order's own Design Number (kept in capitals); not on the office form any more: left out = unchanged
 };
 
@@ -549,6 +551,9 @@ export async function deleteDraft(id: number): Promise<boolean> {
     tx.delete(orderMasters).where(eq(orderMasters.orderId, id)).run();
     tx.delete(orderFiles).where(eq(orderFiles.orderId, id)).run();
     tx.delete(orderVideos).where(eq(orderVideos.orderId, id)).run();
+    // contracts the customer signed for this draft go with it (the office was asked first)
+    for (const c of tx.select({ k: contracts.signatureKey }).from(contracts).where(eq(contracts.orderId, id)).all()) files.push(c.k);
+    tx.delete(contracts).where(eq(contracts.orderId, id)).run();
     tx.delete(orders).where(eq(orders.id, id)).run();
     return files;
   });

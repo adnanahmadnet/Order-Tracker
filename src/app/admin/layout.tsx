@@ -1,4 +1,5 @@
 import { AdminSidebar } from "@/components/AdminSidebar";
+import { waitingDeskCustomers } from "@/lib/desk";
 import { Icon } from "@/components/Icon";
 import { isAdmin } from "@/lib/admin-auth";
 import { remindersList } from "@/lib/reminders";
@@ -29,7 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       categories: g.subs.map((s) => ({ templateId: s.template.id, name: s.name, colour: s.colour })),
     }))
     .filter((g) => g.categories.length > 0);
-  const counts = { photos: pendingPhotoCount(), reminders: remindersList().length, shipments: unseenShipmentCount() };
+  const counts = { photos: pendingPhotoCount(), reminders: remindersList().length, shipments: unseenShipmentCount(), desk: waitingDeskCustomers().length };
 
   return (
     <div className="drawer min-h-screen lg:drawer-open print:block">

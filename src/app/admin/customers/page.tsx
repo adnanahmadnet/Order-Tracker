@@ -11,6 +11,8 @@ import { SearchBox } from "@/components/SearchBox";
 import { cleanQuery, matchesQuery } from "@/lib/list-search";
 import { WhatsAppNotice } from "@/components/WhatsAppNotice";
 import { orderNotices, type OrderNoticeKind } from "@/lib/notify";
+import { signedStates } from "@/lib/review";
+import { deskName, waitingDeskCustomers } from "@/lib/desk";
 import { moveOrderAction } from "../actions";
 
 export default async function Customers({
@@ -27,6 +29,8 @@ export default async function Customers({
   const masterId = Number(master) || undefined;
   syncActiveItems(); // keeps customers in progress up to date with their items
   const everyone = listAdminOrders({ masterId, view: "active", withDrafts: true });
+  const signed = signedStates(everyone.map((o) => o.id)); // the customers that signed their contract
+  const waiting = waitingDeskCustomers();
   const drafts = everyone.filter((r) => !r.sentAt);
   const masters = listMasters();
 
@@ -94,6 +98,35 @@ export default async function Customers({
           <Icon name="plus" className="h-4 w-4" /> New customer
         </Link>
       </PageHeader>
+      {/* people who signed in on the counter tablet and have no customer yet: start one from here */}
+      {waiting.length > 0 && (
+        <section className={`${card} space-y-3 border-l-4 border-l-accent`} aria-label="New from the front desk">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-xl font-medium">
+              <Icon name="clipboard" className="h-5 w-5" /> New from the front desk ({waiting.length})
+            </h2>
+            <Link href="/admin/front-desk" className="link text-base font-medium">
+              See all sign-ins
+            </Link>
+          </div>
+          <ul className="divide-y divide-rule">
+            {waiting.slice(0, 5).map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2">
+                <div className="min-w-0">
+                  <p className="break-words text-lg font-medium">{deskName(w)}</p>
+                  <p className="break-words text-sm text-muted">
+                    {[w.phone, w.email].filter(Boolean).join(" - ")} - signed in {fmtDate(w.createdAt)}
+                  </p>
+                </div>
+                <Link href={`/admin/orders/new?desk=${w.id}`} className={btnPrimary}>
+                  Start customer
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {waiting.length > 5 && <p className="text-sm text-muted">And {waiting.length - 5} more on the Front desk page.</p>}
+        </section>
+      )}
       <nav aria-label="Filter customers" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
         <Link href={href()} className={chip(!show)} aria-current={!show ? "page" : undefined}>
           All live orders {count(everyone.length, !show)}
@@ -211,6 +244,8 @@ export default async function Customers({
                     {/* the top item's design number; "+N" shows the others next to it */}
                     <DesignChips key={String(allDesigns)} href={`/admin/orders/${o.id}`} designs={o.designs} open={allDesigns} />
                     {!o.sentAt && <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-800">Draft, not sent</span>}
+                    {signed.get(o.id) === "signed" && <span className="rounded-lg bg-ok-soft px-2 py-0.5 text-sm font-medium text-ok">Customer confirmed</span>}
+                    {signed.get(o.id) === "changed" && <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-800">Changed since signing</span>}
                   </div>
                   <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-muted">
                     {o.itemLabels.length > 0 ? (

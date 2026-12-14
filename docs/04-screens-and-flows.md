@@ -259,3 +259,35 @@ The Masters page shows each master as a card: name and status, progress (items, 
 
 ## Cart: check every item before sending (11 Dec 2026)
 - The cart's button is **Continue**. It opens "Is every item here?": the items of the shipment under their orders, each with a tick box. Ticks inside one customer are free. A tick on another customer made sooner after the last tick than the office allows (Color and Pictures Setting > Cart check, usual 2 seconds) is not taken: a pop-up asks him to confirm that item by name (changed 12 Dec 2026; no countdown is shown). **Send to shipping** works once one item is ticked, and sends only the ticked items; the others stay in the cart (12 Dec 2026). **Back** returns to the cart. The bill and packed-items photos are optional unless the office makes one a must on Settings > Cart check (12 Dec 2026): the row then says Needed and Continue stays off until the photo is added. The office page once called Color and Pictures Setting is now Settings.
+
+
+## Front desk (14 Dec 2026)
+- **Tablet page** `/desk/<token>`: Welcome, four boxes (first name, last name, email, phone number), the permission tick, Save; then "Thank you" for 8 seconds and an empty form for the next customer. Nothing else can be reached from it.
+- **Office page** Front desk (sidebar, under Customers): the tablet link (Copy, Open the form, New link), search, and a card per sign-in with "May contact: Yes / No", Start customer and Delete.
+- **Flow:** the customer signs in at the counter -> the office opens Front desk -> Start customer -> the usual New customer form opens with the name filled in and a "From the front desk" box (email, phone, permission) -> Save, send later (a draft) or Save and send to master, as for any customer. The box stays on that customer's page.
+- This is the first of five modules (contract template, review contract page, contracts record, POS); the others are not built.
+
+## Contract (14 Dec 2026)
+- **Office page** Contract (sidebar, under Front desk): the form on the left (title, words under the title, order details to show, terms, the sentence the customer agrees to, Save contract) and the contract drawn on the right for the customer saved last, changing as the office types.
+- **Item builder:** each field has "Show on the customer's contract", and "All fields at once" has an "On contract" row.
+- The customer-facing review page and the signature are the next module.
+
+## Review page and signing (14 Dec 2026)
+- **Tablet page** `/review/<token>`: the contract, "Sign here" box with Clear, Confirm; then "Thank you" for 8 seconds. "Nothing to review right now" when there is nothing to sign. It refreshes itself.
+- **Flow:** the office saves a draft (it shows on the review page by itself) or presses **Show on review page** on a customer -> the customer reads and signs on the tablet -> the customer's page in the office says "Customer confirmed" with **See signed contract** -> the office goes on as usual (pictures, master, Send to master).
+- **Office:** the Review page panel on the Contract page (link, what is showing now, Back to latest draft), and the contract box on each customer's page.
+
+## Contracts (15 Dec 2026)
+- **Office page** Contracts (sidebar): the Review page panel, search, tabs All / Waiting / Approved / Changed, and a card per customer with See signed contract and Show on review page. The contract template is opened from a button on this page.
+- **Signed contract page:** the frozen copy with the signature, Open customer and Print.
+- **Customers list:** "Customer confirmed" or "Changed since signing" next to the name.
+
+## Order Form look of the contract (15 Dec 2026)
+- The contract follows the shop's paper Order Form (see business rule 111). The customer form in the office has a section "For the customer's order form" with seven boxes: Delivery date range, Deposit, Mailing address, City, State, Event type, Price.
+
+## POS (15 Dec 2026)
+- The tablet form needs a phone number (10 digits); the email is optional.
+- Front desk cards show "In POS" with the time and the store credit, or "Not in POS" with the reason and Try again. With no key set the page says "POS not connected" and shows none of this.
+
+## Front desk sign-ins on Customers (15 Dec 2026)
+- The Customers page shows "New from the front desk (N)" on top: the sign-ins with no customer yet, each with Start customer. The Front desk row in the sidebar shows the same count.

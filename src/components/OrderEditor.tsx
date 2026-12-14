@@ -17,6 +17,7 @@ import { OrderVideoBox, type VideoRow } from "./OrderVideoBox";
 import { FieldProgress } from "./FieldProgress";
 import type { DesignOption } from "./DesignPicker";
 import { sectionOfGroup } from "@/lib/design-section";
+import { ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { Icon } from "./Icon";
 import { Field, RequiredMark, btnPrimary, btnSecondary, input, card } from "./ui";
 
@@ -37,6 +38,8 @@ type Base = {
   masterIds?: number[]; // every master of the order
   details?: string;
   designNumber?: string | null;
+  deskCustomerId?: number | null; // a new customer started from a front desk sign-in
+  orderForm?: Record<string, string> | null; // the details typed for the customer's Order Form
 };
 
 export function OrderEditor({
@@ -204,6 +207,7 @@ export function OrderEditor({
         <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2">
           <Field label="Customer name" required upper>
             <input name="customerName" required defaultValue={pick("customerName", base.customerName)} className={input} />
+            {!orderId && base.deskCustomerId ? <input type="hidden" name="deskCustomerId" value={base.deskCustomerId} /> : null}
           </Field>
           <div id="masters-field" className="scroll-mt-24">
             <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted">
@@ -248,6 +252,19 @@ export function OrderEditor({
                 Overdue by {late} {late === 1 ? "day" : "days"}
               </p>
             )}
+          </div>
+        </div>
+        {/* what the paper Order Form has and the app does not: shown to the customer on the contract, never to a master */}
+        <div className="mt-5 border-t border-rule pt-4">
+          <input type="hidden" name="hasOrderForm" value="1" />
+          <h3 className="text-base font-medium">For the customer&apos;s order form</h3>
+          <p className="mb-3 text-sm text-muted">The customer sees these on the contract. The master never does.</p>
+          <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2">
+            {ORDER_FORM_FIELDS.map(([key, label, hint]) => (
+              <Field key={key} label={label} upper>
+                <input name={`of:${key}`} defaultValue={pick(`of:${key}`, base.orderForm?.[key] ?? "")} maxLength={200} placeholder={hint} className={input} />
+              </Field>
+            ))}
           </div>
         </div>
       </div>

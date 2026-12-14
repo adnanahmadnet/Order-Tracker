@@ -49,3 +49,6 @@ Only **two levels** (decided in the meeting): Admin and Master.
   - Hash PINs and rate-limit wrong attempts.
   - Photo files must not be publicly guessable: check the token before serving an image.
 - A master who guesses another token is out of scope but should still see nothing beyond that token's own data.
+
+## The counter tablet (14 Dec 2026)
+Not a third role: the Front desk page is opened by a secret address and can only save a sign-in (name, email, phone, permission to contact). It cannot read anything, and the office can replace the address at any time. Masters never see these details. The review page is a second secret address of the same kind: it can show the contract of the one customer the office is working on, and save a signature for it; nothing else.

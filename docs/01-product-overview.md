@@ -45,7 +45,7 @@ Stages must be **configurable**, not hard-coded.
 - No hard delete in the first versions.
 - Not for ready-made/stock products. **Custom orders only.**
 - Not multi-language, except that the master's screens have an English / Urdu / Bengali / Hindi button (added 16-17 Nov 2026). The office side is English only.
-- Not a public website; no customer-facing access.
+- Not a public website. The one customer-facing part (added 14-15 Dec 2026) is the counter tablet in the shop: a walk-in customer signs in on it (name, phone, email, permission to be contacted) and later reads and signs the contract for their order there. The customer is also saved in the shop's POS. Customers have no account and no link of their own.
 
 ## Delivery constraint
 Anas will not give masters a half-finished product: they have no bandwidth to test. He will test it himself first, with the developers acting as his "colleague". Aim for something **lightweight**, not months of work.

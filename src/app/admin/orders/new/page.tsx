@@ -3,6 +3,8 @@ import { OrderEditor, type CategoryPicker } from "@/components/OrderEditor";
 import { btnPrimary, PageTitle } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { listDesigns } from "@/lib/designs";
+import { deskName, getDeskCustomer } from "@/lib/desk";
+import { DeskContact } from "@/components/DeskContact";
 import { listMasters } from "@/lib/masters";
 import { pickerGroups, templateForItem } from "@/lib/templates";
 import { saveOrderAction } from "../../actions";
@@ -45,13 +47,17 @@ export default async function NewOrder({
     if (m && qty > 0) initial[Number(m[1])] = qty;
   }
 
+  // started from a front desk sign-in (?desk=ID): the name is filled in and the contact details stay with the customer
+  const desk = getDeskCustomer(Number(sp.desk) || 0);
+
   return (
     <div className="space-y-4">
-      <Link href="/admin/customers" className="link inline-flex min-h-11 items-center gap-2 text-base font-medium">
-        <Icon name="arrow" className="h-4 w-4 rotate-180" /> All customers
+      <Link href={desk ? "/admin/front-desk" : "/admin/customers"} className="link inline-flex min-h-11 items-center gap-2 text-base font-medium">
+        <Icon name="arrow" className="h-4 w-4 rotate-180" /> {desk ? "Front desk" : "All customers"}
       </Link>
       <PageTitle icon="customers">New customer</PageTitle>
-      <OrderEditor action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={{ groups, templates, initial }} />
+      {desk && <DeskContact contact={desk} />}
+      <OrderEditor base={desk ? { customerName: deskName(desk), deskCustomerId: desk.id } : undefined} action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={{ groups, templates, initial }} />
     </div>
   );
 }

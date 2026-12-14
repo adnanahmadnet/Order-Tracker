@@ -57,6 +57,11 @@ export const orders = sqliteTable("orders", {
   confirmedAt: ts("confirmed_at"),
   confirmedBy: integer("confirmed_by"),
   masterEditedAt: ts("master_edited_at"), // last time the master changed a field he is allowed to edit
+  // the front desk sign-in this customer was started from (name, email, phone, permission to contact); office only, never on a master screen
+  deskCustomerId: integer("desk_customer_id"),
+  // what the office types for the customer's Order Form (the contract): delivery date range, deposit, mailing address,
+  // city, state, event type, price. Office and customer only, never on a master screen
+  orderForm: text("order_form", { mode: "json" }).$type<Record<string, string>>(),
   createdAt: ts("created_at")
     .notNull()
     .$defaultFn(() => new Date()),
@@ -148,6 +153,7 @@ export type FieldDef = {
   newRow?: boolean; // a text or number box: it starts a new row in the printed measurements
   pictures?: boolean; // text and long text only: the office can add pictures right under this field (for example Embroidery details)
   slip?: boolean; // "On tailor slip": true = printed on it, false = never; missing = only when it is under a Measurements heading
+  contract?: boolean; // "Show on contract": false = left off the contract the customer reviews; missing = shown
 };
 
 // Two levels: main (parentId null) > sub. Templates hang off sub-categories.
@@ -371,6 +377,48 @@ export const stageEvents = sqliteTable("stage_events", {
 });
 
 // Small settings the office sets once (key / value text), for example the office WhatsApp number masters send questions to.
+/**
+ * A walk-in customer who filled in the Front desk page on the counter tablet: contact details and whether we may
+ * contact them. Office only: nothing of this ever reaches a master screen, printout or message.
+ */
+export const deskCustomers = sqliteTable("desk_customers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  firstName: text("first_name").notNull(),
+  lastName: text("last_name").notNull().default(""),
+  email: text("email").notNull().default(""),
+  phone: text("phone").notNull().default(""),
+  // permission to contact: what they answered, and the exact sentence that was on the screen when they did
+  consent: integer("consent", { mode: "boolean" }).notNull().default(false),
+  consentText: text("consent_text").notNull().default(""),
+  // the POS (SalesPlay): the customer's id there once found or created, when we last sent, the last problem (empty =
+  // none), and their store credit as the POS gave it (read only)
+  posId: text("pos_id"),
+  posSyncedAt: ts("pos_synced_at"),
+  posError: text("pos_error"),
+  posPoints: text("pos_points"),
+  createdAt: ts("created_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+/**
+ * A contract a customer signed on the review page: a frozen copy of exactly what was on the screen (the template and
+ * the customer's details at that moment) and the signature picture. Later edits of the customer never change it.
+ */
+export const contracts = sqliteTable("contracts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  orderId: integer("order_id")
+    .notNull()
+    .references(() => orders.id),
+  // { template, data } as drawn when it was signed (see src/lib/contract-template.ts)
+  snapshot: text("snapshot", { mode: "json" }).$type<{ template: unknown; data: unknown }>().notNull(),
+  hash: text("hash").notNull(), // of the snapshot: tells whether the customer's contract changed since
+  signatureKey: text("signature_key").notNull(), // the signature PNG in the uploads folder
+  signedAt: ts("signed_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 export const appSettings = sqliteTable("app_settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),

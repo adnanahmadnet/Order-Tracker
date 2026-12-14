@@ -197,6 +197,34 @@
       "when": 1797129298698,
       "tag": "0027_old_bug",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "6",
+      "when": 1797269130436,
+      "tag": "0028_flashy_shotgun",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1797271563042,
+      "tag": "0029_abnormal_hardball",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1797276009507,
+      "tag": "0030_eager_machine_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1797278099421,
+      "tag": "0031_steep_fabian_cortez",
+      "breakpoints": true
     }
   ]
 }

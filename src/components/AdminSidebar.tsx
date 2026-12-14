@@ -11,7 +11,7 @@ export type SidebarGroup = {
   categories: { templateId: number; name: string; colour: string }[];
 };
 
-type Counts = { photos: number; reminders: number; shipments: number };
+type Counts = { photos: number; reminders: number; shipments: number; desk?: number };
 
 function closeDrawer() {
   // on a phone the menu is a slide-out drawer: close it after choosing a tab
@@ -61,6 +61,8 @@ export function AdminSidebar({
       <nav className="flex flex-1 flex-col gap-0.5" aria-label="Admin menu">
                 {item("/admin", "home", "Home", is("/admin"))}
         {item("/admin/customers", "customers", "Customers", is("/admin/customers", "/admin/orders"))}
+        {item("/admin/front-desk", "clipboard", "Front desk", is("/admin/front-desk"), counts.desk ?? 0)}
+        {item("/admin/contracts", "pencil", "Contracts", is("/admin/contract"))}
         {item("/admin/ordered-items", "box", "Ordered items", is("/admin/ordered-items"))}
         {item("/live", "clock", "Live board", false)}
 

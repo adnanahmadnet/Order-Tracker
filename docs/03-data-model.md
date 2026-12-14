@@ -241,3 +241,18 @@ Not unique any more: it starts again at 1 each New Year (the year comes from `cr
 
 ## master_numbers (13 Dec 2026)
 A master's own number for an order: `master_id`, `order_id`, `number` (one row per master and order; a number is used once per master). Given the first time anything reads it, in the order the orders were sent to him (`src/lib/master-number.ts`). `orders.order_number` stays the office's number.
+
+## desk_customers (14 Dec 2026, migration 0028)
+One row per sign-in on the counter tablet: `first_name`, `last_name`, `email`, `phone`, `consent` (may we contact them), `consent_text` (the sentence as it was shown), `created_at`. `orders.desk_customer_id` points at the sign-in a customer was started from (empty for every other customer; several customers may share one). The tablet's secret address is `desk_token` in `app_settings`. Office only.
+
+## Contract template (14 Dec 2026)
+`app_settings.contract_template`: JSON `{ title, intro, terms, confirmText, show: { orderNumber, contact, eventDate, deliveryDate, notes, pictures } }`. A field of an item form can carry `contract: false` ("Show on contract" switched off; missing = shown). No migration.
+
+## contracts (14 Dec 2026, migration 0029)
+One row per signature: `order_id`, `snapshot` (JSON `{ template, data }`, the contract exactly as the customer read it), `hash` (of what was visible), `signature_key` (a PNG in the uploads folder), `signed_at`. Several per customer are possible. `app_settings`: `review_token` (the review page's secret address) and `review_order_id` (the customer the office put on it; empty = the draft saved last).
+
+## orders.order_form (15 Dec 2026, migration 0030)
+JSON of what the office types for the customer's Order Form: `deliveryRange`, `deposit`, `address`, `city`, `state`, `eventType`, `price` (all free text, empty ones left out). Office and customer only.
+
+## POS columns on desk_customers (15 Dec 2026, migration 0031)
+`pos_id` (the customer's id in the POS), `pos_synced_at`, `pos_error` (the last problem, empty = none), `pos_points` (store credit as the POS gave it, read only). `desk_customers.phone` is now always `+1` and ten digits.

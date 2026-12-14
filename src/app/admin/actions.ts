@@ -33,6 +33,9 @@ import { addReferencePhoto, completeStage, reviewPhoto } from "@/lib/stages";
 import { undoStage } from "@/lib/undo-step";
 import { storeUpload } from "@/lib/photo-upload";
 import { attachDesign } from "@/lib/designs";
+import { getDeskCustomer } from "@/lib/desk";
+import { syncDeskCustomerSoon } from "@/lib/pos-sync";
+import { cleanOrderForm, ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { addStageNote, setInstruction } from "@/lib/history";
 import { refreshItemFromCategory } from "@/lib/item-sync";
 import type { EditorState } from "@/lib/editor-state";
@@ -57,6 +60,8 @@ function parseOrder(f: FormData): OrderInput {
     masterId: masterIds[0] ?? 0,
     masterIds,
     details: str(f, "details"),
+    // the details for the customer's Order Form; a form without these boxes leaves them as they are
+    ...(f.has("hasOrderForm") ? { orderForm: cleanOrderForm(Object.fromEntries(ORDER_FORM_FIELDS.map(([k]) => [k, str(f, `of:${k}`)]))) } : {}),
   };
   if (!input.customerName || !DATE.test(input.myDueDate) || !DATE.test(input.karigarDueDate) || !input.masterId) {
     throw new Error("Please fill customer name, both due dates and choose at least one master.");
@@ -177,6 +182,8 @@ ${v}` : v; // checkboxes send several
       await chooseDesign(f, orderId, it.id, String(it.id), it.snapshot.fields);
     }
     pretranslateOrder(orderId); // the master's Urdu, Bengali and Hindi get ready in the background
+    const fromDesk = getOrder(orderId)?.deskCustomerId;
+    if (fromDesk) syncDeskCustomerSoon(fromDesk); // a changed mailing address goes to the POS customer
     if (!wasSent) {
       if (send && sendOrder(orderId)) redirect(`/admin/customers?notify=new:${orderId}`);
       redirect(`/admin/customers?draft=${orderId}`); // Save draft: back to the list
@@ -197,7 +204,9 @@ ${v}` : v; // checkboxes send several
       keys.push(key);
     }
     if (missing.length && !confirmed) return { nonce, missing, missingKeys, values };
-    const newId = createOrder(input, items, { draft: !send });
+    // started from a front desk sign-in: the customer keeps pointing at it (email, phone, permission to contact)
+    const deskId = Number(f.get("deskCustomerId")) || 0;
+    const newId = createOrder(deskId && getDeskCustomer(deskId) ? { ...input, deskCustomerId: deskId } : input, items, { draft: !send });
     await savePdfs(newId);
     await addNotePictures(newId, f.getAll("pic:notes").filter((x): x is File => x instanceof File));
     const saved = listItems(newId); // in the same order as the items given
@@ -206,6 +215,7 @@ ${v}` : v; // checkboxes send several
       await chooseDesign(f, newId, saved[n].id, key, saved[n].snapshot.fields);
     }
     pretranslateOrder(newId);
+    if (deskId && getDeskCustomer(deskId)) syncDeskCustomerSoon(deskId); // the mailing address goes to the POS customer
     redirect(send ? `/admin/customers?notify=new:${newId}` : `/admin/customers?draft=${newId}`);
   }
   redirect(orderId ? `/admin/customers?notify=updated:${orderId}` : "/admin/customers");
