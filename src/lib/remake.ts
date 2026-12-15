@@ -37,7 +37,7 @@ export function remakeItems(orderId: number, itemIds: number[], reason: string):
       if (sent.length) tx.update(shipmentItems).set({ returnedAt: now }).where(and(eq(shipmentItems.itemId, item.id), inArray(shipmentItems.shipmentId, sent), isNull(shipmentItems.returnedAt))).run();
       const drafts = tx.select({ id: shipments.id }).from(shipments).where(eq(shipments.status, "draft")).all().map((x) => x.id);
       if (drafts.length) tx.delete(shipmentItems).where(and(eq(shipmentItems.itemId, item.id), inArray(shipmentItems.shipmentId, drafts))).run();
-      tx.update(orderItems).set({ remadeAt: now }).where(eq(orderItems.id, item.id)).run();
+      tx.update(orderItems).set({ remadeAt: now, arrivedAt: null, customerToldAt: null }).where(eq(orderItems.id, item.id)).run();
       addEvent({ orderId, itemId: item.id, kind: "remade", by: "admin", text: why }, tx);
     }
 

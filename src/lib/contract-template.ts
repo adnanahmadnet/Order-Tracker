@@ -134,6 +134,28 @@ export const SAMPLE_CONTRACT: ContractData = {
 };
 
 /**
+ * The ordered items with the rows that show: without pictures, a row that only had pictures has nothing left, and a
+ * heading may be left with nothing under it. Shared by the on-screen form and the PDF.
+ */
+export function shownItems(t: ContractTemplate, d: ContractData): ContractItem[] {
+  return d.items
+    .map((it) => ({
+      ...it,
+      rows: it.rows
+        .filter((r) => r.kind === "heading" || r.value || (t.show.pictures && r.photoIds.length > 0))
+        .filter((r, i, all) => r.kind !== "heading" || all[i + 1]?.kind === "field"),
+    }))
+    .filter((it) => it.rows.length > 0);
+}
+
+/** "Custom Order Items": every item type the shop makes, with how many this customer ordered (0 = not ticked). */
+export function tickedKinds(d: ContractData): { name: string; count: number }[] {
+  const ordered = new Map<string, number>();
+  for (const it of d.items) ordered.set(it.kind || it.label, (ordered.get(it.kind || it.label) ?? 0) + 1);
+  return [...new Set([...(d.catalog ?? []), ...ordered.keys()])].map((name) => ({ name, count: ordered.get(name) ?? 0 }));
+}
+
+/**
  * Only what the customer can actually see on the contract: details the template hides are left out. Used to tell whether
  * a contract changed since it was signed, so editing something hidden (the office's notes, say) does not count.
  */

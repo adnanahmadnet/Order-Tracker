@@ -46,6 +46,18 @@ export function usPhone(raw: unknown): string | null {
   return digits.length === 10 ? `+1${digits}` : null;
 }
 
+/**
+ * A customer's phone as the office types it: a US number as above, or any other with + and its country code
+ * ("+92 300 1234567"), because WhatsApp needs the country. "" when empty, null when it is neither.
+ */
+export function officePhone(raw: unknown): string | null {
+  const typed = String(raw ?? "").trim();
+  if (!typed) return "";
+  const digits = typed.replace(/\D/g, "");
+  if (typed.startsWith("+") && !digits.startsWith("1")) return /^[\d\s()+.-]+$/.test(typed) && digits.length >= 8 && digits.length <= 15 ? `+${digits}` : null;
+  return usPhone(typed);
+}
+
 const tidy = (v: unknown, max: number) => String(v ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

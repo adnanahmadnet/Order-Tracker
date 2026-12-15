@@ -2,11 +2,12 @@ import Link from "next/link";
 import { setReviewOrderAction } from "@/app/admin/contract/actions";
 import { contractState, reviewTarget } from "@/lib/review";
 import { Icon } from "./Icon";
+import { PrintButton } from "./PrintButton";
 import { btnSecondary, fmtDate } from "./ui";
 
 /**
  * On the office's customer page: where this customer's contract stands (not signed, confirmed, or changed since it was
- * signed), a button to put it on the review page, and a link to what was signed.
+ * signed), Print and Download for the Order Form, a button to put it on the review page, and a link to what was signed.
  */
 export function ContractBox({ orderId, canShow }: { orderId: number; canShow: boolean }) {
   const { status, latest } = contractState(orderId);
@@ -22,6 +23,10 @@ export function ContractBox({ orderId, canShow }: { orderId: number; canShow: bo
       {latest && <span className="text-muted">Signed {fmtDate(latest.signedAt)}</span>}
       {status !== "signed" && showing && <span className="badge badge-lg badge-accent">On the review page now</span>}
       <span className="flex flex-wrap gap-2 sm:ms-auto">
+        <PrintButton pdfUrl={`/api/admin/orders/${orderId}/order-form?view=1`} label="Print Order Form" primary={false} />
+        <a href={`/api/admin/orders/${orderId}/order-form`} className={btnSecondary}>
+          Download Order Form
+        </a>
         {latest && (
           <Link href={`/admin/contracts/${latest.id}`} className={btnSecondary}>
             See signed contract

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ContractSheet } from "@/components/ContractSheet";
 import { Icon } from "@/components/Icon";
 import { PrintButton } from "@/components/PrintButton";
-import { PageTitle, fmtDate } from "@/components/ui";
+import { PageTitle, btnSecondary, fmtDate } from "@/components/ui";
 import { getContract } from "@/lib/review";
 
 const photoUrl = (id: number, thumb?: boolean) => `/api/admin/photos/${id}${thumb ? "?thumb=1" : ""}`;
@@ -27,7 +27,10 @@ export default async function SignedContract({ params }: { params: Promise<{ id:
           <Link href={`/admin/orders/${c.orderId}`} className="btn btn-quiet h-auto min-h-11 px-5 py-2 text-base">
             Open customer
           </Link>
-          <PrintButton />
+          <PrintButton pdfUrl={`/api/admin/contracts/${c.id}/pdf?view=1`} label="Print Order Form" />
+          <a href={`/api/admin/contracts/${c.id}/pdf`} className={btnSecondary}>
+            Download Order Form
+          </a>
         </div>
       </div>
       <div className="panel max-w-3xl sm:p-8 print:max-w-none print:border-0 print:p-0">

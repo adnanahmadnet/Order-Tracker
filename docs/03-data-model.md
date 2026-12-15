@@ -256,3 +256,6 @@ JSON of what the office types for the customer's Order Form: `deliveryRange`, `d
 
 ## POS columns on desk_customers (15 Dec 2026, migration 0031)
 `pos_id` (the customer's id in the POS), `pos_synced_at`, `pos_error` (the last problem, empty = none), `pos_points` (store credit as the POS gave it, read only). `desk_customers.phone` is now always `+1` and ten digits.
+
+## Customer phone and arrived items (15 Dec 2026, migration 0032)
+`orders.customer_phone` (typed by the office, `+` and digits; empty = the front desk number), `order_items.arrived_at` (the office received and checked the sent item) and `order_items.customer_told_at` (the WhatsApp message was opened). Office only; a remake or Take back clears the two item times.

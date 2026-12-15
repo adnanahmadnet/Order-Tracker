@@ -279,11 +279,17 @@ The Masters page shows each master as a card: name and status, progress (items, 
 
 ## Contracts (15 Dec 2026)
 - **Office page** Contracts (sidebar): the Review page panel, search, tabs All / Waiting / Approved / Changed, and a card per customer with See signed contract and Show on review page. The contract template is opened from a button on this page.
-- **Signed contract page:** the frozen copy with the signature, Open customer and Print.
+- **Signed contract page:** the frozen copy with the signature, Open customer, Print Order Form and Download Order Form (PDF).
 - **Customers list:** "Customer confirmed" or "Changed since signing" next to the name.
 
 ## Order Form look of the contract (15 Dec 2026)
 - The contract follows the shop's paper Order Form (see business rule 111). The customer form in the office has a section "For the customer's order form" with seven boxes: Delivery date range, Deposit, Mailing address, City, State, Event type, Price.
+- **Print Order Form** and **Download Order Form** are in the contract box on each customer's page: the signed copy while nothing changed since, otherwise today's details with empty signature and date lines.
+
+## Items arrived (15 Dec 2026)
+- On a customer's page in the office, once items were sent: tick the items received and checked, read the message, press **Send WhatsApp to customer**. WhatsApp opens with the text ready. The page remembers when each item arrived and when the customer was told; "I did not send it" takes the last one back.
+- **Shipments** shows "Arrived, customer not told" or "Customer told <day>" next to each customer.
+- The customer form has a **Customer phone** box (filled from the front desk when there is one).
 
 ## POS (15 Dec 2026)
 - The tablet form needs a phone number (10 digits); the email is optional.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { toldState } from "@/lib/arrived";
 import { markShipmentsSeen, submittedShipmentsForAdmin } from "@/lib/shipping";
 import { EmptyState, btnSecondary, fmtDate, input, PageTitle } from "@/components/ui";
 import { SearchBox } from "@/components/SearchBox";
@@ -11,13 +12,25 @@ type Row = ReturnType<typeof submittedShipmentsForAdmin>[number];
 
 /** The items of a shipment, grouped by customer (one shipment can hold several customers, with one bill). */
 function byCustomer(s: Row) {
-  const groups = new Map<number, { orderId: number; orderNumber: number; customerName: string; designNumber: string | null; labels: string[] }>();
+  const groups = new Map<number, { orderId: number; orderNumber: number; customerName: string; designNumber: string | null; labels: string[]; itemIds: number[] }>();
   for (const i of s.items) {
-    const g = groups.get(i.orderId) ?? { orderId: i.orderId, orderNumber: i.orderNumber, customerName: i.customerName, designNumber: i.designNumber, labels: [] };
+    const g = groups.get(i.orderId) ?? { orderId: i.orderId, orderNumber: i.orderNumber, customerName: i.customerName, designNumber: i.designNumber, labels: [], itemIds: [] };
     g.labels.push(i.label);
+    if (!i.returned) g.itemIds.push(i.itemId); // one that went back is not here any more
     groups.set(i.orderId, g);
   }
   return [...groups.values()];
+}
+
+/** Where a customer's items of a shipment stand: told, or arrived and still to tell (from the customer page's Items arrived box). */
+function ToldTag({ itemIds }: { itemIds: number[] }) {
+  const s = toldState(itemIds);
+  if (!s) return null;
+  return s === "waiting" ? (
+    <span className="rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-medium text-amber-800">Arrived, customer not told</span>
+  ) : (
+    <span className="rounded-lg bg-ok-soft px-2 py-0.5 text-sm font-medium text-ok">Customer told {s}</span>
+  );
 }
 
 /**
@@ -84,6 +97,7 @@ export default async function Shipments({ searchParams }: { searchParams: Promis
                       #{g.orderNumber} {g.customerName}
                     </Link>
                     {g.designNumber && <span className="text-base text-muted">Design: {g.designNumber}</span>}
+                    <ToldTag itemIds={g.itemIds} />
                     <span className="ml-auto flex flex-wrap gap-2">
                       {g.labels.map((l) => (
                         <span key={l} className="rounded-full border border-rule-2 bg-paper-3/60 px-3 py-0.5 text-base">

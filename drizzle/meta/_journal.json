@@ -225,6 +225,13 @@
       "when": 1797278099421,
       "tag": "0031_steep_fabian_cortez",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1797360275137,
+      "tag": "0032_lumpy_luke_cage",
+      "breakpoints": true
     }
   ]
 }

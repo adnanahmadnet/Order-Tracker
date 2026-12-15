@@ -31,6 +31,7 @@ export type CategoryPicker = {
 };
 type Base = {
   customerName?: string;
+  customerPhone?: string | null; // typed by the office, else from the front desk sign-in
   myDueDate?: string;
   karigarDueDate?: string;
   eventDate?: string | null;
@@ -253,6 +254,9 @@ export function OrderEditor({
               </p>
             )}
           </div>
+          <Field label="Customer phone (the master never sees this)" upper>
+            <input type="tel" name="customerPhone" defaultValue={pick("customerPhone", base.customerPhone ?? "")} maxLength={30} placeholder="713-555-0123" className={input} />
+          </Field>
         </div>
         {/* what the paper Order Form has and the app does not: shown to the customer on the contract, never to a master */}
         <div className="mt-5 border-t border-rule pt-4">

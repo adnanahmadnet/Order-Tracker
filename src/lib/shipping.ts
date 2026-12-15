@@ -357,6 +357,7 @@ export function takeBackItem(orderId: number, itemId: number): TakeBackResult {
     if (!line) return "not-sent";
     const now = new Date();
     tx.update(shipmentItems).set({ returnedAt: now }).where(eq(shipmentItems.id, line.id)).run();
+    tx.update(orderItems).set({ arrivedAt: null, customerToldAt: null }).where(eq(orderItems.id, itemId)).run();
     tx.update(orders)
       .set({ status: "active", closedAt: null, changedForMasterAt: now, updatedAt: now })
       .where(eq(orders.id, orderId))

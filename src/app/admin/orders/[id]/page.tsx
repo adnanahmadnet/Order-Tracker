@@ -8,6 +8,9 @@ import { listDesigns } from "@/lib/designs";
 import { getDeskCustomer } from "@/lib/desk";
 import { DeskContact } from "@/components/DeskContact";
 import { ContractBox } from "@/components/ContractBox";
+import { ArrivedBox } from "@/components/ArrivedBox";
+import { arrivals, customerPhone } from "@/lib/arrived";
+import { waLink } from "@/lib/whatsapp";
 import { OrderEditor } from "@/components/OrderEditor";
 import { getOrder, listItems } from "@/lib/orders";
 import { assignedMasterIds } from "@/lib/assign";
@@ -124,6 +127,8 @@ export default async function EditOrder({
   const remadeAt = new Map(items.map((i) => [i.id, i.remadeAt?.getTime() ?? null]));
   const returnedWhy = (itemId: number, at: Date | null) => (at && remadeAt.get(itemId) === at.getTime() ? "sent back for a remake" : "taken back");
   const canTakeBack = order.status === "active" || order.status === "completed";
+  const arrived = arrivals(order.id); // the sent items, each with when it reached the shop
+  const phone = customerPhone(order);
   const history = orderHistory(order.id);
   const canRemake = order.status !== "cancelled" && !(order.status === "archived" && order.archivedFrom === "cancelled");
   const templates = pickerGroups().flatMap((g) => g.items.map((t) => ({ ...t, group: g.name })));
@@ -202,6 +207,9 @@ export default async function EditOrder({
           ))}
         </div>
       )}
+      {arrived.length > 0 && (
+        <ArrivedBox orderId={order.id} customerName={order.customerName} arrivals={arrived} waBase={waLink(phone, "")} phone={phone} mayContact={desk ? desk.consent : null} />
+      )}
       {/* Remake items and History side by side (one under the other on a phone) */}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
         {canRemake && (
@@ -254,7 +262,7 @@ export default async function EditOrder({
             openItem={openItem} // came from a design number on the Customers list: that item opens and is scrolled to
             action={saveOrderAction}
             masters={masters.map((m) => ({ id: m.id, name: m.name }))}
-            base={{ ...order, masterIds: assigned }}
+            base={{ ...order, customerPhone: phone, masterIds: assigned }}
             items={editorItems}
             orderId={order.id}
             submitLabel="Save changes"

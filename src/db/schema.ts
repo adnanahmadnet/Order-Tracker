@@ -59,6 +59,8 @@ export const orders = sqliteTable("orders", {
   masterEditedAt: ts("master_edited_at"), // last time the master changed a field he is allowed to edit
   // the front desk sign-in this customer was started from (name, email, phone, permission to contact); office only, never on a master screen
   deskCustomerId: integer("desk_customer_id"),
+  // the customer's phone as the office typed it ("+17135550123"); empty = the one from the front desk sign-in. Office only
+  customerPhone: text("customer_phone"),
   // what the office types for the customer's Order Form (the contract): delivery date range, deposit, mailing address,
   // city, state, event type, price. Office and customer only, never on a master screen
   orderForm: text("order_form", { mode: "json" }).$type<Record<string, string>>(),
@@ -239,6 +241,9 @@ export const orderItems = sqliteTable("order_items", {
   designId: integer("design_id"),
   // the office switched this item's design number off on the Customers list
   hideDesign: integer("hide_design", { mode: "boolean" }).notNull().default(false),
+  // the office received the sent item at the shop and checked it / opened the WhatsApp message that tells the customer
+  arrivedAt: ts("arrived_at"),
+  customerToldAt: ts("customer_told_at"),
 });
 
 // ---------------------------------------------------------------- Phase 3

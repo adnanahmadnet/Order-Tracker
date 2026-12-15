@@ -22,6 +22,7 @@ export type OrderInput = {
   details: string;
   orderForm?: Record<string, string> | null; // the Order Form details (delivery date range, deposit, address, price...); left out = unchanged
   deskCustomerId?: number | null; // the front desk sign-in this customer was started from; left out = unchanged
+  customerPhone?: string | null; // typed by the office, see customerPhone() in arrived.ts; left out = unchanged
   designNumber?: string; // the order's own Design Number (kept in capitals); not on the office form any more: left out = unchanged
 };
 

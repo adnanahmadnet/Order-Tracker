@@ -2,6 +2,7 @@ import { and, asc, desc, eq, isNull, ne } from "drizzle-orm";
 import { db } from "@/db";
 import { orders, photos } from "@/db/schema";
 import { cleanOrderForm, cleanTemplate, DEFAULT_TEMPLATE, type ContractData, type ContractItem, type ContractRow, type ContractTemplate } from "./contract-template";
+import { customerPhone } from "./arrived";
 import { getDeskCustomer } from "./desk";
 import { displayValue, noteKey } from "./items";
 import { orderNo } from "./order-no";
@@ -83,7 +84,7 @@ export function buildContract(orderId: number): ContractData | null {
     orderNumber: orderNo(order.orderNumber, order.createdAt),
     customerName: order.customerName,
     email: desk?.email ?? "",
-    phone: desk?.phone ?? "",
+    phone: customerPhone(order),
     eventDate: inWords(order.eventDate),
     deliveryDate: inWords(order.myDueDate),
     notes: order.details.trim(),

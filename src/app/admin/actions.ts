@@ -33,7 +33,7 @@ import { addReferencePhoto, completeStage, reviewPhoto } from "@/lib/stages";
 import { undoStage } from "@/lib/undo-step";
 import { storeUpload } from "@/lib/photo-upload";
 import { attachDesign } from "@/lib/designs";
-import { getDeskCustomer } from "@/lib/desk";
+import { getDeskCustomer, officePhone } from "@/lib/desk";
 import { syncDeskCustomerSoon } from "@/lib/pos-sync";
 import { cleanOrderForm, ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { addStageNote, setInstruction } from "@/lib/history";
@@ -67,7 +67,10 @@ function parseOrder(f: FormData): OrderInput {
     throw new Error("Please fill customer name, both due dates and choose at least one master.");
   }
   if (input.eventDate && !DATE.test(input.eventDate)) throw new Error("The event date is not a valid date.");
-  return input;
+  if (!f.has("customerPhone")) return input; // a form without the box leaves the number as it is
+  const phone = officePhone(f.get("customerPhone"));
+  if (phone === null) throw new Error("Write the customer phone as 10 digits, or with + and the country code.");
+  return { ...input, customerPhone: phone || null };
 }
 
 /** Stores the pictures chosen in the form for each picture field of one item, as reference pictures. A bad file is skipped. */

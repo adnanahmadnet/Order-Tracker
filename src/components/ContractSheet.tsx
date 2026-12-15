@@ -1,4 +1,4 @@
-import type { ContractData, ContractTemplate } from "@/lib/contract-template";
+import { shownItems, tickedKinds, type ContractData, type ContractTemplate } from "@/lib/contract-template";
 
 /** One line of the form: the name, then the answer on a ruled line (the line stays when there is no answer, like paper). */
 function Line({ label, value, className = "" }: { label: string; value?: string; className?: string }) {
@@ -27,7 +27,7 @@ function Tick({ on, label }: { on: boolean; label: string }) {
  * The contract as the customer reads it, laid out like the shop's paper Order Form: delivery range and deposit on top,
  * the title, the customer's details on ruled lines, "Custom Order Items" as tick boxes, each ordered item with its
  * fields, the price, notes and terms. No hooks, so the template page (live preview), the review page and the signed
- * copy all draw it. `photoUrl` gives the address of a picture; `children` go at the end (the signature).
+ * copy all draw it. The PDF (`src/lib/contract-pdf.tsx`) is drawn apart: make a layout change in both. `photoUrl` gives the address of a picture; `children` go at the end (the signature).
  */
 export function ContractSheet({
   template: t,
@@ -55,20 +55,8 @@ export function ContractSheet({
       </div>
     ) : null;
 
-  const items = data.items
-    .map((it) => ({
-      ...it,
-      // without pictures, a row that only had pictures has nothing left to show, and a heading may be left with nothing under it
-      rows: it.rows
-        .filter((r) => r.kind === "heading" || r.value || (show.pictures && r.photoIds.length > 0))
-        .filter((r, i, all) => r.kind !== "heading" || all[i + 1]?.kind === "field"),
-    }))
-    .filter((it) => it.rows.length > 0);
-
-  // "Custom Order Items": every item type the shop makes, ticked when this customer ordered it (with how many)
-  const ordered = new Map<string, number>();
-  for (const it of data.items) ordered.set(it.kind || it.label, (ordered.get(it.kind || it.label) ?? 0) + 1);
-  const kinds = [...new Set([...(data.catalog ?? []), ...ordered.keys()])];
+  const items = shownItems(t, data);
+  const kinds = tickedKinds(data);
 
   const section = "max-w-none border-b border-ink/30 pb-1 text-lg font-medium underline underline-offset-4";
   return (
@@ -104,7 +92,7 @@ export function ContractSheet({
           {show.itemList && kinds.length > 0 && (
             <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
               {kinds.map((k) => (
-                <Tick key={k} on={ordered.has(k)} label={(ordered.get(k) ?? 0) > 1 ? `${k} x ${ordered.get(k)}` : k} />
+                <Tick key={k.name} on={k.count > 0} label={k.count > 1 ? `${k.name} x ${k.count}` : k.name} />
               ))}
             </div>
           )}

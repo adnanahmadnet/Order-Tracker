@@ -55,7 +55,7 @@ const s = StyleSheet.create({
  * printed at (printPx), so a bigger printed picture gets more pixels and stays as sharp on paper. It was 700 px for
  * every picture until 8 Dec 2026, which printed blurred. A picture stored smaller is not enlarged.
  */
-async function jpeg(photoId: number, px: number): Promise<Buffer | null> {
+export async function jpeg(photoId: number, px: number): Promise<Buffer | null> {
   const p = getPhoto(photoId);
   const data = p ? await get(p.fileKey) : null;
   return data ? sharp(data).resize({ width: px, height: px, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer() : null;

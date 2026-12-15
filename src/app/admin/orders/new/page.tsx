@@ -57,7 +57,7 @@ export default async function NewOrder({
       </Link>
       <PageTitle icon="customers">New customer</PageTitle>
       {desk && <DeskContact contact={desk} />}
-      <OrderEditor base={desk ? { customerName: deskName(desk), deskCustomerId: desk.id } : undefined} action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={{ groups, templates, initial }} />
+      <OrderEditor base={desk ? { customerName: deskName(desk), customerPhone: desk.phone, deskCustomerId: desk.id } : undefined} action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={{ groups, templates, initial }} />
     </div>
   );
 }

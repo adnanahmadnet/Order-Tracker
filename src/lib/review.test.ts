@@ -105,6 +105,31 @@ describe("the review page", () => {
     expect(r.contractState(id).status).toBe("changed");
   });
 
+  it("prints the Order Form: today's details to sign on paper, the signed copy while nothing changed", async () => {
+    const pdf = await import("./contract-pdf");
+    const id = order("Printer");
+    expect(pdf.orderFormFor(999999)).toBeNull();
+    expect(pdf.orderFormFor(id)!.signed).toBeUndefined();
+    const blank = await pdf.orderFormResponse(pdf.orderFormFor(id)!, false);
+    const no = o.getOrder(id)!.orderNumber;
+    expect(blank.headers.get("content-disposition")).toBe(`attachment; filename="order-form-${no}.pdf"`);
+    const images = async (res: Response) => (Buffer.from(await res.arrayBuffer()).toString("latin1").match(/\/Subtype \/Image/g) ?? []).length;
+    expect(await images(blank)).toBe(0); // no signature on it
+
+    r.setReviewOrder(id);
+    await r.signContract(id, r.currentReview()!.hash, signature);
+    const form = pdf.orderFormFor(id)!;
+    expect(form.signed?.id).toBe(r.listContracts(id)[0].id);
+    const signed = await pdf.orderFormResponse(form, true);
+    expect(signed.headers.get("content-disposition")).toBe(`inline; filename="order-form-${no}-signed.pdf"`);
+    expect(await images(signed)).toBeGreaterThan(0);
+
+    // changed since: today's details again, without the old signature
+    o.updateOrder(id, input("Printer Khan"));
+    expect(pdf.orderFormFor(id)).toMatchObject({ data: { customerName: "Printer Khan" } });
+    expect(pdf.orderFormFor(id)!.signed).toBeUndefined();
+  });
+
   it("shows only the pictures of the customer on the page, and a deleted draft takes its contracts along", async () => {
     const id = order("Pictures");
     r.setReviewOrder(id);
