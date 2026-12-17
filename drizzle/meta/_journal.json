@@ -232,6 +232,20 @@
       "when": 1797360275137,
       "tag": "0032_lumpy_luke_cage",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "6",
+      "when": 1797521069925,
+      "tag": "0033_dark_cobalt_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "6",
+      "when": 1797528818978,
+      "tag": "0034_certain_nemesis",
+      "breakpoints": true
     }
   ]
 }

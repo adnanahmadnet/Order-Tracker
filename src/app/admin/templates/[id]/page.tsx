@@ -74,6 +74,7 @@ export default async function CategoryBuilder({
           ...(f.newRow ? { newRow: true } : {}),
           ...(f.slip !== undefined ? { slip: f.slip } : {}),
           ...(f.contract === false ? { contract: false } : {}),
+          ...(f.check === true ? { check: true } : {}),
           unit: f.unit ?? "",
           options: (f.options ?? []).join("\n"),
         }))}
@@ -99,6 +100,7 @@ export default async function CategoryBuilder({
                 ...(f.newRow ? { newRow: true } : {}),
                 ...(f.slip !== undefined ? { slip: f.slip } : {}),
           ...(f.contract === false ? { contract: false } : {}),
+          ...(f.check === true ? { check: true } : {}),
                 unit: f.unit ?? "",
                 options: (f.options ?? []).join("\n"),
               })),

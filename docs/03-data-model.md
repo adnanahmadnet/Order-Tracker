@@ -259,3 +259,7 @@ JSON of what the office types for the customer's Order Form: `deliveryRange`, `d
 
 ## Customer phone and arrived items (15 Dec 2026, migration 0032)
 `orders.customer_phone` (typed by the office, `+` and digits; empty = the front desk number), `order_items.arrived_at` (the office received and checked the sent item) and `order_items.customer_told_at` (the WhatsApp message was opened). Office only; a remake or Take back clears the two item times.
+
+## Receiving (17 Dec 2026, migration 0033)
+`receivers` (name, token, pin_hash, session_secret, active) are the receiving employees. `item_checks` holds what he found: one row per item and box (`item_id`, `field_key`, `received`, `note` = what he wrote with Raise issue (migration 0034), `receiver_id`, `checked_at`, `resolved_at`). A field in an item form can carry `check: true` ("Check when it arrives"). Whether a row is a difference is worked out when it is read, against the item's current answer. A row with `field_key` = `__missing` is not a box: it says the whole item was not in the box (its `note` = his words); it is deleted when the item is received, taken back from the shipment or remade.
+

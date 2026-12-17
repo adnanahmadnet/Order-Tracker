@@ -1,0 +1,1 @@
+ALTER TABLE `item_checks` ADD `note` text DEFAULT '' NOT NULL;

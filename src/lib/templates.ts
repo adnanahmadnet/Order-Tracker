@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { isAuto, isDisplayOnly, parseOptions } from "./items";
-import { contractEligible, slipEligible, underMeasurements, withoutSlip } from "./slip-fields";
+import { checkEligible, contractEligible, slipEligible, underMeasurements, withoutSlip } from "./slip-fields";
 import {
   categories,
   templates,
@@ -281,6 +281,7 @@ export type BuilderRow = {
   newRow?: boolean; // a text or number box starts a new printed row
   slip?: boolean; // "On tailor slip" (left out = the default: on under a Measurements heading)
   contract?: boolean; // "Show on contract" (only false is kept: shown is the default)
+  check?: boolean; // "Check when it arrives" (only true is kept: not checked is the default)
 };
 
 /** Turn submitted builder rows into field definitions. Rows with no label are dropped. */
@@ -309,6 +310,7 @@ export function rowsToFields(rows: BuilderRow[]): FieldDef[] {
     if (type === "heading" && Number.isInteger(per) && per >= 1 && per <= 10) def.perRow = per;
     if (r.newRow === true && (type === "text" || type === "number")) def.newRow = true;
     if (r.contract === false && contractEligible(type)) def.contract = false;
+    if (r.check === true && checkEligible(type)) def.check = true;
     out.push(def);
     slips.push(typeof r.slip === "boolean" && slipEligible(type) ? r.slip : undefined);
   }
@@ -359,6 +361,7 @@ export type BuilderField = {
   newRow?: boolean;
   slip?: boolean;
   contract?: boolean;
+  check?: boolean;
   unit?: string;
   options?: string; // one choice per line
 };
@@ -391,6 +394,7 @@ export function fieldsFromBuilder(json: string): FieldDef[] {
       newRow: f?.newRow === true,
       slip: typeof f?.slip === "boolean" ? f.slip : undefined,
       contract: f?.contract === false ? false : undefined,
+      check: f?.check === true ? true : undefined,
     })),
   );
 }

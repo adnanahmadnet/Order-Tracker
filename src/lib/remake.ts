@@ -1,7 +1,8 @@
 import { and, asc, eq, inArray, isNull, min } from "drizzle-orm";
 import { db } from "@/db";
-import { itemStages, orderItems, orders, shipmentItems, shipments, stageEvents } from "@/db/schema";
+import { itemChecks, itemStages, orderItems, orders, shipmentItems, shipments, stageEvents } from "@/db/schema";
 import { addEvent } from "./history";
+import { MISSING_KEY } from "./receiving-compare";
 
 export type RemakeResult = { ok: true; count: number } | { ok: false; reason: "no-reason" | "no-items" | "not-found" | "cancelled" };
 
@@ -38,6 +39,7 @@ export function remakeItems(orderId: number, itemIds: number[], reason: string):
       const drafts = tx.select({ id: shipments.id }).from(shipments).where(eq(shipments.status, "draft")).all().map((x) => x.id);
       if (drafts.length) tx.delete(shipmentItems).where(and(eq(shipmentItems.itemId, item.id), inArray(shipmentItems.shipmentId, drafts))).run();
       tx.update(orderItems).set({ remadeAt: now, arrivedAt: null, customerToldAt: null }).where(eq(orderItems.id, item.id)).run();
+      tx.delete(itemChecks).where(and(eq(itemChecks.itemId, item.id), eq(itemChecks.fieldKey, MISSING_KEY))).run(); // "not in the box" was about the old shipment
       addEvent({ orderId, itemId: item.id, kind: "remade", by: "admin", text: why }, tx);
     }
 

@@ -10,6 +10,8 @@ import { DeskContact } from "@/components/DeskContact";
 import { ContractBox } from "@/components/ContractBox";
 import { ArrivedBox } from "@/components/ArrivedBox";
 import { arrivals, customerPhone } from "@/lib/arrived";
+import { issues as receivingIssues } from "@/lib/receiving";
+import { resolveIssueAction } from "@/app/admin/receiving/actions";
 import { waLink } from "@/lib/whatsapp";
 import { OrderEditor } from "@/components/OrderEditor";
 import { getOrder, listItems } from "@/lib/orders";
@@ -128,6 +130,7 @@ export default async function EditOrder({
   const returnedWhy = (itemId: number, at: Date | null) => (at && remadeAt.get(itemId) === at.getTime() ? "sent back for a remake" : "taken back");
   const canTakeBack = order.status === "active" || order.status === "completed";
   const arrived = arrivals(order.id); // the sent items, each with when it reached the shop
+  const found = receivingIssues(true).filter((x) => x.orderId === order.id); // differences the receiving employee found
   const phone = customerPhone(order);
   const history = orderHistory(order.id);
   const canRemake = order.status !== "cancelled" && !(order.status === "archived" && order.archivedFrom === "cancelled");
@@ -209,6 +212,36 @@ export default async function EditOrder({
       )}
       {arrived.length > 0 && (
         <ArrivedBox orderId={order.id} customerName={order.customerName} arrivals={arrived} waBase={waLink(phone, "")} phone={phone} mayContact={desk ? desk.consent : null} />
+      )}
+      {found.length > 0 && (
+        <div className="space-y-2 rounded-2xl border border-bad/40 bg-bad-soft p-4">
+          <h2 className="text-lg font-semibold">Issues raised when it arrived</h2>
+          <ul className="space-y-2">
+            {found.map((x) => (
+              <li key={x.checkId} className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="min-w-0 flex-1 text-base">
+                  {x.missing ? (
+                    <>
+                      <b><bdi>{x.item}</bdi></b>: <b className="text-bad">not in the box</b> (sent by the master, not found when it arrived)
+                    </>
+                  ) : (
+                    <>
+                      <b><bdi>{x.item}</bdi></b>, <bdi>{x.label}</bdi>: ordered <b>{x.ordered}</b>
+                      {x.received && <>, received <b className="text-bad">{x.received}</b></>}
+                    </>
+                  )}
+                  {x.note && <span className="block whitespace-pre-wrap text-bad">&ldquo;<bdi>{x.note}</bdi>&rdquo;</span>}
+                </p>
+                <form action={resolveIssueAction}>
+                  <input type="hidden" name="checkId" value={x.checkId} />
+                  <input type="hidden" name="on" value="1" />
+                  <input type="hidden" name="back" value={`/admin/orders/${order.id}`} />
+                  <button className="btn btn-quiet min-h-10 px-4">Dealt with</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {/* Remake items and History side by side (one under the other on a phone) */}
       <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">

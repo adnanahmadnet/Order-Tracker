@@ -23,7 +23,7 @@ import type { PrintLayout } from "@/db/schema";
 import { PrintSlips } from "./PrintSlips";
 import { duplicateFieldNames } from "@/lib/items";
 import { KEEP_KINDS, canChangeKind, kindPatch } from "@/lib/field-kinds";
-import { contractEligible, onContract, onSlip, slipEligible, underMeasurements } from "@/lib/slip-fields";
+import { checkEligible, contractEligible, onContract, onSlip, slipEligible, underMeasurements } from "@/lib/slip-fields";
 import { Icon } from "./Icon";
 import { btnDanger, btnPrimary, btnSecondary, input, select, textarea } from "./ui";
 
@@ -46,6 +46,7 @@ export type BField = {
   newRow?: boolean; // a text or number box starts a new printed row
   slip?: boolean; // "On tailor slip": set by the office; left out = on when under a Measurements heading
   contract?: boolean; // "Show on contract": false = left off the customer's contract; left out = shown
+  check?: boolean; // "Check when it arrives": true = the receiving employee checks it; left out = not checked
 };
 /** How many measurement boxes go in one row of the printout (the tailor's sheet has 7 in the first row and 5 in the second). */
 function PerRow({ value, onChange }: { value?: number; onChange: (v: number | undefined) => void }) {
@@ -270,6 +271,7 @@ function FieldCard({
               {f.pictures && <span className="rounded bg-secondary/15 px-1.5 text-secondary">Pictures</span>}
               {slipOn && <span className="rounded bg-ok/15 px-1.5 text-ok">On tailor slip</span>}
               {contractEligible(f.type) && f.contract === false && <span className="rounded bg-paper-3 px-1.5 text-muted">Not on contract</span>}
+              {checkEligible(f.type) && f.check === true && <span className="rounded bg-ok/15 px-1.5 text-ok">Checked on arrival</span>}
             </span>
           </span>
           <Icon name="chevron" className={`h-4 w-4 shrink-0 transition-transform ${selected ? "rotate-180" : ""}`} />
@@ -313,6 +315,12 @@ function FieldCard({
                   <p className="-mt-2 text-sm opacity-70">Fields under Measurements are on it unless you switch them off.</p>
                 </>
               )}
+            </>
+          )}
+          {checkEligible(f.type) && (
+            <>
+              <Toggle label="Check when it arrives" checked={f.check === true} onChange={(v) => onChange({ check: v })} />
+              <p className="-mt-2 text-sm opacity-70">The receiving employee checks it and can raise an issue.</p>
             </>
           )}
           {contractEligible(f.type) && (
@@ -577,12 +585,12 @@ export function FormBuilder({
 
   // one switch for every field at once (headings and notes have nothing to fill; a picture has no "warn if empty")
   // "On tailor slip" has a default (on under a Measurements heading), so its state is worked out per field
-  type AllKey = "required" | "masterCanEdit" | "slip" | "contract";
+  type AllKey = "required" | "masterCanEdit" | "slip" | "contract" | "check";
   const under = underMeasurements(fields);
   const slipOn = (f: BField, i: number) => onSlip(f, under[i]);
   const answerable = (f: BField, key: AllKey) =>
-    key === "slip" ? slipEligible(f.type) : key === "contract" ? contractEligible(f.type) : !DISPLAY_ONLY.includes(f.type) && !(key === "required" && f.type === "picture");
-  const isOn = (f: BField, i: number, key: AllKey) => (key === "slip" ? slipOn(f, i) : key === "contract" ? onContract(f) : f[key]);
+    key === "slip" ? slipEligible(f.type) : key === "contract" ? contractEligible(f.type) : key === "check" ? checkEligible(f.type) : !DISPLAY_ONLY.includes(f.type) && !(key === "required" && f.type === "picture");
+  const isOn = (f: BField, i: number, key: AllKey) => (key === "slip" ? slipOn(f, i) : key === "contract" ? onContract(f) : key === "check" ? f.check === true : f[key]);
   const setAll = (key: AllKey, v: boolean) => setFields((rows) => rows.map((r) => (answerable(r, key) ? { ...r, [key]: v } : r)));
   const countOn = (key: AllKey) => ({ on: fields.filter((f, i) => answerable(f, key) && isOn(f, i, key)).length, all: fields.filter((f) => answerable(f, key)).length });
 
@@ -673,6 +681,7 @@ export function FormBuilder({
                       ["masterCanEdit", "Master can fill"],
                       ["slip", "On tailor slip"],
                       ["contract", "On contract"],
+                      ["check", "Check when it arrives"],
                     ] as const
                   ).map(([key, name]) => {
                     const c = countOn(key);

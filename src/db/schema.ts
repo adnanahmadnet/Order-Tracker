@@ -156,6 +156,7 @@ export type FieldDef = {
   pictures?: boolean; // text and long text only: the office can add pictures right under this field (for example Embroidery details)
   slip?: boolean; // "On tailor slip": true = printed on it, false = never; missing = only when it is under a Measurements heading
   contract?: boolean; // "Show on contract": false = left off the contract the customer reviews; missing = shown
+  check?: boolean; // "Check when it arrives": true = the receiving employee checks this box against what arrived; missing = not checked
 };
 
 // Two levels: main (parentId null) > sub. Templates hang off sub-categories.
@@ -468,3 +469,39 @@ export const textTranslations = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.lang, t.source] })],
 );
+
+// The shop's receiving employee: opens his own link and PIN (like a master), ticks items in as they arrive and checks them.
+export const receivers = sqliteTable("receivers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  token: text("token").notNull().unique(),
+  pinHash: text("pin_hash").notNull(),
+  sessionSecret: text("session_secret").notNull(),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
+  createdAt: ts("created_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// What the receiving employee found for one box of one item ("sleeves ordered 24, received 25"). One row per item and box.
+export const itemChecks = sqliteTable(
+  "item_checks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => orderItems.id),
+    fieldKey: text("field_key").notNull(),
+    received: text("received").notNull(), // "" when he only wrote what is wrong
+    // "Raise issue": what he says is wrong with this box, in his words (empty = none)
+    note: text("note").notNull().default(""),
+    receiverId: integer("receiver_id"),
+    checkedAt: ts("checked_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+    // the office looked at a difference and dealt with it
+    resolvedAt: ts("resolved_at"),
+  },
+  (t) => [uniqueIndex("item_checks_item_field").on(t.itemId, t.fieldKey)],
+);
+

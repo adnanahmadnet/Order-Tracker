@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
-import { masters, orderItems, orders, photos, shipmentItems, shipments } from "@/db/schema";
+import { itemChecks, masters, orderItems, orders, photos, shipmentItems, shipments } from "@/db/schema";
+import { MISSING_KEY } from "./receiving-compare";
 import { itemStageViews } from "./stages";
 import { itemDesign } from "./items";
 import { mine } from "./assign";
@@ -358,6 +359,8 @@ export function takeBackItem(orderId: number, itemId: number): TakeBackResult {
     const now = new Date();
     tx.update(shipmentItems).set({ returnedAt: now }).where(eq(shipmentItems.id, line.id)).run();
     tx.update(orderItems).set({ arrivedAt: null, customerToldAt: null }).where(eq(orderItems.id, itemId)).run();
+    // a "not in the box" report was about this shipment; it must not come back when the item is sent again
+    tx.delete(itemChecks).where(and(eq(itemChecks.itemId, itemId), eq(itemChecks.fieldKey, MISSING_KEY))).run();
     tx.update(orders)
       .set({ status: "active", closedAt: null, changedForMasterAt: now, updatedAt: now })
       .where(eq(orders.id, orderId))

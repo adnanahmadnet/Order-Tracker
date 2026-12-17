@@ -4,6 +4,7 @@ import { Icon } from "@/components/Icon";
 import { isAdmin } from "@/lib/admin-auth";
 import { remindersList } from "@/lib/reminders";
 import { unseenShipmentCount } from "@/lib/shipping";
+import { issueCount } from "@/lib/receiving";
 import { pendingPhotoCount } from "@/lib/stages";
 import { listCategoryTree } from "@/lib/templates";
 import { logoutAction } from "./login/actions";
@@ -30,7 +31,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       categories: g.subs.map((s) => ({ templateId: s.template.id, name: s.name, colour: s.colour })),
     }))
     .filter((g) => g.categories.length > 0);
-  const counts = { photos: pendingPhotoCount(), reminders: remindersList().length, shipments: unseenShipmentCount(), desk: waitingDeskCustomers().length };
+  const counts = { photos: pendingPhotoCount(), reminders: remindersList().length, shipments: unseenShipmentCount(), desk: waitingDeskCustomers().length, receiving: issueCount() };
 
   return (
     <div className="drawer min-h-screen lg:drawer-open print:block">

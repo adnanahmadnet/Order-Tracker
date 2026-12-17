@@ -11,7 +11,7 @@ export type SidebarGroup = {
   categories: { templateId: number; name: string; colour: string }[];
 };
 
-type Counts = { photos: number; reminders: number; shipments: number; desk?: number };
+type Counts = { photos: number; reminders: number; shipments: number; desk?: number; receiving?: number };
 
 function closeDrawer() {
   // on a phone the menu is a slide-out drawer: close it after choosing a tab
@@ -114,6 +114,7 @@ export function AdminSidebar({
         {divider()}
         {item("/admin/reminders", "reminders", "Reminders", is("/admin/reminders"), counts.reminders)}
         {item("/admin/shipments", "shipments", "Shipments", is("/admin/shipments"), counts.shipments)}
+        {item("/admin/receiving", "alert", "Issues Raised", is("/admin/receiving"), counts.receiving ?? 0)}
         {item("/admin/archive", "finished", "Finished", is("/admin/archive"))}
       </nav>
 

@@ -25,12 +25,14 @@ export function underMeasurements(fields: { type: string; label: string }[]): bo
  * The fields without their "On tailor slip" switch: used to tell a real form change from a printout-only change, which
  * reaches customers in progress quietly (the master has nothing new to look at).
  */
-export const withoutSlip = <T extends { slip?: boolean; contract?: boolean }>(fields: T[]) =>
+export const withoutSlip = <T extends { slip?: boolean; contract?: boolean; check?: boolean }>(fields: T[]) =>
   fields.map((f) => {
     // the "Show on contract" switch is the same kind of change: the master has nothing new to look at
-    const { slip, contract, ...rest } = f;
+    // and so is the "Check when it arrives" switch: only the receiving employee looks at it
+    const { slip, contract, check, ...rest } = f;
     void slip;
     void contract;
+    void check;
     return rest;
   });
 
@@ -38,6 +40,13 @@ export const withoutSlip = <T extends { slip?: boolean; contract?: boolean }>(fi
 // Never: the automatic boxes. The delivery date box holds the KARIGAR due date, which a customer must not see; the name and
 // order number are already at the top of the contract.
 export const contractEligible = (type: string) => !["heading", "note", "group", "deliverydate", "customername", "ordernumber"].includes(type);
+
+/** Can this box be checked when the item arrives at the shop? Anything that holds a typed answer (not pictures, headings or the automatic boxes). */
+export const checkEligible = (type: string) =>
+  !["heading", "note", "group", "picture", "designnumber", "deliverydate", "customername", "ordernumber"].includes(type);
+
+/** Is this box checked when the item arrives? Only when the office switched it on. */
+export const onCheck = (f: { type: string; check?: boolean }) => checkEligible(f.type) && f.check === true;
 
 /** Is this field shown on the customer's contract? On unless the office switched it off. */
 export const onContract = (f: { type: string; contract?: boolean }) => contractEligible(f.type) && f.contract !== false;
