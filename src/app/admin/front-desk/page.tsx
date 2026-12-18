@@ -2,10 +2,15 @@ import Link from "next/link";
 import { AskFirst } from "@/components/AskFirst";
 import { CopyLink } from "@/components/CopyLink";
 import { SearchBox } from "@/components/SearchBox";
+import { OrderEditor } from "@/components/OrderEditor";
 import { EmptyState, Notice, PageHeader, btnDanger, btnPrimary, btnSecondary, card, fmtDate } from "@/components/ui";
 import { APP_URL } from "@/lib/config";
 import { deskName, deskToken, listDeskCustomers } from "@/lib/desk";
+import { listDesigns } from "@/lib/designs";
 import { cleanQuery, matchesQuery } from "@/lib/list-search";
+import { listMasters } from "@/lib/masters";
+import { newCustomerPicker } from "@/lib/picker";
+import { saveOrderAction } from "../actions";
 import { orderNo } from "@/lib/order-no";
 import { posConnected } from "@/lib/salesplay";
 import { deleteDeskCustomerAction, newDeskLinkAction, sendToPosAction } from "./actions";
@@ -20,14 +25,22 @@ const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
   "pos-not-found": { tone: "error", text: "That sign-in was not found." },
 };
 
-export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; note?: string }> }) {
-  const { q: rawQ, note } = await searchParams;
+export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; note?: string; start?: string }> }) {
+  const { q: rawQ, note, start: rawStart } = await searchParams;
   const q = cleanQuery(rawQ);
   const all = listDeskCustomers();
   const rows = all.filter((r) => matchesQuery(q, { text: [deskName(r), r.email, r.phone], orderNumbers: r.orders.map((o) => o.orderNumber) }));
   const link = `${APP_URL}/desk/${deskToken()}`;
   const said = note ? NOTES[note] : undefined;
   const pos = posConnected();
+  // "Start customer" opens the customer form inside that sign-in's card (?start=ID), so the office stays on this page
+  const start = rows.find((r) => r.id === Number(rawStart)) ?? null;
+  const masters = start ? listMasters().filter((m) => m.active) : [];
+  const keep = (extra: Record<string, string>) => {
+    const p = new URLSearchParams(extra);
+    if (q) p.set("q", q);
+    return `/admin/front-desk${p.size ? `?${p}` : ""}`;
+  };
 
   return (
     <div className="space-y-5">
@@ -35,6 +48,8 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
       {!pos && <p className="text-sm text-muted">POS not connected: sign-ins are saved here only.</p>}
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
 
+      {/* with a customer form open, the page shows only that sign-in and its form */}
+      {!start && (
       <section className={`${card} space-y-3`}>
         <div>
           <h2 className="text-xl font-medium">Tablet link</h2>
@@ -52,8 +67,9 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
           </AskFirst>
         </div>
       </section>
+      )}
 
-      {all.length > 0 && <SearchBox q={q} placeholder="Search name, email, phone or order number" />}
+      {all.length > 0 && !start && <SearchBox q={q} placeholder="Search name, email, phone or order number" />}
 
       {all.length === 0 ? (
         <EmptyState title="Nobody has signed in yet">Open the tablet link and save the first one.</EmptyState>
@@ -61,8 +77,8 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
         <EmptyState title="Nothing found">Try another name, email or number.</EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {rows.map((r) => (
-            <li key={r.id} className={`${card} space-y-3`}>
+          {(start ? [start] : rows).map((r) => (
+            <li key={r.id} id={`desk-${r.id}`} className={`${card} scroll-mt-4 space-y-3 ${start?.id === r.id ? "xl:col-span-2" : ""}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="break-words text-xl font-medium">{deskName(r)}</h2>
@@ -110,9 +126,15 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                <Link href={`/admin/orders/new?desk=${r.id}`} className={btnPrimary}>
-                  {r.orders.length ? "Start another customer" : "Start customer"}
-                </Link>
+                {start?.id === r.id ? (
+                  <Link href={keep({})} className={btnSecondary}>
+                    Close the form
+                  </Link>
+                ) : (
+                  <Link href={`${keep({ start: String(r.id) })}#desk-${r.id}`} className={btnPrimary}>
+                    {r.orders.length ? "Start another customer" : "Start customer"}
+                  </Link>
+                )}
                 {r.orders.length === 0 && (
                   <AskFirst label="Delete" question={`Delete the sign-in of ${deskName(r)}?`} className={btnSecondary}>
                     <form action={deleteDeskCustomerAction}>
@@ -122,6 +144,29 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                   </AskFirst>
                 )}
               </div>
+              {start?.id === r.id && (
+                <div className="border-t border-rule pt-4">
+                  {masters.length === 0 ? (
+                    <p className="text-lg">
+                      Add a master first.{" "}
+                      <Link href="/admin/masters" className="link font-medium">
+                        Go to Masters
+                      </Link>
+                    </p>
+                  ) : (
+                    <OrderEditor
+                      desk
+                      base={{ customerName: deskName(r), customerPhone: r.phone, deskCustomerId: r.id }}
+                      action={saveOrderAction}
+                      masters={masters.map((m) => ({ id: m.id, name: m.name }))}
+                      items={[]}
+                      submitLabel="Save customer"
+                      designs={listDesigns({ activeOnly: true })}
+                      picker={newCustomerPicker()}
+                    />
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>

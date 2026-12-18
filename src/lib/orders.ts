@@ -5,7 +5,7 @@ import { remove } from "./storage";
 import { cleanValues, fieldProgress, isTextEditable, orderDesigns, withAutoValues, type ItemValues, type NewItem, type OrderDesign } from "./items";
 import { createStageRows, orderProgress, referencePhotos } from "./stages";
 import { cardTrack, orderStage } from "./track";
-import { assignedMasterIds, assignedTo, cleanMasterIds, masterNames, mine, setAssignedMasters } from "./assign";
+import { assignedMasterIds, assignedTo, cleanMasterIds, hasMaster, masterNames, mine, setAssignedMasters } from "./assign";
 import { masterNumbersOf, numberFor, orderMasterNumbers } from "./master-number";
 import { lastActivityAt, orderFlags } from "./reminders";
 import { colourBand, heatOf, type Band } from "./colour";
@@ -43,15 +43,19 @@ export function checkDesignNumbers(input: { designNumber?: string | null }, ownI
 function splitMasters(input: OrderInput) {
   const { masterIds: given, designNumber, ...rest } = input;
   const ids = cleanMasterIds(given?.length ? given : [input.masterId]);
+  // no master chosen (a Front desk draft): the column cannot be empty, so it holds the first master as a stand-in; the
+  // empty master list is what counts (assignedMasterIds), and the draft cannot be sent until a master is chosen
+  const standIn = ids.length ? 0 : (db.select({ id: masters.id }).from(masters).orderBy(asc(masters.id)).get()?.id ?? 0);
+  if (!ids.length && !standIn) throw new Error("Add a master first.");
   return {
     cols: {
       ...rest,
       eventDate: input.eventDate?.trim() || null,
-      masterId: ids[0] ?? input.masterId,
+      masterId: ids[0] ?? standIn,
       // only when given: saving the office form must not wipe the number an older order already has
       ...(designNumber !== undefined ? { designNumber: cleanDesignNumber(designNumber) } : {}),
     },
-    ids: ids.length ? ids : [input.masterId],
+    ids,
   };
 }
 
@@ -103,7 +107,7 @@ export function createOrder(input: OrderInput, items: NewItem[] = [], opts: { dr
 /** Makes a draft visible to its master(s). Returns false if it is not a live draft. */
 export function sendOrder(id: number): boolean {
   const o = db.select().from(orders).where(eq(orders.id, id)).get();
-  if (!o || o.status !== "active" || o.sentAt) return false;
+  if (!o || o.status !== "active" || o.sentAt || !hasMaster(id)) return false; // a Front desk draft needs a master first
   const now = new Date();
   db.update(orders).set({ sentAt: now, updatedAt: now, masterSeenAt: null, masterLastSeenAt: null }).where(eq(orders.id, id)).run();
   return true;
@@ -276,7 +280,7 @@ export function listAdminOrders(opts: { masterId?: number; view: "active" | "fin
     masterIds: assignedMasterIds(order.id),
     stage: order.status === "active" ? orderStage(order.id) : null,
     ...(order.status === "active" ? { progress: orderProgress(order.id), ...cardInfo(order.id, order.designNumber) } : { progress: { done: 0, total: 0 }, itemLabels: [] as string[], fields: { filled: 0, total: 0 }, topDesign: order.designNumber, designs: [] as OrderDesign[] }),
-    masterName: masterNames(order.id).join(", ") || masterName,
+    masterName: masterNames(order.id).join(", ") || (order.sentAt ? masterName : "No master yet"),
     masterNumbers: orderMasterNumbers(order.id), // each master's own number for this order
     flags: order.status === "active" ? orderFlags(order.karigarDueDate, lastActivityAt(order.id)) : null,
     band: (order.status === "active"

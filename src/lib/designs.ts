@@ -103,8 +103,9 @@ export function designByName(name: string): DesignRow | null {
   return d ? withPhotos([d])[0] : null;
 }
 
-function checkName(name: string, ownId?: number): string {
-  const n = name.trim();
+/** The design number as it is kept: in capitals, like it looks while it is typed. Throws when empty or already in the list. */
+export function checkName(name: string, ownId?: number): string {
+  const n = name.trim().toUpperCase();
   if (!n) throw new Error("Please give the design a design number.");
   const clash = designByName(n);
   if (clash && clash.id !== ownId) throw new Error(`Design number ${clash.name} is already in your list.`);

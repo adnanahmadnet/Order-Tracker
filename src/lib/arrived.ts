@@ -52,3 +52,9 @@ export function toldState(itemIds: number[]): string | null {
   if (told.length === 0) return null;
   return `${day(new Date(Math.max(...told)))}${told.length < rows.length ? ` (${told.length} of ${rows.length} items)` : ""}`;
 }
+
+/** For the Shipments page: when each of these items arrived at the shop and when the customer was told, in words (null = not yet). */
+export function arrivalDays(itemIds: number[]): Map<number, { arrived: string | null; told: string | null }> {
+  const rows = itemIds.length ? db.select({ id: orderItems.id, a: orderItems.arrivedAt, t: orderItems.customerToldAt }).from(orderItems).where(inArray(orderItems.id, itemIds)).all() : [];
+  return new Map(rows.map((r) => [r.id, { arrived: day(r.a), told: day(r.t) }]));
+}

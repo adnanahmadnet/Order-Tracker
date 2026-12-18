@@ -7,21 +7,36 @@ import { Icon } from "./Icon";
 import { btn, btnDanger, btnPrimary, btnSecondary } from "./ui";
 
 /**
- * One sent item on the receiving employee's screen: each box the office chose to check, shown as "Lower chest = 32".
- * If it is right he leaves it (good to go). If something is wrong he presses Raise issue and writes what is wrong;
- * nothing is kept until he presses Received or Save.
+ * One sent item on the receiving employee's screen: each box the office chose to check, one under the other, shown as
+ * "Lower chest = 32" with a tick and a cross. Tick = it is right (good to go). Cross = it is wrong: the card opens and
+ * he writes what is wrong. Nothing is kept until he presses Received or Save.
  */
 export function ReceiveForm({ token, tab, q, item }: { token: string; tab: string; q: string; item: ReceivingItem }) {
-  // "Raise issue": what he writes is wrong with a box; `raising` = the boxes whose note box is open
+  // the cross: what he writes is wrong with a box; `raising` = the boxes whose note box is open
   const [notes, setNotes] = useState<Record<string, string>>(() => Object.fromEntries(item.checks.map((c) => [c.key, c.note])));
   const [raising, setRaising] = useState<string[]>(() => item.checks.filter((c) => c.note).map((c) => c.key));
+  // the tick: the boxes he said are right
+  const [good, setGood] = useState<string[]>(() => item.checks.filter((c) => !c.note && c.status === "ok").map((c) => c.key));
   const bad = item.checks.filter((c) => raising.includes(c.key) && (notes[c.key] ?? "").trim() !== "").length;
-  const toggle = (key: string) => {
-    if (raising.includes(key)) {
-      setRaising((r) => r.filter((k) => k !== key));
-      setNotes((x) => ({ ...x, [key]: "" })); // cancelled: nothing is raised
-    } else setRaising((r) => [...r, key]);
+  const looked = item.checks.filter((c) => good.includes(c.key) || raising.includes(c.key)).length;
+  const cancelIssue = (key: string) => {
+    setRaising((r) => r.filter((k) => k !== key));
+    setNotes((x) => ({ ...x, [key]: "" })); // nothing is raised
   };
+  /** The tick: right. Pressed again, the box is not looked at yet. It takes an open issue away. */
+  const tick = (key: string) => {
+    if (good.includes(key)) return setGood((g) => g.filter((k) => k !== key));
+    cancelIssue(key);
+    setGood((g) => [...g, key]);
+  };
+  /** The cross: wrong, the card opens for his words. Pressed again, it closes and nothing is raised. */
+  const cross = (key: string) => {
+    if (raising.includes(key)) return cancelIssue(key);
+    setGood((g) => g.filter((k) => k !== key));
+    setRaising((r) => [...r, key]);
+  };
+  /** Every box without an issue is right. */
+  const tickAll = () => setGood(item.checks.filter((c) => !raising.includes(c.key)).map((c) => c.key));
   const missing = item.state === "missing";
   const waiting = item.state === "waiting" || missing; // a missing item can still turn up and be received
   const [asking, setAsking] = useState(false); // the "Not in the box?" question is open
@@ -51,18 +66,23 @@ export function ReceiveForm({ token, tab, q, item }: { token: string; tab: strin
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 text-sm font-medium">
-            <span className="rounded-full bg-paper-3 px-3 py-1">Check each one. If it is right, leave it.</span>
-            {bad > 0 ? (
-              <span className="rounded-full bg-bad px-3 py-1 text-white">{bad} with a problem</span>
-            ) : (
-              <span className="rounded-full bg-ok px-3 py-1 text-white">All good</span>
+            <span className="rounded-full bg-paper-3 px-3 py-1">
+              {looked} of {item.checks.length} checked
+            </span>
+            {bad > 0 && <span className="rounded-full bg-bad px-3 py-1 text-white">{bad} with a problem</span>}
+            {bad === 0 && looked === item.checks.length && <span className="rounded-full bg-ok px-3 py-1 text-white">All good</span>}
+            {looked < item.checks.length && (
+              <button type="button" onClick={tickAll} className="ms-auto inline-flex min-h-9 items-center gap-1.5 rounded-full border border-ok/40 bg-white px-3 text-ok hover:bg-ok-soft">
+                <Icon name="check" className="h-4 w-4" /> All are right
+              </button>
             )}
           </div>
-          {/* two boxes to a row from tablet width, one under the other on a phone */}
-          {/* items-start: each card keeps its own height, so an open issue box does not stretch its neighbour */}
-          <ul className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
+          <p className="text-sm text-muted">Press the tick if it is right, the cross if it is wrong.</p>
+          {/* one box to a row, one under the other, on every screen */}
+          <ul className="space-y-2.5">
             {item.checks.map((c) => {
               const open = raising.includes(c.key);
+              const right = !open && good.includes(c.key);
               const note = notes[c.key] ?? "";
               const issue = open && note.trim() !== "";
               // "12 inch": the number big, the unit small beside it
@@ -72,52 +92,62 @@ export function ReceiveForm({ token, tab, q, item }: { token: string; tab: strin
               return (
                 <li
                   key={c.key}
-                  className={`relative overflow-hidden rounded-2xl border bg-white transition-colors ${open ? "border-bad/50 ring-2 ring-bad/15" : "border-rule"}`}
+                  className={`relative overflow-hidden rounded-2xl border transition-colors ${open ? "border-bad/50 bg-white ring-2 ring-bad/15" : right ? "border-ok/40 bg-ok-soft/40" : "border-rule bg-white"}`}
                 >
-                  <span aria-hidden className={`absolute inset-y-0 start-0 w-1.5 ${open ? "bg-bad" : "bg-ok/70"}`} />
-                  <div className="p-4 ps-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="min-w-0 truncate text-xs font-semibold uppercase tracking-wider text-muted"><bdi>{c.label}</bdi></p>
-                      <span
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${open ? "bg-bad text-white" : "bg-ok-soft text-ok"}`}
-                      >
-                        <Icon name={open ? "alert" : "check"} className="h-3.5 w-3.5" />
-                        {open ? "Issue" : "Good to go"}
-                      </span>
-                    </div>
-                    <div className="mt-2 flex items-end justify-between gap-3">
-                      <p className={`min-w-0 text-ink ${short ? "text-3xl font-bold leading-none tabular-nums" : "whitespace-pre-line text-base font-semibold"}`}>
+                  <span aria-hidden className={`absolute inset-y-0 start-0 w-1.5 ${open ? "bg-bad" : right ? "bg-ok" : "bg-rule-2"}`} />
+                  <div className="flex items-center gap-3 p-3 ps-5">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold uppercase tracking-wider text-muted">
+                        <bdi className="min-w-0 break-words">{c.label}</bdi>
+                        <span className={`rounded-full px-2 py-0.5 normal-case tracking-normal ${open ? "bg-bad text-white" : right ? "bg-ok text-white" : "bg-paper-3 text-ink-2"}`}>{open ? "Issue" : right ? "Good to go" : "To check"}</span>
+                      </p>
+                      <p className={`mt-1 min-w-0 text-ink ${short ? "text-3xl font-bold leading-none tabular-nums" : "whitespace-pre-line break-words text-base font-semibold"}`}>
                         <bdi>{value}</bdi>
                         {unit && <span className="ms-1.5 text-sm font-medium text-muted">{unit}</span>}
                       </p>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
                       <button
                         type="button"
-                        onClick={() => toggle(c.key)}
-                        aria-expanded={open}
-                        className={`inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-medium transition-colors ${open ? "bg-paper-3 text-ink hover:bg-rule" : "border border-bad/30 text-bad hover:bg-bad-soft"}`}
+                        onClick={() => tick(c.key)}
+                        aria-pressed={right}
+                        aria-label={`${c.label} is right`}
+                        title="It is right"
+                        className={`grid h-12 w-12 place-items-center rounded-full border-2 transition-colors ${right ? "border-ok bg-ok" : "border-ok/40 bg-white hover:bg-ok-soft"}`}
                       >
-                        <Icon name={open ? "close" : "alert"} className="h-4 w-4" />
-                        {open ? "Cancel" : "Raise issue"}
+                        <Icon name="check" className={`h-6 w-6 ${right ? "!text-white" : ""}`} />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cross(c.key)}
+                        aria-pressed={open}
+                        aria-expanded={open}
+                        aria-label={`${c.label} is wrong`}
+                        title="It is wrong"
+                        className={`grid h-12 w-12 place-items-center rounded-full border-2 transition-colors ${open ? "border-bad bg-bad" : "border-bad/40 bg-white hover:bg-bad-soft"}`}
+                      >
+                        <Icon name="close" className={`h-6 w-6 ${open ? "!text-white" : ""}`} />
                       </button>
                     </div>
-                    {open ? (
-                      <div className="mt-3">
-                        <textarea
-                          name={`n:${c.key}`}
-                          value={note}
-                          onChange={(e) => setNotes((x) => ({ ...x, [c.key]: e.target.value }))}
-                          rows={2}
-                          autoFocus={!c.note}
-                          placeholder="What is wrong? e.g. it is 33, not 32"
-                          aria-label={`What is wrong with ${c.label}`}
-                          className="textarea w-full border-bad/30 bg-bad-soft/40 text-base focus:border-bad"
-                        />
-                        <p className="mt-1 text-sm text-bad">{issue ? "The office will see this." : "Write what is wrong, then save."}</p>
-                      </div>
-                    ) : (
-                      <input type="hidden" name={`n:${c.key}`} value="" />
-                    )}
                   </div>
+                  {right && <input type="hidden" name={`ok:${c.key}`} value="1" />}
+                  {open ? (
+                    <div className="border-t border-bad/20 px-3 pb-3 ps-5 pt-3">
+                      <textarea
+                        name={`n:${c.key}`}
+                        value={note}
+                        onChange={(e) => setNotes((x) => ({ ...x, [c.key]: e.target.value }))}
+                        rows={2}
+                        autoFocus={!c.note}
+                        placeholder="What is wrong? e.g. it is 33, not 32"
+                        aria-label={`What is wrong with ${c.label}`}
+                        className="textarea w-full border-bad/30 bg-bad-soft/40 text-base focus:border-bad"
+                      />
+                      <p className="mt-1 text-sm text-bad">{issue ? "The office will see this." : "Write what is wrong, then save."}</p>
+                    </div>
+                  ) : (
+                    <input type="hidden" name={`n:${c.key}`} value="" />
+                  )}
                 </li>
               );
             })}

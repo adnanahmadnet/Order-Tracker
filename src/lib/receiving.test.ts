@@ -176,6 +176,14 @@ describe("checking the boxes", () => {
     expect(r.rowState("24", "", "  ")).toBe("open");
   });
 
+  it("keeps a tick as right, also after the office corrects what was ordered, and an issue wins over it", async () => {
+    const { GOOD, rowState } = await import("./receiving-compare");
+    expect(rowState("24", GOOD, "")).toBe("ok");
+    expect(rowState("25", GOOD, "")).toBe("ok"); // the office changed the order afterwards: still ticked, no false difference
+    expect(rowState("24", GOOD, "too long")).toBe("issue");
+    expect(rowState("24", "", "")).toBe("open");
+  });
+
   it("cannot be saved for an item that was not sent", () => {
     const { id, masterId, items } = setup();
     send(masterId, id, [items[0]]);

@@ -29,7 +29,10 @@ export function FieldRow({
   missing = false,
   designs = [],
   designPick,
+  bigPictures = false,
 }: {
+  /** the Front desk form: a box with pictures gets the full picture area under it instead of the small + */
+  bigPictures?: boolean;
   f: FieldDef;
   name: string;
   value: string;
@@ -153,7 +156,19 @@ export function FieldRow({
   return (
     // a field that has pictures gets a soft frame, so the pictures clearly belong to this box
     <div className={compact ? "rounded-2xl has-[img]:border has-[img]:border-accent/25 has-[img]:bg-accent-soft/30 has-[img]:p-2.5" : undefined}>
-      {withPictures ? (
+      {withPictures && bigPictures ? (
+        <div className="space-y-3">
+          <label className="block">
+            <span className={labelClass}>{label}</span>
+            {control}
+          </label>
+          <div>
+            <span className={labelClass}>Pictures</span>
+            {saved && !(f.type === "designnumber" && designs.length > 0) && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
+            <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={[name]} />
+          </div>
+        </div>
+      ) : withPictures ? (
         <>
           <span className={labelClass}>{label}</span>
           {/* the small + sits at the end of the box, in the same row; the pictures sit under the box */}

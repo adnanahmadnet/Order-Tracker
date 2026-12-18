@@ -77,6 +77,15 @@ describe("design library", () => {
     expect(d.listSections().map((x) => x.label)).toContain("Other");
   });
 
+  it("keeps a design number in capitals, as it looks while typed", () => {
+    const id = d.createDesign({ name: " cap-77 " });
+    expect(d.getDesign(id)!.name).toBe("CAP-77");
+    d.updateDesign(id, { name: "cap-78" });
+    expect(d.getDesign(id)!.name).toBe("CAP-78");
+    expect(() => d.checkName("Cap-78")).toThrow(/already/);
+    expect(d.checkName("cap-78", id)).toBe("CAP-78"); // its own number is fine
+  });
+
   it("keeps design numbers with pictures, each number once, and finds one by its number", async () => {
     const a = d.createDesign({ name: "NS-1042", notes: "gold thread" });
     const c = d.createDesign({ name: "Hidden one" });
@@ -91,8 +100,8 @@ describe("design library", () => {
 
     // hidden designs are left out of the picker
     d.updateDesign(c, { name: "Hidden one", active: false });
-    expect(d.listDesigns({ activeOnly: true }).map((x) => x.name)).not.toContain("Hidden one");
-    expect(d.listDesigns().map((x) => x.name)).toContain("Hidden one");
+    expect(d.listDesigns({ activeOnly: true }).map((x) => x.name)).not.toContain("HIDDEN ONE");
+    expect(d.listDesigns().map((x) => x.name)).toContain("HIDDEN ONE");
   });
 
   it("copies the pictures onto the item, swaps them for another design, and never touches other customers", async () => {

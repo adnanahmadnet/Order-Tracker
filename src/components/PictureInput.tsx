@@ -17,6 +17,8 @@ export const PictureStore = createContext<Map<string, File[]> | null>(null);
  * With pasteInto (the names of the item's text boxes), a picture pasted into any of those boxes (Ctrl+V) is added here too,
  * and also waits for Save.
  */
+const WAIT = "Wait a moment, the pictures are still being prepared. Then press the button again.";
+
 export function PictureInput({
   name,
   pasteInto = [],
@@ -27,6 +29,7 @@ export function PictureInput({
   composer,
   savedThumbs,
   top = false,
+  drop = false,
 }: {
   name: string;
   pasteInto?: string[];
@@ -43,6 +46,8 @@ export function PictureInput({
   savedThumbs?: ReactNode;
   /** the box beside the + can grow below its first line (the Design number box): the + stays beside that first line */
   top?: boolean;
+  /** a big drop area that fills its column: an icon, a line of help and a Choose pictures button (the Product form) */
+  drop?: boolean;
 }) {
   const store = useContext(PictureStore);
   const box = useRef<HTMLInputElement>(null);
@@ -94,6 +99,22 @@ export function PictureInput({
       setBusy(false);
     }
   }
+
+  // a picture still being prepared is not in the file box yet: hold the form back until it is, or it would be sent without it
+  useEffect(() => {
+    const form = box.current?.form;
+    if (!busy || !form) return;
+    const hold = (e: Event) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setError(WAIT);
+    };
+    form.addEventListener("submit", hold, true);
+    return () => {
+      form.removeEventListener("submit", hold, true);
+      setError((now) => (now === WAIT ? "" : now)); // ready now: the message has done its work
+    };
+  }, [busy]);
 
   function onPick(e: React.ChangeEvent<HTMLInputElement>) {
     return add(Array.from(e.target.files ?? []).filter((f) => f.type.startsWith("image/")));
@@ -182,7 +203,7 @@ export function PictureInput({
   }
 
   return (
-    <div className="space-y-2">
+    <div className={drop ? "flex h-full flex-col gap-2" : "space-y-2"}>
       <input ref={box} type="file" name={name} form={form} accept="image/*" multiple onChange={onPick} className="hidden" />
       {inline ? (
         <>
@@ -204,7 +225,8 @@ export function PictureInput({
         </>
       ) : (
         <>
-        {thumbs(false)}
+        {!drop && thumbs(false)}
+        <div className={drop ? "relative grid min-h-44 flex-1 place-items-center rounded-2xl border-2 border-dashed border-rule-2 bg-paper transition-colors focus-within:border-accent focus-within:bg-accent-soft/40 hover:border-accent" : "contents"}>
         {/* a spot to paste into: click it, then Ctrl+V (a picture copied from WhatsApp or the screen); files can be dropped on it too */}
         {/* an editable spot, so a phone shows its own "Paste" bubble on a long press (a plain box does not) */}
         <div
@@ -214,7 +236,7 @@ export function PictureInput({
           spellCheck={false}
           role="textbox"
           aria-label="Paste or drop a picture here"
-          data-ph={busy ? "Preparing..." : "Press and hold here, then tap Paste"}
+          data-ph={drop ? undefined : busy ? "Preparing..." : "Press and hold here, then tap Paste"}
           onPaste={(e) => {
             e.preventDefault(); // nothing is ever typed into this spot
             const images = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
@@ -230,11 +252,26 @@ export function PictureInput({
             e.preventDefault();
             void add(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith("image/")));
           }}
-          className="min-h-14 w-full cursor-text rounded-2xl border-2 border-dashed border-rule-2 bg-paper px-4 py-3 text-base text-ink outline-none before:text-muted before:content-[attr(data-ph)] focus:border-accent focus:bg-accent-soft/40"
+          className={drop ? "absolute inset-0 cursor-pointer rounded-2xl caret-transparent outline-none" : "min-h-14 w-full cursor-text rounded-2xl border-2 border-dashed border-rule-2 bg-paper px-4 py-3 text-base text-ink outline-none before:text-muted before:content-[attr(data-ph)] focus:border-accent focus:bg-accent-soft/40"}
         />
+        {drop ? (
+          <div className="pointer-events-none relative flex flex-col items-center gap-2 px-4 py-5 text-center">
+            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent-soft text-accent-deep">
+              <Icon name={busy ? "clock" : "picture"} className="h-6 w-6" />
+            </span>
+            <p className="text-lg font-medium">{busy ? "Preparing..." : "Paste or drop pictures here"}</p>
+            <p className="text-sm text-muted">Click here and press Ctrl+V. On a phone, press and hold, then Paste.</p>
+            <button type="button" disabled={busy} onClick={() => box.current?.click()} className={`${btnSecondary} pointer-events-auto mt-1`}>
+              <Icon name="plus" className="h-4 w-4" /> Choose pictures
+            </button>
+          </div>
+        ) : (
         <button type="button" disabled={busy} onClick={() => box.current?.click()} title="Choose pictures from this device" className="text-base font-medium text-accent-deep underline">
           Or choose files
         </button>
+        )}
+        </div>
+        {drop && thumbs(false)}
         </>
       )}
       {!inline && files.length > 0 && <p className="text-sm text-muted">{files.length} ready. They are saved when you press Save.</p>}

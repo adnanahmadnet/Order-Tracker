@@ -34,6 +34,7 @@ import { undoStage } from "@/lib/undo-step";
 import { storeUpload } from "@/lib/photo-upload";
 import { attachDesign } from "@/lib/designs";
 import { getDeskCustomer, officePhone } from "@/lib/desk";
+import { setReviewOrder } from "@/lib/review";
 import { syncDeskCustomerSoon } from "@/lib/pos-sync";
 import { cleanOrderForm, ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { addStageNote, setInstruction } from "@/lib/history";
@@ -63,7 +64,9 @@ function parseOrder(f: FormData): OrderInput {
     // the details for the customer's Order Form; a form without these boxes leaves them as they are
     ...(f.has("hasOrderForm") ? { orderForm: cleanOrderForm(Object.fromEntries(ORDER_FORM_FIELDS.map(([k]) => [k, str(f, `of:${k}`)]))) } : {}),
   };
-  if (!input.customerName || !DATE.test(input.myDueDate) || !DATE.test(input.karigarDueDate) || !input.masterId) {
+  // the Front desk form (a new draft for the contract) has no Masters box: the master is chosen later on the customer's page
+  const deskDraft = str(f, "intent") === "contract" && !f.get("orderId");
+  if (!input.customerName || !DATE.test(input.myDueDate) || !DATE.test(input.karigarDueDate) || (!input.masterId && !deskDraft)) {
     throw new Error("Please fill customer name, both due dates and choose at least one master.");
   }
   if (input.eventDate && !DATE.test(input.eventDate)) throw new Error("The event date is not a valid date.");
@@ -219,6 +222,11 @@ ${v}` : v; // checkboxes send several
     }
     pretranslateOrder(newId);
     if (deskId && getDeskCustomer(deskId)) syncDeskCustomerSoon(deskId); // the mailing address goes to the POS customer
+    // the Front desk form: a draft, put on the review page for the customer to sign
+    if (str(f, "intent") === "contract") {
+      setReviewOrder(newId);
+      redirect("/admin/contracts?review=shown");
+    }
     redirect(send ? `/admin/customers?notify=new:${newId}` : `/admin/customers?draft=${newId}`);
   }
   redirect(orderId ? `/admin/customers?notify=updated:${orderId}` : "/admin/customers");

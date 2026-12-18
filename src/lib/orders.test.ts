@@ -335,3 +335,21 @@ describe("orders", () => {
     expect(labels()).toEqual(["Three", "Two", "One"]);
   });
 });
+
+describe("a Front desk draft with no master yet", () => {
+  it("has no master, stays out of every master's lists, and cannot be sent until one is chosen", async () => {
+    const { assignedMasterIds, hasMaster } = await import("./assign");
+    const a = m.createMaster({ name: "Desk A", pin: "4321" });
+    const id = o.createOrder({ ...input(0, "Walk in"), masterIds: [] }, [], { draft: true });
+    expect(assignedMasterIds(id)).toEqual([]);
+    expect(hasMaster(id)).toBe(false);
+    expect(o.listAdminOrders({ view: "active", withDrafts: true }).find((x) => x.id === id)?.masterName).toBe("No master yet");
+    expect(o.listAdminOrders({ view: "active", withDrafts: true, masterId: a }).some((x) => x.id === id)).toBe(false);
+    expect(o.sendOrder(id)).toBe(false);
+    // the office chooses a master on the customer's page, then it can be sent
+    o.updateOrder(id, { ...input(a, "Walk in"), masterIds: [a] });
+    expect(assignedMasterIds(id)).toEqual([a]);
+    expect(o.sendOrder(id)).toBe(true);
+    expect(o.masterDashboard(a).active.some((x) => x.id === id)).toBe(true);
+  });
+});

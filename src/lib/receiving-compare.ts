@@ -26,9 +26,16 @@ export function sameAnswer(ordered: string, received: string): boolean {
   return plain(ordered) === plain(received);
 }
 
-/** open = nothing entered; issue = a different answer, or an issue raised ("Raise issue"); ok = the same answer and no issue. */
+/**
+ * What is saved as `received` when he pressed the tick on a box: "it is right". A marker, not a copy of the ordered answer,
+ * so it stays right when the office later corrects what was ordered.
+ */
+export const GOOD = "__good";
+
+/** open = not looked at yet; issue = a different answer, or an issue raised (the cross); ok = ticked as right, or the same answer, and no issue. */
 export function rowState(ordered: string, received: string, note: string): "open" | "ok" | "issue" {
   if (note.trim()) return "issue";
+  if (received === GOOD) return "ok";
   if (!received.trim()) return "open";
   return sameAnswer(ordered, received) ? "ok" : "issue";
 }

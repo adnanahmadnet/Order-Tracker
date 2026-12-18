@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { OrderEditor, type CategoryPicker } from "@/components/OrderEditor";
+import { OrderEditor } from "@/components/OrderEditor";
 import { btnPrimary, PageTitle } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { listDesigns } from "@/lib/designs";
 import { deskName, getDeskCustomer } from "@/lib/desk";
 import { DeskContact } from "@/components/DeskContact";
 import { listMasters } from "@/lib/masters";
-import { pickerGroups, templateForItem } from "@/lib/templates";
+import { newCustomerPicker } from "@/lib/picker";
 import { saveOrderAction } from "../../actions";
 
 export default async function NewOrder({
@@ -29,16 +29,6 @@ export default async function NewOrder({
     );
   }
 
-  // the categories the customer can need, with their fields (the form opens them as the numbers go up)
-  const groups = pickerGroups();
-  const templates: CategoryPicker["templates"] = {};
-  for (const g of groups) {
-    for (const it of g.items) {
-      const tpl = templateForItem(it.templateId);
-      if (tpl) templates[it.templateId] = { name: tpl.snapshot.templateName, colour: tpl.snapshot.colour, fields: tpl.snapshot.fields };
-    }
-  }
-
   // an older link like ?q12=1&q15=2 still pre-fills the numbers
   const initial: Record<number, number> = {};
   for (const [k, v] of Object.entries(sp)) {
@@ -57,7 +47,7 @@ export default async function NewOrder({
       </Link>
       <PageTitle icon="customers">New customer</PageTitle>
       {desk && <DeskContact contact={desk} />}
-      <OrderEditor base={desk ? { customerName: deskName(desk), customerPhone: desk.phone, deskCustomerId: desk.id } : undefined} action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={{ groups, templates, initial }} />
+      <OrderEditor base={desk ? { customerName: deskName(desk), customerPhone: desk.phone, deskCustomerId: desk.id } : undefined} action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={newCustomerPicker(initial)} />
     </div>
   );
 }

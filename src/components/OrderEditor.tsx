@@ -23,6 +23,9 @@ import { Field, RequiredMark, btnPrimary, btnSecondary, input, card } from "./ui
 
 type Master = { id: number; name: string };
 
+/** the boxes the Front desk form shows on an item: its design number and its pictures */
+const deskField = (f: FieldDef) => isDesignBox(f) || f.type === "picture";
+
 /** Categories the admin can add to a NEW customer: tick the ones the customer needs, and their fields open below. */
 export type CategoryPicker = {
   groups: { id: number; name: string; items: { templateId: number; name: string; colour: string }[] }[];
@@ -56,7 +59,10 @@ export function OrderEditor({
   videos = [],
   designs = [],
   openItem,
+  desk = false,
 }: {
+  /** the Front desk form: no PDF or video, each item shows only its design number and pictures, Save goes to Contracts */
+  desk?: boolean;
   openItem?: string; // the key of an item to show: unfolded and scrolled to
   designs?: DesignOption[]; // the office's design library: the Design number box of an item is a dropdown of it
   pdfs?: PdfRow[]; // PDFs already attached to this customer
@@ -182,7 +188,7 @@ export function OrderEditor({
       key={state.nonce}
       className="space-y-3"
       onSubmit={(e) => {
-        if (new FormData(e.currentTarget).getAll("masterIds").length === 0) {
+        if (!desk && new FormData(e.currentTarget).getAll("masterIds").length === 0) {
           e.preventDefault();
           setNoMaster(true);
           document.getElementById("masters-field")?.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -201,7 +207,7 @@ export function OrderEditor({
           <div className="min-w-0">
             <h2 className="text-xl font-medium leading-tight">{orderId ? "Customer details" : "Add customer details"}</h2>
             <p className="text-sm text-muted">
-              Name, masters and due dates. <RequiredMark /> means it must be filled in.
+              {desk ? "Name and due dates. You choose the master later." : "Name, masters and due dates."} <RequiredMark /> means it must be filled in.
             </p>
           </div>
         </div>
@@ -210,6 +216,8 @@ export function OrderEditor({
             <input name="customerName" required defaultValue={pick("customerName", base.customerName)} className={input} />
             {!orderId && base.deskCustomerId ? <input type="hidden" name="deskCustomerId" value={base.deskCustomerId} /> : null}
           </Field>
+          {/* not on the Front desk form: the master is chosen later on the customer's page */}
+          {!desk && (
           <div id="masters-field" className="scroll-mt-24">
             <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted">
               Masters
@@ -231,6 +239,7 @@ export function OrderEditor({
               </p>
             )}
           </div>
+          )}
           <Field label="My due date (only you see this)" required upper>
             <input type="date" name="myDueDate" required defaultValue={pick("myDueDate", base.myDueDate)} className={input} />
           </Field>
@@ -275,11 +284,13 @@ export function OrderEditor({
 
       {afterMasters}
 
-      {/* the PDF and the video side by side on a wide screen, one under the other on a phone */}
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <OrderPdfBox orderId={orderId} files={pdfs} />
-        <OrderVideoBox orderId={orderId} files={videos} />
-      </div>
+      {/* the PDF and the video side by side on a wide screen, one under the other on a phone (not on the Front desk form) */}
+      {!desk && (
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+          <OrderPdfBox orderId={orderId} files={pdfs} />
+          <OrderVideoBox orderId={orderId} files={videos} />
+        </div>
+      )}
 
       {picker && (
         <section className="space-y-3">
@@ -294,7 +305,7 @@ export function OrderEditor({
             </p>
           ) : (
             <>
-              <p className="text-lg">Tick each item this customer needs. Its fields open below.</p>
+              <p className="text-lg">{desk ? "Tick each item this customer needs. Add its design number and pictures below." : "Tick each item this customer needs. Its fields open below."}</p>
               {picker.groups.map((g) => (
                 <div key={g.id} className="space-y-2">
                   <h3 className="text-lg font-medium">{g.name}</h3>
@@ -330,7 +341,7 @@ export function OrderEditor({
         <section key={item.key} id={`item-${item.key}`} className={`${card} scroll-mt-20 border-2 !p-4`} style={{ borderColor: item.colour }}>
           {/* with more than two items the cards start closed, so the page stays short; the line under each name says where it is */}
           {/* a saved customer: an item with everything filled in starts closed, one with something still empty starts open; a new customer keeps the old rule */}
-          <details open={item.key === openItem || (orderId && item.progress && item.progress.total > 0 ? item.progress.filled < item.progress.total : allItems.length <= 2)} className="group">
+          <details open={desk || item.key === openItem || (orderId && item.progress && item.progress.total > 0 ? item.progress.filled < item.progress.total : allItems.length <= 2)} className="group">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="Tap to minimize or open">
               <div className="flex min-h-11 items-center gap-2">
                 <span className="inline-block h-5 w-5 shrink-0 rounded-full" style={{ background: item.colour }} />
@@ -421,8 +432,11 @@ export function OrderEditor({
               )}
               {orderId && item.extra && <div className="sm:col-span-2">{item.extra}</div>}
               {item.fields.length === 0 && <p className="sm:col-span-2">This item has no fields yet.</p>}
+              {desk && item.fields.length > 0 && !item.fields.some(deskField) && (
+                <p className="text-muted sm:col-span-2">This item has no design number or picture box. Fill in the rest later on the customer&apos;s page.</p>
+              )}
               {/* a second item of the same kind: take the first one's values, then change what differs */}
-              {allItems.some((o) => o.key !== item.key && sameForm(o.fields, item.fields)) && (
+              {!desk && allItems.some((o) => o.key !== item.key && sameForm(o.fields, item.fields)) && (
                 <div className={`flex flex-wrap items-center gap-3 rounded-2xl border p-3 sm:col-span-2 ${copyOf(item.key) && !copying && copyError !== item.key ? "border-ok/30 bg-ok-soft" : "border-accent/25 bg-accent-soft/40"}`}>
                   <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white ${copyOf(item.key) ? "text-ok" : "text-accent-deep"}`}>
                     <Icon name={copyOf(item.key) ? "check" : "copy"} className="h-5 w-5" />
@@ -457,7 +471,7 @@ export function OrderEditor({
                   </div>
                 </div>
               )}
-              {[...item.fields.filter((f) => f.type !== "picture"), ...item.fields.filter((f) => f.type === "picture")].map((f) => {
+              {[...item.fields.filter((f) => f.type !== "picture"), ...item.fields.filter((f) => f.type === "picture")].filter((f) => !desk || deskField(f)).map((f) => {
                 const name = `v:${item.key}:${f.key}`;
                 const copy = copyOf(item.key);
                 // a picture pasted into a text box is kept under that box (its own key), not in the picture area
@@ -479,6 +493,7 @@ export function OrderEditor({
                       name={name}
                       value={copy ? (copy.values[f.key] ?? "") : pick(name, item.values[f.key])}
                       compact
+                      bigPictures={desk}
                       designs={designs}
                       designPick={f.type === "designnumber" ? { now: pick(`dsg:${item.key}`, item.designId ? String(item.designId) : ""), saved: item.designId ? String(item.designId) : "", photos: item.designPhotoIds ?? [], section: sectionOfGroup(item.group) } : undefined}
                       missing={state.missingKeys.includes(`${item.key}:${f.key}`)}
@@ -508,7 +523,15 @@ export function OrderEditor({
         </div>
       )}
 
-      {!formId && (
+      {!formId && desk && (
+        <div className="space-y-2">
+          <button type="submit" name="intent" value="contract" disabled={pending} className={`${btnPrimary} w-full sm:w-auto`}>
+            {pending ? "Saving..." : "Save and go to Contracts"}
+          </button>
+          <p className="text-sm text-muted">It is saved as a draft and shown on the review page for the customer to sign.</p>
+        </div>
+      )}
+      {!formId && !desk && (
         <div className="space-y-2">
           <div className="flex flex-wrap gap-3">
             <button type="submit" name="intent" value="draft" disabled={pending} className={`${btnSecondary} min-w-0 flex-1 basis-48`}>

@@ -505,3 +505,18 @@ export const itemChecks = sqliteTable(
   (t) => [uniqueIndex("item_checks_item_field").on(t.itemId, t.fieldKey)],
 );
 
+// Files the OFFICE adds to a sent shipment (the bill as a picture or PDF, a courier slip...). Office only: a master never sees them.
+export const shipmentFiles = sqliteTable("shipment_files", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  shipmentId: integer("shipment_id")
+    .notNull()
+    .references(() => shipments.id),
+  name: text("name").notNull(), // what the office calls it; starts as the file's own name
+  kind: text("kind", { enum: ["image", "pdf"] }).notNull(),
+  fileKey: text("file_key").notNull(),
+  thumbKey: text("thumb_key"), // pictures only
+  bytes: integer("bytes").notNull(),
+  uploadedAt: ts("uploaded_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

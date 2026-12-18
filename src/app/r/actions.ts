@@ -7,6 +7,7 @@ import { clearFailures, isLocked, recordFailure, verifyPin } from "@/lib/pin";
 import { getReceiverByToken } from "@/lib/receivers";
 import { requireReceiver } from "@/lib/receiver-session";
 import { customerStillWaiting, markMissing, receiveItem, saveReceived } from "@/lib/receiving";
+import { GOOD } from "@/lib/receiving-compare";
 
 /** The receiving employee's sign-in: his link plus his PIN, like a master. */
 export async function receiverPinAction(f: FormData) {
@@ -63,6 +64,8 @@ export async function receiveAction(f: FormData) {
   for (const [k, v] of f.entries()) if (typeof v === "string" && k.startsWith("n:")) notes[k.slice(2)] = v;
   // the screen has no "what you found" box any more: only a raised issue marks a problem, so an old count is cleared
   for (const k of Object.keys(notes)) if (!(k in entries)) entries[k] = "";
+  // the tick: this box is right (never together with an issue on the same box)
+  for (const [k, v] of f.entries()) if (k.startsWith("ok:") && v === "1" && !(notes[k.slice(3)] ?? "").trim()) entries[k.slice(3)] = GOOD;
   if (intent !== "untick") {
     if (!saveReceived(itemId, r.id, entries, notes)) back(f, "not-sent");
     if (intent === "receive" && !receiveItem(itemId, true)) back(f, "not-sent");

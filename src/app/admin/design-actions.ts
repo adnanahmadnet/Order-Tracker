@@ -3,10 +3,27 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin-auth";
-import { addDesignPictures, addSection, createDesign, deleteSection, getDesign, listSections, removeDesignPicture, renameSection, updateDesign, type SectionOption } from "@/lib/designs";
+import { addDesignPictures, addSection, checkName, createDesign, deleteSection, getDesign, listSections, removeDesignPicture, renameSection, updateDesign, type SectionOption } from "@/lib/designs";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const files = (f: FormData, k: string) => f.getAll(k).filter((x): x is File => x instanceof File);
+const files = (f: FormData, k: string) => f.getAll(k).filter((x): x is File => x instanceof File && x.size > 0);
+
+/** Saves the pictures and returns how many could NOT be saved (not a picture, or broken). */
+async function addPictures(id: number, list: File[]): Promise<number> {
+  return list.length - (await addDesignPictures(id, list));
+}
+const skippedPart = (n: number) => (n > 0 ? `&skipped=${n}` : "");
+
+/** What is wrong with this design number (empty, or already in the list), or "" when it is fine. Asked by the form before it is sent. */
+export async function checkDesignNumberAction(name: string, ownId?: number): Promise<string> {
+  await requireAdmin();
+  try {
+    checkName(String(name), ownId === undefined ? undefined : Number(ownId));
+    return "";
+  } catch (e) {
+    return (e as Error).message;
+  }
+}
 
 /** Adds a design to the library with its pictures. */
 export async function createDesignAction(f: FormData) {
@@ -17,8 +34,8 @@ export async function createDesignAction(f: FormData) {
   } catch (e) {
     redirect(`/admin/designs?e=${encodeURIComponent((e as Error).message)}`);
   }
-  await addDesignPictures(id, files(f, "pics"));
-  redirect(`/admin/designs?added=${id}&show=${encodeURIComponent(getDesign(id)?.section ?? "men")}`);
+  const skipped = await addPictures(id, files(f, "pics"));
+  redirect(`/admin/designs?added=${id}&show=${encodeURIComponent(getDesign(id)?.section ?? "men")}${skippedPart(skipped)}`);
 }
 
 export type SectionsResult = { sections: SectionOption[]; key: string } | { error: string };
@@ -60,9 +77,9 @@ export async function saveDesignAction(f: FormData) {
   } catch (e) {
     redirect(`/admin/designs/${id}?e=${encodeURIComponent((e as Error).message)}`);
   }
-  await addDesignPictures(id, files(f, "pics"));
+  const skipped = await addPictures(id, files(f, "pics"));
   revalidatePath("/admin/designs");
-  redirect(`/admin/designs/${id}?saved=1`);
+  redirect(`/admin/designs/${id}?saved=1${skippedPart(skipped)}`);
 }
 
 export async function removeDesignPictureAction(f: FormData) {
