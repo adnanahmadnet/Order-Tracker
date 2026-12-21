@@ -263,5 +263,8 @@ JSON of what the office types for the customer's Order Form: `deliveryRange`, `d
 ## Receiving (17 Dec 2026, migration 0033)
 `receivers` (name, token, pin_hash, session_secret, active) are the receiving employees. `item_checks` holds what he found: one row per item and box (`item_id`, `field_key`, `received`, `note` = what he wrote with Raise issue (migration 0034), `receiver_id`, `checked_at`, `resolved_at`). A field in an item form can carry `check: true` ("Check when it arrives"). Whether a row is a difference is worked out when it is read, against the item's current answer. A row with `field_key` = `__missing` is not a box: it says the whole item was not in the box (its `note` = his words); it is deleted when the item is received, taken back from the shipment or remade.
 
+## Kept forms and item kinds (21 Dec 2026, migration 0036)
+`order_items.keep_form` (true = the office said "keep them as they are" when the item form changed: the item no longer follows its form by itself; "Update from the item" clears it) and `templates.kind` (which boutique product the item type is: a key of `src/lib/boutique-catalog.ts`, `none` = never compared, empty = guessed from the name). The office's choices are JSON in `app_settings` under `item_rules` (`update` ask | always | never, `suggest`, `lengthCheck`, `gap`).
+
 ## shipment_files (19 Dec 2026, migration 0035)
 Files the office adds to a sent shipment. `shipment_id`, `name` (shown to the office, can be renamed), `kind` (image | pdf), `file_key`, `thumb_key` (pictures only), `bytes`, `uploaded_at`. Office only.

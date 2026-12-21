@@ -8,6 +8,8 @@ import { issueCount } from "@/lib/receiving";
 import { pendingPhotoCount } from "@/lib/stages";
 import { listCategoryTree } from "@/lib/templates";
 import { logoutAction } from "./login/actions";
+import { THEME_BOOT } from "@/lib/office-theme";
+import { OfficeThemeBoot } from "@/components/ThemeSettings";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +36,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const counts = { photos: pendingPhotoCount(), reminders: remindersList().length, shipments: unseenShipmentCount(), desk: waitingDeskCustomers().length, receiving: issueCount() };
 
   return (
-    <div className="drawer min-h-screen lg:drawer-open print:block">
+    <div id="office-root" suppressHydrationWarning className="drawer min-h-screen bg-paper text-ink lg:drawer-open print:block print:bg-white">
+      {/* this browser's theme (Settings > Theme), put on before the page is drawn so it never flashes in late */}
+      <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      <OfficeThemeBoot />
       <input id="admin-nav" type="checkbox" className="drawer-toggle" />
 
       <div className="drawer-content flex min-w-0 flex-col">
@@ -53,7 +58,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       <div className="drawer-side z-40 print:hidden">
         <label htmlFor="admin-nav" aria-label="Close the menu" className="drawer-overlay" />
         {/* a rounded panel: curved on its open edge on a phone, a floating rounded card beside the page on a computer */}
-        <div className="h-dvh overflow-hidden rounded-r-3xl border border-rule bg-paper-2 lg:m-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl lg:shadow-sm">
+        <div className="h-dvh overflow-hidden rounded-r-3xl border border-rule bg-[var(--sb-bg)] lg:m-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl lg:shadow-sm">
           <AdminSidebar groups={groups} counts={counts} logout={logoutAction} />
         </div>
       </div>

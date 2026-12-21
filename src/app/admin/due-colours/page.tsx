@@ -1,4 +1,6 @@
-import { saveColourRulesAction, savePictureSizesAction, saveTickWaitAction } from "../actions";
+import { saveColourRulesAction, saveItemRulesAction, savePictureSizesAction, saveTickWaitAction } from "../actions";
+import { GAP_MAX, UPDATE_MODES, itemRules } from "@/lib/item-rules";
+import { ThemeSettings } from "@/components/ThemeSettings";
 import { btnPrimary, Field, input, Notice, PageHeader } from "@/components/ui";
 import { FLASH_SECONDS, heatOf, MAX_RULE_DAYS, PAINTS, SHADES } from "@/lib/colour";
 import { colourRules } from "@/lib/colour-rules";
@@ -15,6 +17,7 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
   const { saved } = await searchParams;
   const rules = colourRules();
   const photos = cartPhotoRules();
+  const items = itemRules();
   const now = new Date();
   // one sample card per day, from one day before the pink starts down to the due date.
   // The samples are drawn flashing and without their own shade colours: DueColourLook gives them the chosen
@@ -36,7 +39,7 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-4">
       <PageHeader icon="clock" title="Settings" />
-      {saved && <Notice tone="success">{saved === "pictures" ? "Picture sizes saved." : saved === "cart" ? "Cart check saved." : "Saved."}</Notice>}
+      {saved && <Notice tone="success">{saved === "pictures" ? "Picture sizes saved." : saved === "cart" ? "Cart check saved." : saved === "items" ? "Items and checks saved." : "Saved."}</Notice>}
 
       <DueColourLook flashOn={rules.flashOn} shades={rules.shades} paint={rules.paint}>
         <form action={saveColourRulesAction} className="panel space-y-4">
@@ -146,6 +149,50 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
                 <option value="optional">Optional</option>
                 <option value="must">Must be added</option>
               </select>
+            </Field>
+          </div>
+          <button className={btnPrimary}>Save</button>
+        </form>
+      </section>
+
+      <section id="theme" className="panel scroll-mt-4 space-y-4" aria-label="Theme">
+        <div>
+          <h2 className="text-lg font-medium">Theme</h2>
+          <p className="text-sm text-muted">The colours of the office screens. A change shows at once.</p>
+        </div>
+        <ThemeSettings />
+      </section>
+
+      <section id="items" className="panel scroll-mt-4 space-y-4" aria-label="Items and checks">
+        <div>
+          <h2 className="text-lg font-medium">Items and checks</h2>
+          <p className="text-sm text-muted">What happens when an item form changes, and what is checked before a customer is sent.</p>
+        </div>
+        <form action={saveItemRulesAction} className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label="When an item form is changed" hint="About customers in progress. Finished customers are never changed.">
+              <select name="update" defaultValue={items.update} className={input}>
+                {UPDATE_MODES.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Usual items when adding an item" hint="Sherwani, Kurta, Churidar... offered on the Items page.">
+              <select name="suggest" defaultValue={items.suggest ? "on" : "off"} className={input}>
+                <option value="on">Show them</option>
+                <option value="off">Do not show</option>
+              </select>
+            </Field>
+            <Field label="Length check before sending" hint="Warns once when a kurta is not shorter than its sherwani.">
+              <select name="lengthCheck" defaultValue={items.lengthCheck ? "on" : "off"} className={input}>
+                <option value="on">On</option>
+                <option value="off">Off</option>
+              </select>
+            </Field>
+            <Field label="Shorter by at least" hint="In the form's unit. 0 = only the same or longer warns.">
+              <input name="gap" type="number" min={0} max={GAP_MAX} step={0.5} required defaultValue={items.gap} className={input} inputMode="decimal" />
             </Field>
           </div>
           <button className={btnPrimary}>Save</button>

@@ -105,7 +105,7 @@ export function OrderEditor({
 
   // after a save that found empty required fields: open the item, scroll to the first empty field and put the cursor in it
   useEffect(() => {
-    const first = state.missingKeys[0];
+    const first = state.missingKeys[0] ?? state.lengthKeys?.[0];
     if (!first) return;
     const [itemKey, ...rest] = first.split(":");
     const el = document.getElementById(`f-${itemKey}-${rest.join(":")}`);
@@ -114,7 +114,7 @@ export function OrderEditor({
     if (card) card.open = true;
     el.scrollIntoView({ block: "center", behavior: "smooth" });
     el.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
-  }, [state.nonce, state.missingKeys]);
+  }, [state.nonce, state.missingKeys, state.lengthKeys]);
 
   // "Copy values from Sherwani": the item's boxes are drawn again with these (unsaved until Save). Only for the form as it
   // is now: after a save with a warning, what was typed comes back instead.
@@ -499,6 +499,11 @@ export function OrderEditor({
                       missing={state.missingKeys.includes(`${item.key}:${f.key}`)}
                       saved={orderId && item.photos ? { itemId: Number(item.key), photos } : undefined}
                     />
+                    {state.lengthKeys?.includes(`${item.key}:${f.key}`) && (
+                      <p role="alert" className="order-last mt-1 text-sm font-medium text-bad">
+                        Check this length
+                      </p>
+                    )}
                   </div>
                 );
               })}
@@ -520,6 +525,20 @@ export function OrderEditor({
             ))}
           </ul>
           <p className="text-base">Nothing was sent yet. Fill these in, or press the button again to send anyway.</p>
+        </div>
+      )}
+
+      {/* the lengths that were shown: the next press goes through only while they are still the same ones */}
+      {state.lengths && state.lengths.length > 0 && <input type="hidden" name="confirmLengths" value={state.lengths.join("\n")} readOnly />}
+      {state.lengths && state.lengths.length > 0 && (
+        <div role="alert" className="alert alert-warning block space-y-3 border-2">
+          <p className="text-lg font-medium">Check the lengths:</p>
+          <ul className="list-disc pl-6 text-lg">
+            {state.lengths.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+          <p className="text-base">Nothing was saved yet. Fix them, or press the button again to save anyway.</p>
         </div>
       )}
 

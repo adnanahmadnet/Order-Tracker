@@ -8,6 +8,9 @@ export type EditorState = {
   missing: string[];
   /** the same fields as `missing`, as "itemKey:fieldKey", so the form can mark each one where it is */
   missingKeys: string[];
+  /** Lengths that look wrong ("Kurta: Kurta Length (40) is the same as Sherwani: ..."), and their boxes as "itemKey:fieldKey". */
+  lengths?: string[];
+  lengthKeys?: string[];
   /** Everything the user typed, so the form can be shown again unchanged. */
   values: Record<string, string>;
   error?: string;

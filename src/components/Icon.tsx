@@ -12,6 +12,9 @@ const PATHS: Record<string, string> = {
   logout: "M9 4.5H5v15h4M16 8l4 4-4 4M20 12H9.5",
   menu: "M4 6.5h16M4 12h16M4 17.5h16",
   chevron: "m6 9 6 6 6-6",
+  search: "M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM20 20l-4.2-4.2",
+  star: "m12 3.5 2.6 5.3 5.9.9-4.2 4.1 1 5.8-5.3-2.8-5.3 2.8 1-5.8L3.5 9.7l5.9-.9L12 3.5Z",
+  moon: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z",
   plus: "M12 5v14M5 12h14",
   // field type icons (form builder)
   text: "M4 7h16M4 12h10M4 17h13",

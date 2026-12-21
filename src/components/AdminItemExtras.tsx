@@ -23,22 +23,23 @@ export const INSTRUCTION_FORM = "instruction-form";
 export function AdminItemExtras({
   item,
 }: {
-  item: { id: number; label: string; snapshot: ItemSnapshot; templateId: number | null; values: Record<string, string> };
+  item: { id: number; label: string; snapshot: ItemSnapshot; templateId: number | null; values: Record<string, string>; keepForm?: boolean };
 }) {
   const stages = itemStageViews(item.id);
   const notes = stageNotes(item.id);
   const instructions = stageInstructions(item.id);
   const shipping = itemShipReadiness(item.id);
-  const changed = categoryDiffers(item);
+  const kept = !!item.keepForm; // the office said "keep them as they are" when the form changed
+  const changed = categoryDiffers(item) || kept;
   if (stages.length === 0 && !changed) return null;
 
   return (
     <div className="space-y-3">
       {changed && (
         <div className="space-y-2 rounded-2xl bg-accent-soft p-4">
-          <p className="text-base font-medium">The item has changed.</p>
+          <p className="text-base font-medium">{kept ? "This customer kept the old form." : "The item has changed."}</p>
           <p className="text-base">
-            Bring this customer up to date. What is filled in and finished stays.
+            {kept ? "The item form was changed later. Update it here if you want the new one." : "Bring this customer up to date."} What is filled in and finished stays.
           </p>
           <button type="submit" form={REFRESH_FORM} name="itemId" value={item.id} className={btnSecondary}>
             Update from the item

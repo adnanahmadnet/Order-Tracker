@@ -1,5 +1,6 @@
 "use client";
 
+import { ExistingAsk } from "@/components/ExistingAsk";
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import type { WorkflowFormState } from "@/app/admin/workflows/actions";
@@ -28,12 +29,17 @@ export function WorkflowEditor({
   initialName,
   initialSteps,
   usedBy,
+  followers = 0,
+  askExisting = false,
   action,
 }: {
   id?: number;
   initialName: string;
   initialSteps: { key: string; label: string; photo: string; days?: string }[];
   usedBy: { templateId: number; name: string }[];
+  /** how many items of customers in progress use these steps, and whether Save asks before changing them */
+  followers?: number;
+  askExisting?: boolean;
   action: (prev: WorkflowFormState, f: FormData) => Promise<WorkflowFormState>;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
@@ -58,6 +64,7 @@ export function WorkflowEditor({
     <form action={formAction} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
       {id ? <input type="hidden" name="id" value={id} /> : null}
       <input type="hidden" name="stages" value={stagesJson} />
+      <ExistingAsk count={followers} ask={askExisting} />
 
       <div className="space-y-4">
         {state.error && <Notice tone="error">{state.error}</Notice>}

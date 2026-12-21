@@ -195,6 +195,8 @@ export const templates = sqliteTable("templates", {
   workflowId: integer("workflow_id"),
   // which slips are printed for this item type and how the karigar paper is laid out (null = the tailor slip only)
   printLayout: text("print_layout", { mode: "json" }).$type<PrintLayout>(),
+  // what kind of boutique product this is (a key of the catalog in boutique-catalog.ts); null = guessed from the name, "none" = not compared
+  kind: text("kind"),
   updatedAt: ts("updated_at")
     .notNull()
     .$defaultFn(() => new Date()),
@@ -245,6 +247,8 @@ export const orderItems = sqliteTable("order_items", {
   // the office received the sent item at the shop and checked it / opened the WhatsApp message that tells the customer
   arrivedAt: ts("arrived_at"),
   customerToldAt: ts("customer_told_at"),
+  // the office said "keep this order as it is" when the item form changed: it no longer follows the form by itself
+  keepForm: integer("keep_form", { mode: "boolean" }).notNull().default(false),
 });
 
 // ---------------------------------------------------------------- Phase 3

@@ -39,6 +39,9 @@ import { syncDeskCustomerSoon } from "@/lib/pos-sync";
 import { cleanOrderForm, ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { addStageNote, setInstruction } from "@/lib/history";
 import { refreshItemFromCategory } from "@/lib/item-sync";
+import { itemRules, saveItemRules } from "@/lib/item-rules";
+import { lengthProblems, type CheckItem } from "@/lib/measure-check";
+import { kindOfItem } from "@/lib/templates";
 import type { EditorState } from "@/lib/editor-state";
 import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaster } from "@/lib/masters";
 import { saveColourRules } from "@/lib/colour-rules";
@@ -131,6 +134,14 @@ ${v}` : v; // checkboxes send several
   const draftSave = !send && !wasSent; // saving an unsent order: the fields may stay empty
   // the first time a "warn if empty" field is empty the office is warned; pressing the button again (the form then carries this) saves and sends anyway
   const confirmed = str(f, "confirmMissing") === "1";
+  // the length warning is passed only for exactly the lengths that were shown: change one to another wrong number and it warns again
+  const rules = itemRules();
+  const checkItems: CheckItem[] = [];
+  const lengthWarning = () => {
+    const found = draftSave || !rules.lengthCheck ? [] : lengthProblems(checkItems, rules.gap);
+    const lengths = found.map((p) => p.text);
+    return lengths.length > 0 && str(f, "confirmLengths") !== lengths.join("\n") ? { lengths, lengthKeys: found.flatMap((p) => p.keys) } : null;
+  };
   // design numbers may repeat across orders (nothing to check)
   const designProblem = checkDesignNumbers(input, orderId || undefined);
   if (designProblem) return { nonce, missing: [], missingKeys: [], values, error: designProblem };
@@ -173,13 +184,15 @@ ${v}` : v; // checkboxes send several
     for (const it of listItems(orderId)) {
       const vals = collect(String(it.id), it.snapshot.fields);
       itemValues.set(it.id, vals);
+      checkItems.push({ key: String(it.id), label: it.label, kind: kindOfItem(it.templateId, it.snapshot.templateName), fields: it.snapshot.fields, values: vals });
       if (hasSwitch(String(it.id))) hideDesign.set(it.id, switchedOff(String(it.id)));
       for (const m of hasPdf || draftSave ? [] : missingFields(it.snapshot.fields, vals)) {
         missing.push(`${it.label}: ${m.label}`);
         missingKeys.push(`${it.id}:${m.key}`);
       }
     }
-    if (missing.length && !confirmed) return { nonce, missing, missingKeys, values };
+    const lenA = lengthWarning();
+    if ((missing.length && !confirmed) || lenA) return { nonce, missing, missingKeys, values, ...lenA };
     updateOrder(orderId, input, itemValues, hideDesign);
     await savePdfs(orderId);
     await addNotePictures(orderId, f.getAll("pic:notes").filter((x): x is File => x instanceof File));
@@ -207,9 +220,11 @@ ${v}` : v; // checkboxes send several
         missingKeys.push(`${key}:${m.key}`);
       }
       items.push({ templateId: tpl.id, label, snapshot: tpl.snapshot, values: vals, hideDesign: switchedOff(key) });
+      checkItems.push({ key, label, kind: kindOfItem(tpl.id, tpl.snapshot.templateName), fields: tpl.snapshot.fields, values: vals });
       keys.push(key);
     }
-    if (missing.length && !confirmed) return { nonce, missing, missingKeys, values };
+    const lenB = lengthWarning();
+    if ((missing.length && !confirmed) || lenB) return { nonce, missing, missingKeys, values, ...lenB };
     // started from a front desk sign-in: the customer keeps pointing at it (email, phone, permission to contact)
     const deskId = Number(f.get("deskCustomerId")) || 0;
     const newId = createOrder(deskId && getDeskCustomer(deskId) ? { ...input, deskCustomerId: deskId } : input, items, { draft: !send });
@@ -387,6 +402,12 @@ export async function saveTickWaitAction(f: FormData) {
   saveTickWait(str(f, "seconds"));
   saveCartPhotoRules({ bill: str(f, "bill") === "must", pack: str(f, "pack") === "must" });
   redirect("/admin/due-colours?saved=cart#cart");
+}
+
+export async function saveItemRulesAction(f: FormData) {
+  await requireAdmin();
+  saveItemRules({ update: str(f, "update"), suggest: str(f, "suggest") !== "off", lengthCheck: str(f, "lengthCheck") !== "off", gap: str(f, "gap") });
+  redirect("/admin/due-colours?saved=items#items");
 }
 
 export async function setPinAction(f: FormData) {

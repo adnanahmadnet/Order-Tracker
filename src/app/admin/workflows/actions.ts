@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin-auth";
-import { syncActiveItems } from "@/lib/item-sync";
+import { keepActiveItems, syncActiveItems } from "@/lib/item-sync";
+import { existingChoice } from "@/lib/item-rules";
 import { stagesFromBuilder } from "@/lib/templates";
 import { createWorkflow, deleteWorkflow, updateWorkflow, workflowFromTemplate } from "@/lib/workflows";
 
@@ -24,7 +25,12 @@ export async function saveWorkflowAction(_prev: WorkflowFormState, f: FormData):
     return { error: (e as Error).message };
   }
   revalidatePath("/admin", "layout");
-  const updated = syncActiveItems(); // customers in progress get the new steps too
+  // customers in progress get the new steps too, unless the office said (here or on Settings) to keep them as they are
+  if (existingChoice(f) === "keep") {
+    const kept = keepActiveItems();
+    redirect(`/admin/workflows?saved=1${kept > 0 ? `&kept=${kept}` : ""}`);
+  }
+  const updated = syncActiveItems();
   redirect(`/admin/workflows?saved=1${updated > 0 ? `&synced=${updated}` : ""}`);
 }
 
@@ -45,6 +51,7 @@ export async function saveStepsAsWorkflowAction(f: FormData) {
     redirect(`/admin/templates/${templateId}?wfError=${encodeURIComponent((e as Error).message)}`);
   }
   revalidatePath("/admin", "layout");
-  syncActiveItems({ templateId });
+  if (existingChoice(f) === "keep") keepActiveItems({ templateId });
+  else syncActiveItems({ templateId });
   redirect(`/admin/templates/${templateId}?wf=made`);
 }

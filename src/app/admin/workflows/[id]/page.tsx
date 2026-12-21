@@ -1,3 +1,5 @@
+import { followingCount } from "@/lib/item-sync";
+import { itemRules } from "@/lib/item-rules";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageTitle } from "@/components/ui";
@@ -23,6 +25,8 @@ export default async function EditWorkflow({ params }: { params: Promise<{ id: s
         initialName={w.name}
         initialSteps={w.stages.map((s) => ({ key: s.key, label: s.label, photo: s.photo, days: s.days ? String(s.days) : "" }))}
         usedBy={w.usedBy}
+        followers={followingCount({ workflowId: w.id })}
+        askExisting={itemRules().update === "ask"}
         action={saveWorkflowAction}
       />
     </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ExistingAsk } from "@/components/ExistingAsk";
 import Link from "next/link";
 import {
   DndContext,
@@ -503,6 +504,8 @@ export function FormBuilder({
   initialWorkflowId = null,
   initialPrint = null,
   copySources = [],
+  followers = 0,
+  askExisting = false,
   action,
 }: {
   id: number;
@@ -515,6 +518,9 @@ export function FormBuilder({
   initialPrint?: PrintLayout | null;
   /** other items whose fields can be copied into this form */
   copySources?: { id: number; name: string; fields: Omit<BField, "uid">[] }[];
+  /** how many items of customers in progress follow this form, and whether Save asks before changing them */
+  followers?: number;
+  askExisting?: boolean;
   action: (f: FormData) => Promise<void>;
 }) {
   const [fields, setFields] = useState<BField[]>(() => initialFields.map((f, i) => ({ ...f, uid: `f${i}` })));
@@ -649,6 +655,8 @@ export function FormBuilder({
           fd.set("itemName", name);
           fd.set("colour", val("colour") ?? "");
           fd.set("parentId", val("parentId") ?? "");
+          const kind = val("kind");
+          if (kind !== undefined) fd.set("kind", kind);
         }
         return action(fd);
       }}
@@ -659,6 +667,7 @@ export function FormBuilder({
       <input type="hidden" name="stages" value={stepsJson} />
       <input type="hidden" name="workflowId" value={workflowId ?? ""} />
       <input type="hidden" name="printLayout" value={JSON.stringify(print)} />
+      <ExistingAsk count={followers} ask={askExisting} alsoWatch="item-details" />
 
       <DndContext id="form-builder" sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">

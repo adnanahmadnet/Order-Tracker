@@ -536,3 +536,45 @@ fieldset {
 h1, h2, h3 {
   overflow-wrap: anywhere;
 }
+
+/* ---- The office menu's colours (AdminSidebar). Light by default; the theme on Settings can fill it with the menu
+   colour by setting these on #office-root (themeVars in office-theme.ts). */
+#office-root {
+  --sb-bg: var(--color-paper-2);
+  --sb-text: var(--color-ink-2);
+  --sb-strong: var(--color-ink);
+  --sb-muted: var(--color-muted);
+  --sb-hover: var(--color-paper-3);
+  --sb-active-bg: var(--color-accent-soft);
+  --sb-active-text: var(--color-accent-deep);
+  --sb-rule: var(--color-rule);
+  --sb-field: var(--color-paper);
+}
+
+/* ---- Dark mode of the office screens (Settings > Theme; the colour variables themselves come from themeVars).
+   Screen only: a printout stays black on white. Outside the layers so these win over the utility classes. */
+@media screen {
+  #office-root.office-dark :is(.bg-white, .hover\:bg-white:hover) {
+    background-color: var(--color-paper-2);
+  }
+  #office-root.office-dark .bg-ink {
+    background-color: var(--color-paper-3);
+    color: var(--color-ink);
+  }
+  /* a card near its due date: the pink-to-red is mixed into the dark card, so the light words on it stay readable */
+  #office-root.office-dark .heat {
+    background-color: color-mix(in oklab, var(--heat-bg) 34%, var(--color-paper-2));
+  }
+  #office-root.office-dark :is(.alert-warning, .alert-success, .alert-error, .alert-info) {
+    color: var(--color-ink);
+    background-color: var(--color-paper-3);
+  }
+  #office-root.office-dark dialog {
+    background-color: var(--color-paper-2);
+    color: var(--color-ink);
+  }
+  #office-root.office-dark :is(input, select, textarea):not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+}

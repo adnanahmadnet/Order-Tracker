@@ -1,7 +1,9 @@
 "use server";
 
 import { requireAdmin } from "@/lib/admin-auth";
-import { syncActiveItems } from "@/lib/item-sync";
+import { keepActiveItems, syncActiveItems } from "@/lib/item-sync";
+import { existingChoice } from "@/lib/item-rules";
+import { catalogItem } from "@/lib/boutique-catalog";
 import { duplicateFieldNames } from "@/lib/items";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -14,6 +16,7 @@ import {
   fieldsFromBuilder,
   getTemplate,
   reorderCategories,
+  setItemKind,
   saveTemplate,
   stagesFromBuilder,
   templateIdOf,
@@ -34,10 +37,12 @@ export async function createMainAction(f: FormData) {
 export async function createSubAction(f: FormData) {
   await requireAdmin();
   revalidatePath("/admin", "layout");
-  const name = str(f, "name");
+  // a suggestion was pressed: the item is named after it and remembers what kind of product it is
+  const suggested = catalogItem(str(f, "suggest"));
+  const name = suggested?.label ?? str(f, "name");
   const parentId = Number(f.get("parentId"));
   if (name && parentId) {
-    const templateId = templateIdOf(createSubCategory(parentId, name, colourOf(f)));
+    const templateId = templateIdOf(createSubCategory(parentId, name, colourOf(f), suggested?.key ?? null));
     if (templateId) redirect(`/admin/templates/${templateId}`);
   }
   redirect("/admin/templates");
@@ -54,9 +59,12 @@ export async function updateCategoryAction(f: FormData) {
   revalidatePath("/admin", "layout");
   const name = str(f, "name");
   if (name) updateCategory(Number(f.get("id")), name, colourOf(f), Number(f.get("parentId")) || undefined);
-  if (name) syncActiveItems(); // customers in progress get the new name too
+  if (f.has("kind")) setItemKind(Number(f.get("id")), str(f, "kind"));
+  // customers in progress get the new name too, unless the office said to keep them as they are
+  const kept = name && existingChoice(f) === "keep" ? keepActiveItems() : 0;
+  if (name && !kept) syncActiveItems();
   const back = str(f, "back");
-  redirect(back.startsWith("/admin/") ? back : "/admin/templates");
+  redirect((back.startsWith("/admin/") ? back : "/admin/templates") + (kept > 0 ? `?kept=${kept}` : ""));
 }
 
 export async function deleteCategoryAction(f: FormData) {
@@ -84,8 +92,14 @@ export async function saveCategoryAction(f: FormData) {
   const itemName = str(f, "itemName");
   const sub = itemName ? getTemplate(id)?.sub : null;
   if (sub) updateCategory(sub.id, itemName, colourOf(f), Number(f.get("parentId")) || undefined);
+  if (sub && f.has("kind")) setItemKind(sub.id, str(f, "kind"));
   saveTemplate(id, fields, stagesFromBuilder(String(f.get("stages") ?? "[]")), workflowId, print);
-  const updated = syncActiveItems({ templateId: id }); // customers already in progress get the change too, nobody has to press a button
+  // customers already in progress get the change too, unless the office said (here or on Settings) to keep them as they are
+  if (existingChoice(f) === "keep") {
+    const kept = keepActiveItems({ templateId: id });
+    redirect(`/admin/templates/${id}?saved=1${kept > 0 ? `&kept=${kept}` : ""}`);
+  }
+  const updated = syncActiveItems({ templateId: id });
   redirect(`/admin/templates/${id}?saved=1${updated > 0 ? `&synced=${updated}` : ""}`);
 }
 

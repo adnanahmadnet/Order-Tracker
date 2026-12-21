@@ -1,6 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { itemStages, orderItems, orders, type ItemSnapshot } from "@/db/schema";
+import { itemStages, orderItems, orders, templates, type ItemSnapshot } from "@/db/schema";
 import { templateForItem } from "./templates";
 import { withAutoValues } from "./items";
 import { withoutSlip } from "./slip-fields";
@@ -34,7 +34,8 @@ export function refreshItemFromCategory(itemId: number): RefreshResult {
     const tpl = templateForItem(item.templateId);
     if (!tpl) return "no-category";
 
-    tx.update(orderItems).set({ snapshot: tpl.snapshot, values: withAutoValues(tpl.snapshot.fields, item.values, order) }).where(eq(orderItems.id, itemId)).run();
+    // asked for by hand ("Update from the item"), so it follows its form again
+    tx.update(orderItems).set({ keepForm: false, snapshot: tpl.snapshot, values: withAutoValues(tpl.snapshot.fields, item.values, order) }).where(eq(orderItems.id, itemId)).run();
 
     const defs = tpl.snapshot.stages;
     const rows = tx.select().from(itemStages).where(eq(itemStages.itemId, itemId)).orderBy(asc(itemStages.position)).all();
@@ -87,15 +88,57 @@ function followName(item: typeof orderItems.$inferSelect, tpl: { snapshot: ItemS
   db.update(orderItems).set({ snapshot: item.snapshot, label }).where(eq(orderItems.id, item.id)).run();
 }
 
-export function syncActiveItems(only: { templateId?: number; orderId?: number } = {}): number {
-  const rows = db
+type Only = { templateId?: number; orderId?: number; workflowId?: number };
+
+/** The items of ACTIVE customers (optionally of one item type, one customer, or the item types using one set of steps). */
+function activeItems(only: Only) {
+  const tplIds = only.workflowId ? new Set(db.select({ id: templates.id }).from(templates).where(eq(templates.workflowId, only.workflowId)).all().map((t) => t.id)) : null;
+  return db
     .select({ item: orderItems })
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))
     .where(and(eq(orders.status, "active"), only.templateId ? eq(orderItems.templateId, only.templateId) : undefined, only.orderId ? eq(orderItems.orderId, only.orderId) : undefined))
-    .all();
+    .all()
+    .map((r) => r.item)
+    .filter((item) => !tplIds || (item.templateId !== null && tplIds.has(item.templateId)));
+}
+
+/** Is the customer's copy different from the item type in any way (form, steps, printed slips, name, group, colour)? */
+function differsAtAll(item: typeof orderItems.$inferSelect): boolean {
+  const tpl = item.templateId ? templateForItem(item.templateId) : null;
+  if (!tpl) return false;
+  const flat = (x: ItemSnapshot) => JSON.stringify([x.templateName, x.path, x.colour, x.fields, x.stages ?? [], x.print ?? null]);
+  return flat(item.snapshot) !== flat(tpl.snapshot);
+}
+
+/** How many items of customers in progress follow their item type (were not told to keep their own form). */
+export function followingCount(only: Only = {}): number {
+  return activeItems(only).filter((item) => !item.keepForm && item.templateId !== null).length;
+}
+
+/**
+ * The office answered "No, keep them as they are" to a form change: every item of a customer in progress that would
+ * have been changed keeps its own copy from now on. It no longer follows the form by itself; "Update from the item" on
+ * the customer's page brings one up to date by hand. Returns how many were kept.
+ */
+export function keepActiveItems(only: Only = {}): number {
   let n = 0;
-  for (const { item } of rows) {
+  for (const item of activeItems(only)) {
+    if (item.keepForm || !differsAtAll(item)) continue;
+    db.update(orderItems).set({ keepForm: true }).where(eq(orderItems.id, item.id)).run();
+    n++;
+  }
+  return n;
+}
+
+export function syncActiveItems(only: Only = {}): number {
+  let n = 0;
+  for (const item of activeItems(only)) {
+    if (item.keepForm) {
+      // kept as it was on purpose; once the form is the same again (the change was undone) it simply follows again
+      if (!differsAtAll(item)) db.update(orderItems).set({ keepForm: false }).where(eq(orderItems.id, item.id)).run();
+      continue;
+    }
     const named = item.templateId ? templateForItem(item.templateId) : null;
     if (named) followName(item, named);
     if (categoryDiffers(item)) {

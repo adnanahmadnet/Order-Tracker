@@ -253,6 +253,13 @@
       "when": 1797624946080,
       "tag": "0035_bitter_mongu",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "6",
+      "when": 1797800094886,
+      "tag": "0036_steep_avengers",
+      "breakpoints": true
     }
   ]
 }

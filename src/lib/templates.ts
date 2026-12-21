@@ -1,4 +1,5 @@
 import { eq, inArray } from "drizzle-orm";
+import { KIND_NONE, catalogItem, resolveKind } from "./boutique-catalog";
 import { db } from "@/db";
 import { isAuto, isDisplayOnly, parseOptions } from "./items";
 import { checkEligible, contractEligible, slipEligible, underMeasurements, withoutSlip } from "./slip-fields";
@@ -44,10 +45,10 @@ export function reorderCategories(parentId: number | null, ids: number[]) {
 }
 
 /** Creating a sub-category also creates its (empty) template. */
-export function createSubCategory(parentId: number, name: string, colour: string) {
+export function createSubCategory(parentId: number, name: string, colour: string, kind: string | null = null) {
   return db.transaction((tx) => {
     const id = tx.insert(categories).values({ name, colour, parentId, position: nextPosition(parentId) }).returning({ id: categories.id }).get().id;
-    tx.insert(templates).values({ categoryId: id, fields: [], stages: [] }).run();
+    tx.insert(templates).values({ categoryId: id, fields: [], stages: [], kind }).run();
     return id;
   });
 }
@@ -64,7 +65,7 @@ function copySub(subId: number, parentId: number, name: string): number {
   if (!sub) throw new Error("item not found");
   const id = db.insert(categories).values({ name, colour: sub.colour, parentId, position: nextPosition(parentId) }).returning({ id: categories.id }).get().id;
   db.insert(templates)
-    .values({ categoryId: id, fields: tpl?.fields ?? [], stages: tpl?.stages ?? [], workflowId: tpl?.workflowId ?? null, printLayout: tpl?.printLayout ?? null })
+    .values({ categoryId: id, fields: tpl?.fields ?? [], stages: tpl?.stages ?? [], workflowId: tpl?.workflowId ?? null, printLayout: tpl?.printLayout ?? null, kind: tpl?.kind ?? null })
     .run();
   return id;
 }
@@ -102,6 +103,21 @@ export function updateCategory(id: number, name: string, colour: string, parentI
     }
     tx.update(categories).set(set).where(eq(categories.id, id)).run();
   });
+}
+
+/**
+ * What kind of boutique product an item type is: a key of the catalog, "none" = not one of them (never compared),
+ * empty = guessed from its name. Anything else is ignored.
+ */
+export function setItemKind(categoryId: number, kind: string) {
+  const value = kind === KIND_NONE || catalogItem(kind) ? kind : null;
+  db.update(templates).set({ kind: value }).where(eq(templates.categoryId, categoryId)).run();
+}
+
+/** The kind a customer's item counts as, from its item type as it is now (or from the item's own name when the type is gone). */
+export function kindOfItem(templateId: number | null, fallbackName: string): string | null {
+  const t = templateId ? getTemplate(templateId) : null;
+  return (t ? resolveKind(t.kind, t.sub.name, t.main?.name) : resolveKind(null, fallbackName))?.key ?? null;
 }
 
 /** Deletes a category (and, for a main category, its sub-categories and templates). Old orders keep their snapshots. */

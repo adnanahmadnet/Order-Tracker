@@ -26,8 +26,8 @@ function Stat({ n, label, icon, tone }: { n: number; label: string; icon: string
 }
 
 /** The reusable workflows: the steps each kind of item goes through. An item type can use one, or have its own steps. */
-export default async function Workflows({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; synced?: string }> }) {
-  const { saved, deleted, synced } = await searchParams;
+export default async function Workflows({ searchParams }: { searchParams: Promise<{ saved?: string; deleted?: string; synced?: string; kept?: string }> }) {
+  const { saved, deleted, synced, kept } = await searchParams;
   const list = listWorkflows();
   const items = new Set(list.flatMap((w) => w.usedBy.map((u) => u.templateId))).size;
   const unused = list.filter((w) => w.usedBy.length === 0).length;
@@ -39,7 +39,7 @@ export default async function Workflows({ searchParams }: { searchParams: Promis
         </Link>
       </PageHeader>
 
-      {saved && <Notice tone="success">Saved.{Number(synced) > 0 && ` ${synced} customer item${Number(synced) === 1 ? "" : "s"} already in progress ${Number(synced) === 1 ? "was" : "were"} updated too.`}</Notice>}
+      {saved && <Notice tone="success">Saved.{Number(synced) > 0 && ` ${synced} customer item${Number(synced) === 1 ? "" : "s"} already in progress ${Number(synced) === 1 ? "was" : "were"} updated too.`}{Number(kept) > 0 && ` ${kept} customer item${Number(kept) === 1 ? "" : "s"} already in progress kept the old steps.`}</Notice>}
       {deleted && <Notice tone="success">Steps deleted. Items that used them keep their steps.</Notice>}
 
       {list.length === 0 ? (

@@ -3,11 +3,14 @@ import { listCategoryTree } from "@/lib/templates";
 import { EmptyState, btnDanger, btnPrimary, btnSecondary, input } from "@/components/ui";
 import { copyGroupAction, createMainAction, createSubAction, deleteCategoryAction, updateCategoryAction } from "./actions";
 import { AddGroupBox } from "@/components/AddGroupBox";
+import { suggestionsFor } from "@/lib/boutique-catalog";
+import { itemRules } from "@/lib/item-rules";
 
 const colourInput = "h-12 w-14 shrink-0 cursor-pointer rounded-full border border-muted bg-paper p-1";
 
 export default function Templates() {
   const tree = listCategoryTree();
+  const suggest = itemRules().suggest;
   return (
     <div className="space-y-6">
       <AddGroupBox
@@ -56,6 +59,44 @@ export default function Templates() {
                 <button className={btnPrimary}>Add item</button>
               </div>
               <p className="text-sm text-muted">Next you will build its form.</p>
+              {suggest && (
+                <details className="rounded-2xl border border-rule-2 bg-paper-2 px-4 py-2">
+                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium">Or pick a usual item</summary>
+                  <div className="space-y-3 pb-2">
+                    <p className="text-sm text-muted">Press one to add it. A tick means this group already has it.</p>
+                    {suggestionsFor(
+                      main.name,
+                      main.subs.map((s) => ({ name: s.name, kind: s.template.kind })),
+                    ).map((fam) => (
+                      <div key={fam.family} className="space-y-1">
+                        <p className="text-sm font-medium uppercase tracking-wide text-muted">{fam.family}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {fam.items.map((it) =>
+                            it.have ? (
+                              <span key={it.key} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-ok-soft px-3 text-base text-ink">
+                                <span aria-hidden>&#10003;</span> {it.label}
+                                <span className="sr-only"> (already added)</span>
+                              </span>
+                            ) : (
+                              <button
+                                key={it.key}
+                                name="suggest"
+                                value={it.key}
+                                formNoValidate
+                                className={`inline-flex min-h-10 items-center rounded-full border bg-white px-3 text-base hover:bg-accent-soft ${it.role === "main" ? "border-ink/40 font-medium" : "border-rule-2"}`}
+                                title={it.role === "main" ? "Main product: carries the full measurements" : "Goes with a main product"}
+                              >
+                                {it.label}
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                    <p className="text-sm text-muted">Bold = a main product with the full measurements.</p>
+                  </div>
+                </details>
+              )}
             </form>
 
             <form action={copyGroupAction} className="flex flex-wrap items-center gap-2">

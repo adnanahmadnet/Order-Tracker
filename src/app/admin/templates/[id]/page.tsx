@@ -6,6 +6,10 @@ import { getTemplate, listCategoryTree } from "@/lib/templates";
 import { copyItemAction, deleteCategoryAction, saveCategoryAction, updateCategoryAction } from "../actions";
 import { Icon } from "@/components/Icon";
 import { listWorkflows } from "@/lib/workflows";
+import { followingCount } from "@/lib/item-sync";
+import { itemRules } from "@/lib/item-rules";
+import { ExistingAsk } from "@/components/ExistingAsk";
+import { FAMILIES, KIND_NONE, catalogFor, catalogItem, genderOfGroup, guessKind } from "@/lib/boutique-catalog";
 import { saveStepsAsWorkflowAction } from "../../workflows/actions";
 
 export default async function CategoryBuilder({
@@ -13,11 +17,18 @@ export default async function CategoryBuilder({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ saved?: string; synced?: string; e?: string; wf?: string; wfError?: string; copied?: string }>;
+  searchParams: Promise<{ saved?: string; synced?: string; kept?: string; e?: string; wf?: string; wfError?: string; copied?: string }>;
 }) {
   const t = getTemplate(Number((await params).id));
   if (!t) notFound();
-  const { saved, synced, e, wf, wfError, copied } = await searchParams;
+  const { saved, synced, kept, e, wf, wfError, copied } = await searchParams;
+  const followers = followingCount({ templateId: t.id });
+  const ask = itemRules().update === "ask";
+  const guessed = guessKind(t.sub.name, t.main?.name);
+  const chosen = t.kind === KIND_NONE ? KIND_NONE : (catalogItem(t.kind)?.key ?? "");
+  // the products of this group's gender first; a kind chosen from the other list stays offered
+  const kinds = catalogFor(genderOfGroup(t.main?.name));
+  const extra = catalogItem(chosen) && !kinds.some((k) => k.key === chosen) ? [catalogItem(chosen)!] : [];
 
   return (
     <div className="space-y-8">
@@ -40,8 +51,10 @@ export default async function CategoryBuilder({
         <p role="status" className="alert alert-success text-lg font-medium">
           Saved. New customers will use this form.
           {Number(synced) > 0 && ` ${synced} customer item${Number(synced) === 1 ? "" : "s"} already in progress ${Number(synced) === 1 ? "was" : "were"} updated too.`}
+          {Number(kept) > 0 && ` ${kept} customer item${Number(kept) === 1 ? "" : "s"} already in progress kept the old form.`}
         </p>
       )}
+      {!saved && Number(kept) > 0 && <Notice tone="success">Saved. {kept} customer item{Number(kept) === 1 ? "" : "s"} already in progress kept the old name.</Notice>}
 
       <form id="item-details" action={updateCategoryAction} className="panel flex flex-wrap items-center gap-2">
         <input type="hidden" name="id" value={t.sub.id} />
@@ -55,13 +68,32 @@ export default async function CategoryBuilder({
             </option>
           ))}
         </select>
+        <select name="kind" defaultValue={chosen} className={`${select} min-w-0 flex-1 basis-48`} aria-label="Kind of item" title="Kind of item: decides which lengths are compared before a customer is sent">
+          <option value="">Kind: {guessed ? `${guessed.label} (from the name)` : "not known"}</option>
+          <option value={KIND_NONE}>Kind: none, never compared</option>
+          {FAMILIES.map((fam) => {
+            const list = [...kinds, ...extra].filter((k) => k.family === fam.key);
+            return list.length === 0 ? null : (
+              <optgroup key={fam.key} label={fam.label}>
+                {list.map((k) => (
+                  <option key={k.key} value={k.key}>
+                    {k.label} ({k.role === "main" ? "main product" : "goes with a main product"})
+                  </option>
+                ))}
+              </optgroup>
+            );
+          })}
+        </select>
         <button className={btnSecondary}>Save</button>
+        <ExistingAsk count={followers} ask={ask} />
       </form>
 
       <FormBuilder
         key={`${t.id}-${t.version}-${saved ?? ""}`}
         id={t.id}
         action={saveCategoryAction}
+        followers={followers}
+        askExisting={ask}
         initialFields={t.fields.map((f) => ({
           key: f.key,
           label: f.label,
