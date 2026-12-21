@@ -7,7 +7,7 @@ import { isDesignBox, itemDesign, itemLabel, noteFieldKeys, noteKey } from "@/li
 import { daysUntil } from "@/lib/colour";
 import { canCopy, copiedValues, matchBoxes, pictureBoxes } from "@/lib/copy-values";
 import { emptyEditorState, type EditorItem, type EditorState } from "@/lib/editor-state";
-import type { BodyRow } from "@/lib/body-measure";
+import type { BodyForm } from "@/lib/body-form";
 import { BodyBoxes } from "./BodyBoxes";
 import { BodyPick } from "./BodyPick";
 import { FieldRow } from "./FieldRow";
@@ -66,11 +66,14 @@ export function OrderEditor({
   desk = false,
   body,
   deskClose,
+  deskSaveLabel,
 }: {
+  /** the Front desk form when this person already has an unsent customer: the save changes it ("Save changes to #12") */
+  deskSaveLabel?: string;
   /** the Front desk form: where "Close the form" beside Save goes */
   deskClose?: string;
   /** the customer's body measurements: the lines to draw (the office's list with what is saved) and the notes to pick from */
-  body?: { rows: BodyRow[]; notes: string[] };
+  body?: BodyForm;
   /** the Front desk form: no PDF or video, each item shows only its design number and pictures, Save goes to Order form (the Contracts page) */
   desk?: boolean;
   openItem?: string; // the key of an item to show: unfolded and scrolled to
@@ -495,6 +498,16 @@ export function OrderEditor({
               <input type="hidden" name={`l:${item.key}`} value={item.label} />
               {item.fields.some(isDesignBox) && <input type="hidden" name={`hasDn:${item.key}`} value="1" />}
               {orderId && item.extra && <div>{item.extra}</div>}
+              {/* the body measurement comments named after this item come here by themselves */}
+              {item.bodyComments?.map((c) => (
+                <div key={c.name} className="flex items-start gap-3 rounded-2xl border border-accent/25 bg-accent-soft/50 px-4 py-3">
+                  <Icon name="note" className="mt-0.5 h-5 w-5 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-accent-deep">Comment for {c.name} <span className="font-normal text-muted">from Body measurements</span></p>
+                    <p className="whitespace-pre-wrap break-words text-base">{c.text}</p>
+                  </div>
+                </div>
+              ))}
               {item.fields.length === 0 && <p>This item has no fields yet.</p>}
               {desk && item.fields.length > 0 && !item.fields.some(deskField) && (
                 <p className="text-muted">This item has no design number or picture box. Fill in the rest later on the customer&apos;s page.</p>
@@ -586,9 +599,10 @@ export function OrderEditor({
       ))}
 
       {/* the customer's body measurements (Settings > Body measurements); office only */}
-      {body && <BodyBoxes key={`body:${state.nonce}`} rows={body.rows} notes={body.notes} pick={pick} />}
+      {body && <BodyBoxes key={`body:${state.nonce}`} form={body} pick={pick} startOpen={desk} />}
 
-      {!formId && <NotePictures defaultValue={pick("details", base.details)} />}
+      {/* not on the Front desk form (22 Dec 2026): the comments of the body measurements are used there */}
+      {!formId && !desk && <NotePictures defaultValue={pick("details", base.details)} />}
 
       {/* after the warning, the next press goes through even with these empty */}
       {state.missing.length > 0 && <input type="hidden" name="confirmMissing" value="1" />}
@@ -619,7 +633,7 @@ export function OrderEditor({
         <div className="space-y-2">
           <div className="flex flex-wrap gap-2">
             <button type="submit" name="intent" value="contract" disabled={pending} className={`${btnPrimary} w-full sm:w-auto`}>
-              {pending ? "Saving..." : "Save customer"}
+              {pending ? "Saving..." : deskSaveLabel ?? "Save customer"}
             </button>
             {deskClose && (
               <Link href={deskClose} className={`${btnSecondary} w-full sm:w-auto`}>
@@ -627,7 +641,7 @@ export function OrderEditor({
               </Link>
             )}
           </div>
-          <p className="text-sm text-muted">Saved as a draft. Add the items, dates and master on the customer&apos;s page.</p>
+          <p className="text-sm text-muted">{deskSaveLabel ? "This changes the customer already started for this person." : "Saved as a draft. Add the items, dates and master on the customer's page."}</p>
         </div>
       )}
       {!formId && !desk && (

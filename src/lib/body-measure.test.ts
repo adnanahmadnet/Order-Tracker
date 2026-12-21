@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BODY, bodyBoxes, bodyFromForm, cleanBody, cleanBodyConfig } from "./body-measure";
+import { DEFAULT_BODY, bodyBoxes, bodyComments, bodyFromForm, cleanBody, cleanBodyConfig, commentsForItem } from "./body-measure";
 
 describe("body measurements", () => {
   it("starts with one list (no garment names) and some notes", () => {
@@ -10,8 +10,9 @@ describe("body measurements", () => {
   });
 
   it("cleans what the Settings page sends: each name once, empty ones dropped", () => {
-    expect(cleanBodyConfig({ rows: ["Chest", "chest", "", "  Waist  "], notes: ["Add 1 inch", "add 1 INCH", "", "Loose"] })).toEqual({ rows: ["Chest", "Waist"], notes: ["Add 1 inch", "Loose"] });
-    expect(cleanBodyConfig(null)).toEqual({ rows: [], notes: [] });
+    expect(cleanBodyConfig({ rows: ["Chest", "chest", "", "  Waist  "], notes: ["Add 1 inch", "add 1 INCH", "", "Loose"] })).toEqual({ rows: ["Chest", "Waist"], notes: ["Add 1 inch", "Loose"], tags: [] });
+    expect(cleanBodyConfig({ rows: [], tags: ["Slim", "slim", " Belly "] }).tags).toEqual(["Slim", "Belly"]);
+    expect(cleanBodyConfig(null)).toEqual({ rows: [], notes: [], tags: [] });
   });
 
   it("keeps only the measurements that were filled in, a value or a note", () => {
@@ -28,6 +29,18 @@ describe("body measurements", () => {
     const sent: Record<string, string> = { "b:0:name": "Chest", "b:0:v": "42 ready", "b:0:n": "1 inch less", "b:1:name": "Waist", "b:1:v": "", "b:1:n": "" };
     expect(bodyFromForm((n) => sent[n] ?? "")).toEqual({ rows: [{ name: "Chest", value: "42 ready", note: "1 inch less" }] });
     expect(bodyFromForm(() => "")).toBeNull();
+    // a comment and ticked tags are kept, also with no measurement filled in
+    const more: Record<string, string> = { "b:0:name": "Chest", "b:0:v": "", "b:0:n": "", "b:c:0:name": " Sherwani ", "b:c:0:text": " Stands very straight \r\n second line ", "b:c:1:name": "Kurta", "b:c:1:text": "", "b:c:2:text": "no name", "b:tag:0": "Slim fit", "b:tag:3": "Belly" };
+    expect(bodyFromForm((n) => more[n] ?? "")).toEqual({ rows: [], comments: [{ name: "Sherwani", text: "Stands very straight \n second line" }, { name: "General", text: "no name" }], tags: ["Slim fit", "Belly"] });
+  });
+
+  it("puts a named comment on the item of that name or kind, and a General one on none", () => {
+    const body = { rows: [], comment: "old single one", comments: [{ name: "Sherwani", text: "keep it long" }, { name: "shoes", text: "wide" }] };
+    const kindOf = (n: string) => (/sh[ae]rwani/i.test(n) ? "sherwani" : null);
+    expect(commentsForItem(body, { label: "Sharwani 2", typeName: "Sharwani", kind: "sherwani" }, kindOf).map((c) => c.text)).toEqual(["keep it long"]);
+    expect(commentsForItem(body, { label: "Shoes", typeName: "shoes", kind: null }, kindOf).map((c) => c.text)).toEqual(["wide"]);
+    expect(commentsForItem(body, { label: "Kurta", typeName: "Kurta", kind: "kurta" }, kindOf)).toEqual([]);
+    expect(bodyComments(body)[0]).toEqual({ name: "General", text: "old single one" });
   });
 
   it("draws the list with what is saved, and keeps saved measurements the list no longer has", () => {

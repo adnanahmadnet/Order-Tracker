@@ -6,8 +6,7 @@ import { listDesigns } from "@/lib/designs";
 import { deskName, getDeskCustomer } from "@/lib/desk";
 import { DeskContact } from "@/components/DeskContact";
 import { listMasters } from "@/lib/masters";
-import { bodyBoxes } from "@/lib/body-measure";
-import { bodyConfig } from "@/lib/body-measure-settings";
+import { bodyFormFor } from "@/lib/body-measure-settings";
 import { newCustomerPicker } from "@/lib/picker";
 import { saveOrderAction } from "../../actions";
 
@@ -49,7 +48,7 @@ export default async function NewOrder({
       </Link>
       <PageTitle icon="customers">New customer</PageTitle>
       {desk && <DeskContact contact={desk} />}
-      <OrderEditor body={{ rows: bodyBoxes(null, bodyConfig().rows), notes: bodyConfig().notes }} base={desk ? { customerName: deskName(desk), customerPhone: desk.phone, deskCustomerId: desk.id } : undefined} action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={newCustomerPicker(initial)} />
+      <OrderEditor body={bodyFormFor(null)} base={desk ? { customerName: deskName(desk), customerPhone: desk.phone, deskCustomerId: desk.id } : undefined} action={saveOrderAction} masters={masters.map((m) => ({ id: m.id, name: m.name }))} items={[]} submitLabel="Save customer" designs={listDesigns({ activeOnly: true })} picker={newCustomerPicker(initial)} />
     </div>
   );
 }

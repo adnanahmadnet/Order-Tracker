@@ -340,3 +340,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - 22 Dec 2026: the Front desk form has no item picker any more: body measurements, notes, Save. Items are added later on the customer page.
 - 22 Dec 2026: on the customer page each measurement box of an item has a round + that lists the customer's body measurements; picking one fills that box and its small note.
 - 22 Dec 2026: the Front desk form ends with Save customer and Close the form; saving makes the draft and stays on Front desk with a notice that links to the customer (it no longer opens the Order form page).
+- 22 Dec 2026: on the Front desk form the Body measurements block is open from the start and shows the measurements saved last for that person.
+- 22 Dec 2026: the Body measurements block ends with a Comment box and tags to tick; Settings > Body measurements has the list of tags.
+- 22 Dec 2026: the Body measurements block has named comments (Add a comment; a name such as Sherwani); on the customer page a comment shows in the card of the item of that name. The Front desk form no longer has Extra notes.
+- 22 Dec 2026: saving the Front desk form again changes the person's unsent customer (button "Save changes to #N") instead of making another; a new one is made only when there is none or it was already sent.

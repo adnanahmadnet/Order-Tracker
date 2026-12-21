@@ -25,6 +25,8 @@ export type EditorItem = {
   colour: string;
   fields: FieldDef[];
   values: Record<string, string>;
+  /** existing items only: the body measurement comments named after this item, shown in its card */
+  bodyComments?: { name: string; text: string }[];
   /** its design number is switched off on the Customers list */
   hideDesign?: boolean;
   /** existing items only: the library design whose pictures are on the item */

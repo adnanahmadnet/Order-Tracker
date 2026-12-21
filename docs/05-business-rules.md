@@ -219,3 +219,11 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 127. A customer started on the Front desk is saved without items: the form there asks only for the body measurements and notes. The office adds the items later on the customer's page. (User request, 22 Dec 2026; this changes the items part of rules 107 and 124.)
 
 128. On an item of a customer the office can take any of the customer's body measurements into any measurement box with the + beside it: the number goes in the box and the note in its small note. It is a copy: changing the body measurement later does not change the item. (User request, 22 Dec 2026.)
+
+129. On the Front desk form a person's body measurements start with the ones saved last for that sign-in, so they are not typed again; saving makes a new customer with what is in the boxes, and earlier customers keep theirs. (User report, 22 Dec 2026.)
+
+130. The body measurements of a customer can carry a comment in the office's own words and tags ticked from a list (for example "Slim fit", "Broad shoulders"). The office changes the list of tags on Settings > Body measurements; a tag a customer already has stays on that customer. Office only, like the measurements. (Client request, 22 Dec 2026.)
+
+131. A body measurement comment has a name the office gives it. A comment named after an item (for example Sherwani) shows by itself on every item of that name or kind of the customer, also on one added later; a comment with no name is General and shows on no item. Office only. The Front desk form has no Extra notes box; the comments are used there instead. (Client request, 22 Dec 2026; this replaces the single comment of rule 130.)
+
+132. Saving the Front desk form for a person who already has a customer that was never sent to a master changes that customer; it never makes the same customer again. A new customer is made only when the person has none, or the last one was already sent, finished or cancelled. (User report, 22 Dec 2026; this replaces the last part of rule 129.)

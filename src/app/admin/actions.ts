@@ -35,7 +35,7 @@ import { storeUpload } from "@/lib/photo-upload";
 import { attachDesign } from "@/lib/designs";
 import { getDeskCustomer, officePhone } from "@/lib/desk";
 import { bodyFromForm } from "@/lib/body-measure";
-import { resetBodyConfig, saveBodyConfig, saveOrderBody } from "@/lib/body-measure-settings";
+import { deskDraftId, resetBodyConfig, saveBodyConfig, saveOrderBody } from "@/lib/body-measure-settings";
 import { syncDeskCustomerSoon } from "@/lib/pos-sync";
 import { cleanOrderForm, ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { addStageNote, setInstruction } from "@/lib/history";
@@ -211,7 +211,7 @@ ${v}` : v; // checkboxes send several
       await savePictures(f, orderId, it.id, String(it.id), it.snapshot.fields);
       await chooseDesign(f, orderId, it.id, String(it.id), it.snapshot.fields);
     }
-    if (f.has("b:0:name")) saveOrderBody(orderId, bodyFromForm((n) => str(f, n))); // the body measurements, when the form showed them
+    if (f.has("b:on")) saveOrderBody(orderId, bodyFromForm((n) => str(f, n))); // the body measurements, when the form showed them
     pretranslateOrder(orderId); // the master's Urdu, Bengali and Hindi get ready in the background
     const fromDesk = getOrder(orderId)?.deskCustomerId;
     if (fromDesk) syncDeskCustomerSoon(fromDesk); // a changed mailing address goes to the POS customer
@@ -220,6 +220,12 @@ ${v}` : v; // checkboxes send several
       redirect(`/admin/customers?draft=${orderId}`); // Save draft: back to the list
     }
   } else {
+    // the Front desk form on a person who already has an unsent customer: change that one, never make it again
+    const again = str(f, "intent") === "contract" ? deskDraftId(Number(f.get("deskCustomerId")) || 0) : null;
+    if (again) {
+      if (f.has("b:on")) saveOrderBody(again, bodyFromForm((n) => str(f, n)));
+      redirect(`/admin/front-desk?made=${again}&upd=1#desk-${Number(f.get("deskCustomerId"))}`);
+    }
     const items: NewItem[] = [];
     const keys: string[] = [];
     for (const key of f.getAll("itemKey").map(String)) {
@@ -247,7 +253,7 @@ ${v}` : v; // checkboxes send several
       await savePictures(f, newId, saved[n].id, key, saved[n].snapshot.fields);
       await chooseDesign(f, newId, saved[n].id, key, saved[n].snapshot.fields);
     }
-    if (f.has("b:0:name")) saveOrderBody(newId, bodyFromForm((n) => str(f, n)));
+    if (f.has("b:on")) saveOrderBody(newId, bodyFromForm((n) => str(f, n)));
     pretranslateOrder(newId);
     if (deskId && getDeskCustomer(deskId)) syncDeskCustomerSoon(deskId); // the mailing address goes to the POS customer
     // the Front desk form: the customer is made as a draft and the office stays on Front desk

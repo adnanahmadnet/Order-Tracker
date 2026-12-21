@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BODY_NAME_MAX, BODY_NOTE_MAX, BODY_NOTES_MAX, BODY_ROWS_MAX, type BodyConfig } from "@/lib/body-measure";
+import { BODY_NAME_MAX, BODY_NOTE_MAX, BODY_NOTES_MAX, BODY_ROWS_MAX, BODY_TAG_MAX, BODY_TAGS_MAX, type BodyConfig } from "@/lib/body-measure";
 import { Icon } from "./Icon";
 import { btnPrimary, btnSecondary, input } from "./ui";
 
@@ -26,6 +26,7 @@ export function BodyMeasuresForm({
 }) {
   const [rows, setRows] = useState(config.rows);
   const [notes, setNotes] = useState(config.notes);
+  const [tags, setTags] = useState(config.tags);
   const [asking, setAsking] = useState(false);
   const move = (i: number, by: number) =>
     setRows((all) => {
@@ -87,9 +88,31 @@ export function BodyMeasuresForm({
         )}
       </section>
 
+      <section className="panel space-y-3">
+        <div>
+          <h2 className="text-lg font-semibold">Tags for the comment</h2>
+          <p className="text-sm text-muted">These can be ticked under the comment box.</p>
+        </div>
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          {tags.map((n, i) => (
+            <li key={i} className="flex items-center gap-1.5">
+              <input value={n} onChange={(e) => setTags((all) => all.map((x, k) => (k === i ? e.target.value : x)))} maxLength={BODY_TAG_MAX} placeholder="e.g. Slim fit" aria-label={`Tag ${i + 1}`} className={`${input} min-w-0 flex-1`} />
+              <button type="button" onClick={() => setTags((all) => all.filter((_, k) => k !== i))} aria-label={`Remove ${n || "it"}`} className={`${ICON_BTN} hover:border-bad/60`}>
+                <Icon name="close" className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {tags.length < BODY_TAGS_MAX && (
+          <button type="button" onClick={() => setTags((all) => [...all, ""])} className={ADD_BTN}>
+            <Icon name="plus" className="h-4 w-4 text-current" /> Add a tag
+          </button>
+        )}
+      </section>
+
       <div className="flex flex-wrap items-center gap-2">
         <form action={save}>
-          <input type="hidden" name="config" value={JSON.stringify({ rows, notes })} readOnly />
+          <input type="hidden" name="config" value={JSON.stringify({ rows, notes, tags })} readOnly />
           <button className={btnPrimary}>Save</button>
         </form>
         {custom &&

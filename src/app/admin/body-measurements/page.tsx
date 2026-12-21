@@ -11,7 +11,7 @@ export default async function BodyMeasurements({ searchParams }: { searchParams:
     <div className="space-y-5">
       <PageHeader icon="tape" title="Body measurements" sub="The list that opens on a customer, and the notes to pick from." />
       {saved && <p className="alert alert-success text-base font-medium">{saved === "reset" ? "The usual list is back." : "Saved."}</p>}
-      <BodyMeasuresForm key={JSON.stringify(cfg)} config={{ rows: cfg.rows, notes: cfg.notes }} custom={cfg.custom} save={saveBodyMeasuresAction} reset={resetBodyMeasuresAction} />
+      <BodyMeasuresForm key={JSON.stringify(cfg)} config={{ rows: cfg.rows, notes: cfg.notes, tags: cfg.tags }} custom={cfg.custom} save={saveBodyMeasuresAction} reset={resetBodyMeasuresAction} />
     </div>
   );
 }

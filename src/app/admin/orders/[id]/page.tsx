@@ -21,8 +21,10 @@ import { orderShipments, shippableItems } from "@/lib/shipping";
 import { listMasters } from "@/lib/masters";
 import { pickerGroups } from "@/lib/templates";
 import type { EditorItem } from "@/lib/editor-state";
-import { bodyBoxes } from "@/lib/body-measure";
-import { bodyConfig } from "@/lib/body-measure-settings";
+import { commentsForItem } from "@/lib/body-measure";
+import { guessKind } from "@/lib/boutique-catalog";
+import { kindOfItem } from "@/lib/templates";
+import { bodyFormFor } from "@/lib/body-measure-settings";
 import { listOrderFiles } from "@/lib/order-files";
 import { listOrderVideos } from "@/lib/order-videos";
 import { notePhotos } from "@/lib/order-notes";
@@ -110,7 +112,6 @@ export default async function EditOrder({
   const items = listItems(order.id);
   const shipments = orderShipments(order.id, "submitted");
   const sentItems = new Set(shippableItems(order.id).filter((x) => x.shippedIn !== null).map((x) => x.id));
-  const bodyCfg = bodyConfig();
   const editorItems: EditorItem[] = items.map((i) => ({
     key: String(i.id),
     label: i.label,
@@ -118,6 +119,7 @@ export default async function EditOrder({
     fields: i.snapshot.fields,
     values: i.values,
     hideDesign: i.hideDesign,
+    bodyComments: commentsForItem(order.body, { label: i.label, typeName: i.snapshot.templateName, kind: kindOfItem(i.templateId, i.snapshot.templateName) }, (n) => guessKind(n)?.key ?? null),
     designId: i.designId,
     group: i.snapshot.path?.split(">")[0]?.trim(),
     designPhotoIds: referencePhotos(i.id).filter((r) => r.fromDesignId !== null).map((r) => r.id),
@@ -297,7 +299,7 @@ export default async function EditOrder({
       {active ? (
         <>
           <OrderEditor
-            body={{ rows: bodyBoxes(order.body, bodyCfg.rows), notes: bodyCfg.notes }}
+            body={bodyFormFor(order.body)}
             openItem={openItem} // came from a design number on the Customers list: that item opens and is scrolled to
             action={saveOrderAction}
             masters={masters.map((m) => ({ id: m.id, name: m.name }))}

@@ -7,8 +7,7 @@ import { OrderEditor } from "@/components/OrderEditor";
 import { EmptyState, Notice, PageHeader, btnDanger, btnPrimary, btnSecondary, card, fmtDate, input } from "@/components/ui";
 import { APP_URL } from "@/lib/config";
 import { deskName, deskToken, listDeskCustomers } from "@/lib/desk";
-import { bodyBoxes } from "@/lib/body-measure";
-import { bodyConfig } from "@/lib/body-measure-settings";
+import { bodyFormFor, deskBody, deskDraftId } from "@/lib/body-measure-settings";
 import { cleanQuery, matchesQuery } from "@/lib/list-search";
 import { listMasters } from "@/lib/masters";
 import { saveOrderAction } from "../actions";
@@ -28,8 +27,8 @@ const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
   "pos-not-found": { tone: "error", text: "That sign-in was not found." },
 };
 
-export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; note?: string; start?: string; edit?: string; err?: string; made?: string }> }) {
-  const { q: rawQ, note, start: rawStart, edit: rawEdit, err, made } = await searchParams;
+export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string }> }) {
+  const { q: rawQ, note, start: rawStart, edit: rawEdit, err, made, upd } = await searchParams;
   const q = cleanQuery(rawQ);
   const all = listDeskCustomers();
   const rows = all.filter((r) => matchesQuery(q, { text: [deskName(r), r.email, r.phone], orderNumbers: r.orders.map((o) => o.orderNumber) }));
@@ -39,8 +38,9 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const madeOrder = made ? getOrder(Number(made)) : null; // just saved from the form here
   // "Start customer" opens the customer form inside that sign-in's card (?start=ID), so the office stays on this page
   const start = rows.find((r) => r.id === Number(rawStart)) ?? null;
-  const bodyCfg = bodyConfig();
-  const bodyForm = { rows: bodyBoxes(null, bodyCfg.rows), notes: bodyCfg.notes };
+  // the form starts with the body measurements saved last for this person, so they are not typed again
+  const startDraft = start ? (start.orders.find((o) => o.id === deskDraftId(start.id)) ?? null) : null; // saving changes this customer
+  const bodyForm = bodyFormFor(start ? deskBody(start.id) : null);
   const masters = start ? listMasters().filter((m) => m.active) : [];
   const keep = (extra: Record<string, string>) => {
     const p = new URLSearchParams(extra);
@@ -55,7 +55,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
       {madeOrder && (
         <Notice tone="success">
-          Customer {orderNo(madeOrder.orderNumber, madeOrder.createdAt)} saved for {madeOrder.customerName}.{" "}
+          Customer {orderNo(madeOrder.orderNumber, madeOrder.createdAt)} {upd ? "updated" : "saved"} for {madeOrder.customerName}.{" "}
           <Link href={`/admin/orders/${madeOrder.id}`} className="link font-medium">
             Open the customer
           </Link>
@@ -210,7 +210,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
               <div className="flex flex-wrap gap-2">
                 {start?.id !== r.id && (
                   <Link href={`${keep({ start: String(r.id) })}#desk-${r.id}`} className={btnPrimary}>
-                    {r.orders.length ? "Start another customer" : "Start customer"}
+                    {deskDraftId(r.id) ? "Body measurements" : r.orders.length ? "Start another customer" : "Start customer"}
                   </Link>
                 )}
                 {!editing && (
@@ -241,6 +241,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                     <OrderEditor
                       desk
                       deskClose={keep({})}
+                      deskSaveLabel={startDraft ? `Save changes to ${orderNo(startDraft.orderNumber, startDraft.createdAt)}` : undefined}
                       body={bodyForm}
                       base={{ customerName: deskName(r), customerPhone: r.phone, deskCustomerId: r.id }}
                       action={saveOrderAction}
