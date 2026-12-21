@@ -51,7 +51,8 @@ export type Flags = {
 
 /** Overdue / due soon / no-update flags for an active order. */
 export function orderFlags(karigarDueDate: string, lastActivity: Date, now: Date = new Date()): Flags {
-  const daysLeft = daysUntil(karigarDueDate, now);
+  // no due date yet (a draft from the Front desk): far away, so it is never late or due soon
+  const daysLeft = karigarDueDate ? daysUntil(karigarDueDate, now) : 9999;
   const idleDays = Math.max(0, Math.floor((now.getTime() - lastActivity.getTime()) / DAY));
   return {
     overdue: daysLeft < 0,

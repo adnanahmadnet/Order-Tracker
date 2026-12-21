@@ -120,6 +120,9 @@ export function kindOfItem(templateId: number | null, fallbackName: string): str
   return (t ? resolveKind(t.kind, t.sub.name, t.main?.name) : resolveKind(null, fallbackName))?.key ?? null;
 }
 
+/** The office set this item type to "none, never compared" (its lengths are left out of every check). */
+export const neverCompared = (templateId: number | null): boolean => (templateId ? getTemplate(templateId)?.kind === "none" : false);
+
 /** Deletes a category (and, for a main category, its sub-categories and templates). Old orders keep their snapshots. */
 export function deleteCategory(id: number) {
   db.transaction((tx) => {

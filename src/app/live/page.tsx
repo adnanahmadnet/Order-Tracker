@@ -135,7 +135,7 @@ export default async function Live({ searchParams }: { searchParams: Promise<{ m
           <div className="flex flex-wrap items-center gap-4">
             <AutoRefresh seconds={5} />
             <Link href="/admin" className="btn h-auto min-h-11 gap-2 !border-ink !bg-ink px-5 py-2 text-base !text-white">
-              <Icon name="home" className="h-5 w-5" /> Home
+              <Icon name="home" className="h-5 w-5" /> Dashboard
             </Link>
           </div>
         </header>

@@ -5,21 +5,25 @@ import { useActionState, useEffect, useState } from "react";
 import type { FieldDef } from "@/db/schema";
 import { isDesignBox, itemDesign, itemLabel, noteFieldKeys, noteKey } from "@/lib/items";
 import { daysUntil } from "@/lib/colour";
-import { copiedValues, pictureBoxes, sameForm } from "@/lib/copy-values";
+import { canCopy, copiedValues, matchBoxes, pictureBoxes } from "@/lib/copy-values";
 import { emptyEditorState, type EditorItem, type EditorState } from "@/lib/editor-state";
-import { FieldRow, isWideField } from "./FieldRow";
+import type { BodyRow } from "@/lib/body-measure";
+import { BodyBoxes } from "./BodyBoxes";
+import { BodyPick } from "./BodyPick";
+import { FieldRow } from "./FieldRow";
 import { MasterPicker } from "./MasterPicker";
 import { PictureStore } from "./PictureInput";
 import { NotePictures } from "./NotePictures";
 import { RemoveItemButton } from "./RemoveItemButton";
 import { OrderPdfBox, type PdfRow } from "./OrderPdfBox";
 import { OrderVideoBox, type VideoRow } from "./OrderVideoBox";
-import { FieldProgress } from "./FieldProgress";
 import type { DesignOption } from "./DesignPicker";
 import { sectionOfGroup } from "@/lib/design-section";
 import { ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { Icon } from "./Icon";
-import { Field, RequiredMark, btnPrimary, btnSecondary, input, card } from "./ui";
+import { LengthAsk } from "./LengthAsk";
+import { DateInput } from "./DateInput";
+import { Field, RequiredMark, SIDE_LABEL, SIDE_ROW, btnPrimary, btnSecondary, input, card } from "./ui";
 
 type Master = { id: number; name: string };
 
@@ -60,8 +64,14 @@ export function OrderEditor({
   designs = [],
   openItem,
   desk = false,
+  body,
+  deskClose,
 }: {
-  /** the Front desk form: no PDF or video, each item shows only its design number and pictures, Save goes to Contracts */
+  /** the Front desk form: where "Close the form" beside Save goes */
+  deskClose?: string;
+  /** the customer's body measurements: the lines to draw (the office's list with what is saved) and the notes to pick from */
+  body?: { rows: BodyRow[]; notes: string[] };
+  /** the Front desk form: no PDF or video, each item shows only its design number and pictures, Save goes to Order form (the Contracts page) */
   desk?: boolean;
   openItem?: string; // the key of an item to show: unfolded and scrolled to
   designs?: DesignOption[]; // the office's design library: the Design number box of an item is a dropdown of it
@@ -102,6 +112,8 @@ export function OrderEditor({
   const allItems = [...items, ...chosen];
   // an existing customer whose saved Karigar due date has passed: the date box turns red and says by how much
   const late = orderId && base.karigarDueDate ? -daysUntil(base.karigarDueDate) : 0;
+  // a customer started on Front desk has no due dates yet: they may stay empty until it is sent (the server refuses to send without them)
+  const datesWait = Boolean(orderId && (!base.myDueDate || !base.karigarDueDate));
 
   // after a save that found empty required fields: open the item, scroll to the first empty field and put the cursor in it
   useEffect(() => {
@@ -121,6 +133,7 @@ export function OrderEditor({
   const [copies, setCopies] = useState<Record<string, { n: number; nonce: number; values: Record<string, string>; pictures: number }>>({});
   const [copying, setCopying] = useState(false); // while the pictures are fetched
   const [copyError, setCopyError] = useState<string | null>(null); // the item whose pictures could not all be fetched
+  const [nothing, setNothing] = useState<string | null>(null); // the item whose chosen source had nothing to copy
   // the pictures a copy added and not saved yet, so copying again does not add them twice
   const [copied] = useState(() => new WeakSet<File>());
   const copyOf = (key: string) => (copies[key]?.nonce === state.nonce ? copies[key] : undefined);
@@ -144,26 +157,35 @@ export function OrderEditor({
   const copyValues = async (formEl: HTMLFormElement, from: EditorItem, to: EditorItem) => {
     const read = () => {
       const form = new FormData(formEl);
-      return copiedValues(to.fields, boxes(form, from), boxes(form, to));
+      return copiedValues(from.fields, to.fields, boxes(form, from), boxes(form, to));
     };
-    const { replaced } = read();
+    const { replaced, copied: boxCount } = read();
+    if (boxCount === 0) {
+      setNothing(to.key);
+      return;
+    }
+    setNothing(null);
     if (replaced > 0 && !window.confirm(`Replace ${replaced} filled ${replaced === 1 ? "box" : "boxes"} on ${to.label} with the values from ${from.label}?`)) return;
     setCopying(true);
     setCopyError(null);
     // the pictures under the boxes: the saved ones and the ones still waiting for Save. A box of the target that
     // already has saved pictures keeps only its own.
     let added = 0;
+    const partner = new Map(matchBoxes(from.fields, to.fields).map((p) => [p.to.key, p.from.key]));
+    const sourcePics = new Set(pictureBoxes(from.fields).map((f) => f.key));
     for (const f of pictureBoxes(to.fields)) {
+      const fromKey = partner.get(f.key);
+      if (!fromKey || !sourcePics.has(fromKey)) continue; // no box with this name on the other item
       if ((to.photos ?? []).some((p) => p.fieldKey === f.key)) continue;
       const name = `pic:${to.key}:${f.key}`;
       const own = (pictures.get(name) ?? []).filter((file) => !copied.has(file));
       const more: File[] = [];
       try {
-        for (const p of (from.photos ?? []).filter((x) => x.fieldKey === f.key)) more.push(await fetchPicture(p.id));
+        for (const p of (from.photos ?? []).filter((x) => x.fieldKey === fromKey)) more.push(await fetchPicture(p.id));
       } catch {
         setCopyError(to.key);
       }
-      for (const file of pictures.get(`pic:${from.key}:${f.key}`) ?? []) more.push(new File([file], file.name, { type: file.type }));
+      for (const file of pictures.get(`pic:${from.key}:${fromKey}`) ?? []) more.push(new File([file], file.name, { type: file.type }));
       more.forEach((file) => copied.add(file));
       pictures.set(name, [...own, ...more]);
       added += more.length;
@@ -199,6 +221,23 @@ export function OrderEditor({
 
       {state.error && <p role="alert" className="alert alert-error text-lg font-medium">{state.error}</p>}
 
+      {/* the Front desk form (21 Dec 2026): no Customer details card and no order form boxes. The name comes from the sign-in;
+          the due dates and the rest are filled later on the customer's page, before it is sent to a master. */}
+      {desk ? (
+        <>
+          {base.customerName ? (
+            <input type="hidden" name="customerName" value={base.customerName} />
+          ) : (
+            <div className="rounded-3xl border border-rule bg-paper-2 p-5 shadow-sm">
+              <Field label="Customer name" required side>
+                <input name="customerName" required defaultValue={pick("customerName", "")} className={input} />
+              </Field>
+            </div>
+          )}
+          {base.deskCustomerId ? <input type="hidden" name="deskCustomerId" value={base.deskCustomerId} /> : null}
+          {base.customerPhone ? <input type="hidden" name="customerPhone" value={base.customerPhone} /> : null}
+        </>
+      ) : (
       <div className="rounded-3xl border border-rule bg-paper-2 p-5 shadow-sm">
         <div className="mb-4 flex items-center gap-3 border-b border-rule pb-4">
           <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-deep">
@@ -211,18 +250,19 @@ export function OrderEditor({
             </p>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2">
-          <Field label="Customer name" required upper>
+        <div className="grid grid-cols-1 divide-y divide-rule/70 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
+          <Field label="Customer name" required side>
             <input name="customerName" required defaultValue={pick("customerName", base.customerName)} className={input} />
             {!orderId && base.deskCustomerId ? <input type="hidden" name="deskCustomerId" value={base.deskCustomerId} /> : null}
           </Field>
           {/* not on the Front desk form: the master is chosen later on the customer's page */}
           {!desk && (
-          <div id="masters-field" className="scroll-mt-24">
-            <span className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted">
+          <div id="masters-field" className={`scroll-mt-24 ${SIDE_ROW}`}>
+            <span className={SIDE_LABEL}>
               Masters
               <RequiredMark />
             </span>
+            <div className="min-w-0">
             <MasterPicker
               masters={masters}
               initial={
@@ -238,49 +278,58 @@ export function OrderEditor({
                 Please choose a master
               </p>
             )}
+            </div>
           </div>
           )}
-          <Field label="My due date (only you see this)" required upper>
-            <input type="date" name="myDueDate" required defaultValue={pick("myDueDate", base.myDueDate)} className={input} />
+          <Field label="My due date" note="Only you see this" required side>
+            <DateInput name="myDueDate" required={!datesWait} defaultValue={pick("myDueDate", base.myDueDate)} />
           </Field>
-          <Field label="Event date (only you see this)" upper>
-            <input type="date" name="eventDate" defaultValue={pick("eventDate", base.eventDate ?? "")} className={input} />
+          <Field label="Event date" note="Only you see this" side>
+            <DateInput name="eventDate" defaultValue={pick("eventDate", base.eventDate ?? "")} />
           </Field>
           <div>
-            <Field label="Karigar due date (master sees this)" required upper>
-              <input
-                type="date"
-                name="karigarDueDate"
-                required
-                defaultValue={pick("karigarDueDate", base.karigarDueDate)}
-                className={`${input} ${late > 0 ? "!border-bad !bg-bad-soft" : ""}`}
-              />
+            <Field label="Karigar due date" note="The master sees this" required side>
+              <DateInput name="karigarDueDate" required={!datesWait} defaultValue={pick("karigarDueDate", base.karigarDueDate)} className={late > 0 ? "!border-bad !bg-bad-soft" : ""} />
             </Field>
+            {datesWait && (
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-bad sm:ms-[13.75rem]">
+                <Icon name="alert" className="h-4 w-4" />
+                Set both due dates before you send this to a master.
+              </p>
+            )}
             {late > 0 && (
-              <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-bad">
+              <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-bad sm:ms-[13.75rem]">
                 <Icon name="alert" className="h-4 w-4" />
                 Overdue by {late} {late === 1 ? "day" : "days"}
               </p>
             )}
           </div>
-          <Field label="Customer phone (the master never sees this)" upper>
+          <Field label="Customer phone" note="The master never sees this" side>
             <input type="tel" name="customerPhone" defaultValue={pick("customerPhone", base.customerPhone ?? "")} maxLength={30} placeholder="713-555-0123" className={input} />
           </Field>
         </div>
         {/* what the paper Order Form has and the app does not: shown to the customer on the contract, never to a master */}
         <div className="mt-5 border-t border-rule pt-4">
           <input type="hidden" name="hasOrderForm" value="1" />
-          <h3 className="text-base font-medium">For the customer&apos;s order form</h3>
-          <p className="mb-3 text-sm text-muted">The customer sees these on the contract. The master never does.</p>
-          <div className="grid grid-cols-1 gap-x-4 gap-y-4 md:grid-cols-2">
+          <div className="mb-4 flex items-center gap-3 rounded-xl border-s-4 border-accent bg-accent-soft/60 px-4 py-3">
+            <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent text-white">
+              <Icon name="note" className="h-5 w-5 text-white" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="max-w-none text-lg font-semibold leading-tight text-accent-deep">For the customer&apos;s order form</h3>
+              <p className="text-sm text-ink-2">The customer sees these on the contract. The master never does.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 divide-y divide-rule/70 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
             {ORDER_FORM_FIELDS.map(([key, label, hint]) => (
-              <Field key={key} label={label} upper>
+              <Field key={key} label={label} side>
                 <input name={`of:${key}`} defaultValue={pick(`of:${key}`, base.orderForm?.[key] ?? "")} maxLength={200} placeholder={hint} className={input} />
               </Field>
             ))}
           </div>
         </div>
       </div>
+      )}
 
       {afterMasters}
 
@@ -338,106 +387,121 @@ export function OrderEditor({
       )}
 
       {allItems.map((item) => (
-        <section key={item.key} id={`item-${item.key}`} className={`${card} scroll-mt-20 border-2 !p-4`} style={{ borderColor: item.colour }}>
-          {/* with more than two items the cards start closed, so the page stays short; the line under each name says where it is */}
+        <section key={item.key} id={`item-${item.key}`} className={`${card} scroll-mt-20 overflow-hidden border-s-4 !p-0`} style={{ borderInlineStartColor: item.colour }}>
+          {/* with more than two items the cards start closed, so the page stays short; the chips under each name say where it is */}
           {/* a saved customer: an item with everything filled in starts closed, one with something still empty starts open; a new customer keeps the old rule */}
           <details open={desk || item.key === openItem || (orderId && item.progress && item.progress.total > 0 ? item.progress.filled < item.progress.total : allItems.length <= 2)} className="group">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="Tap to minimize or open">
-              <div className="flex min-h-11 items-center gap-2">
-                <span className="inline-block h-5 w-5 shrink-0 rounded-full" style={{ background: item.colour }} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center gap-2">
-                    <h2 className="text-xl font-medium">{item.label}</h2>
-                    {item.progress && item.progress.total > 0 && (
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${
-                          item.progress.filled >= item.progress.total ? "bg-ok-soft text-ok" : "bg-[#FEF3C7] text-[#92400E]"
-                        }`}
-                      >
-                        {item.progress.filled}/{item.progress.total}
-                      </span>
-                    )}
-                  </span>
-                  {orderId && base.customerName && (
-                    <span className="block text-base text-muted">
-                      {base.customerName}
-                      {itemDesign(item.fields, item.values, base.designNumber) ? ` - Design: ${itemDesign(item.fields, item.values, base.designNumber)}` : ""}
+              {(() => {
+                const design = orderId ? itemDesign(item.fields, item.values, base.designNumber) : "";
+                const pr = item.progress && item.progress.total > 0 ? item.progress : null;
+                const full = !!pr && pr.filled >= pr.total;
+                // the summary sentence starts with the field count, which the bar already shows: the rest become small tags
+                const tags = (item.summary ?? "").split(". ").slice(1).filter(Boolean);
+                const tagClass = (t: string) =>
+                  t === "All done" ? "bg-ok-soft text-ok" : /still empty|Remade/.test(t) ? "bg-bad-soft text-bad" : "bg-accent-soft text-accent-deep";
+                // a saved customer: arrows to move the item up or down (they send to form="move-item-form" on the page) and the Remove cross
+                const at = orderId ? items.indexOf(item) : -1;
+                const up = at > 0;
+                const down = at >= 0 && at < items.length - 1;
+                const remove = Boolean(orderId && item.removable);
+                const arrow = "grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-paper-2";
+                return (
+                  <div className="flex items-start gap-3 p-4">
+                    <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-lg font-semibold uppercase text-white" style={{ background: item.colour }}>
+                      {item.label.trim().charAt(0)}
                     </span>
-                  )}
-                  {item.summary && <span className="block text-base text-muted">{item.summary}</span>}
-                  {item.fields.some(isDesignBox) && (
-                    <label className="mt-1 flex min-h-9 w-fit cursor-pointer items-center gap-2 text-sm font-medium text-ink-2">
-                      <input
-                        type="checkbox"
-                        name={`showDn:${item.key}`}
-                        defaultChecked={`hasDn:${item.key}` in state.values ? `showDn:${item.key}` in state.values : !item.hideDesign}
-                        className="toggle toggle-primary toggle-sm shrink-0"
-                      />
-                      Show design number on main screens
-                    </label>
-                  )}
-                </span>
-                {(() => {
-                  // a saved customer: arrows to move the item up or down (they send to form="move-item-form" on the page) and the Remove cross
-                  const at = orderId ? items.indexOf(item) : -1;
-                  const up = at > 0;
-                  const down = at >= 0 && at < items.length - 1;
-                  const remove = Boolean(orderId && item.removable);
-                  const arrow = "grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-paper-3";
-                  return (
-                    <>
-                      {(up || down || remove) && (
-                        <span className="ml-auto flex shrink-0 items-center">
-                          {up && (
-                            <button type="submit" form="move-item-form" name="move" value={`${item.key}:up`} title="Move up" aria-label={`Move ${item.label} up`} className={arrow}>
-                              <Icon name="up" className="h-5 w-5" />
-                            </button>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <h2 className="text-xl font-semibold leading-tight">{item.label}</h2>
+                        {tags.map((t) => (
+                          <span key={t} className={`rounded-full px-2.5 py-0.5 text-sm font-medium ${tagClass(t)}`}>
+                            {t}
+                          </span>
+                        ))}
+                      </span>
+                      {orderId && base.customerName && (
+                        <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-base text-muted">
+                          <span>{base.customerName}</span>
+                          {design && (
+                            <span className="rounded-md bg-paper-3 px-2 py-0.5 text-sm text-ink-2">
+                              Design <b className="font-semibold text-ink">{design}</b>
+                            </span>
                           )}
-                          {down && (
-                            <button type="submit" form="move-item-form" name="move" value={`${item.key}:down`} title="Move down" aria-label={`Move ${item.label} down`} className={arrow}>
-                              <Icon name="down" className="h-5 w-5" />
-                            </button>
-                          )}
-                          {remove && <RemoveItemButton itemId={item.key} label={item.label} />}
                         </span>
                       )}
-                      <Icon name="chevron" className={`${up || down || remove ? "" : "ml-auto "}h-5 w-5 shrink-0 transition-transform group-open:rotate-180`} />
-                    </>
-                  );
-                })()}
-              </div>
+                      {pr && (
+                        <span className="mt-2 flex max-w-md items-center gap-2.5">
+                          <span aria-hidden className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-paper-3">
+                            <span className={`block h-full rounded-full ${full ? "bg-ok" : "bg-accent"}`} style={{ width: `${Math.round((pr.filled / pr.total) * 100)}%` }} />
+                          </span>
+                          <span className={`shrink-0 text-sm font-medium ${full ? "text-ok" : "text-ink-2"}`}>
+                            {pr.filled} of {pr.total} filled
+                          </span>
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex shrink-0 items-center rounded-full bg-paper-3 p-0.5">
+                      {up && (
+                        <button type="submit" form="move-item-form" name="move" value={`${item.key}:up`} title="Move up" aria-label={`Move ${item.label} up`} className={arrow}>
+                          <Icon name="up" className="h-5 w-5" />
+                        </button>
+                      )}
+                      {down && (
+                        <button type="submit" form="move-item-form" name="move" value={`${item.key}:down`} title="Move down" aria-label={`Move ${item.label} down`} className={arrow}>
+                          <Icon name="down" className="h-5 w-5" />
+                        </button>
+                      )}
+                      {remove && <RemoveItemButton itemId={item.key} label={item.label} />}
+                      {/* an item already sent in a shipment cannot be removed: a lock says so where the cross would be */}
+                      {orderId && item.removable === false && (
+                        <span role="img" title="Already sent, cannot be removed" aria-label={`${item.label} was already sent, it cannot be removed`} className="grid h-9 w-9 shrink-0 cursor-help place-items-center text-muted">
+                          <Icon name="lock" className="h-4 w-4 text-muted" />
+                        </span>
+                      )}
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-paper-2 text-ink">
+                        <Icon name="chevron" className="h-5 w-5 transition-transform group-open:rotate-180" />
+                      </span>
+                    </span>
+                  </div>
+                );
+              })()}
+              {item.fields.some(isDesignBox) && (
+                <div className="border-t border-rule/70 px-4 py-1.5">
+                  <label className="flex min-h-9 w-fit cursor-pointer items-center gap-2 text-sm font-medium text-ink-2">
+                    <input
+                      type="checkbox"
+                      name={`showDn:${item.key}`}
+                      defaultChecked={`hasDn:${item.key}` in state.values ? `showDn:${item.key}` in state.values : !item.hideDesign}
+                      className="toggle toggle-primary toggle-sm shrink-0"
+                    />
+                    Show design number on main screens
+                  </label>
+                </div>
+              )}
               {item.facts && item.facts.length > 0 && (
-                <div className="-mx-4 mt-2 flex flex-wrap gap-x-4 gap-y-1 rounded-b-2xl group-open:hidden border-t border-rule bg-paper-3/60 px-4 py-2 text-sm text-ink-2">
+                <div className="flex flex-wrap gap-1.5 border-t border-rule/70 bg-paper-3/50 px-4 py-2.5 group-open:hidden">
                   {item.facts.map((f) => (
-                    <span key={f.label}>
-                      {f.label}: <b className="font-medium text-ink">{f.value}</b>
+                    <span key={f.label} className="rounded-lg border border-rule bg-paper-2 px-2.5 py-1 text-sm text-muted">
+                      <span className="inline-block first-letter:uppercase">{f.label}</span> <b className="font-semibold text-ink">{f.value}</b>
                     </span>
                   ))}
                 </div>
               )}
             </summary>
-            <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-y-3 border-t border-rule/70 p-4">
               <input type="hidden" name="itemKey" value={item.key} />
               {item.templateId ? <input type="hidden" name={`t:${item.key}`} value={item.templateId} /> : null}
               <input type="hidden" name={`l:${item.key}`} value={item.label} />
               {item.fields.some(isDesignBox) && <input type="hidden" name={`hasDn:${item.key}`} value="1" />}
-              {orderId && item.photos && (
-                <div className="sm:col-span-2">
-                  <FieldProgress
-                    fields={item.fields}
-                    values={item.values}
-                    pictureKeys={item.photos.map((p) => p.fieldKey)}
-                  />
-                </div>
-              )}
-              {orderId && item.extra && <div className="sm:col-span-2">{item.extra}</div>}
-              {item.fields.length === 0 && <p className="sm:col-span-2">This item has no fields yet.</p>}
+              {orderId && item.extra && <div>{item.extra}</div>}
+              {item.fields.length === 0 && <p>This item has no fields yet.</p>}
               {desk && item.fields.length > 0 && !item.fields.some(deskField) && (
-                <p className="text-muted sm:col-span-2">This item has no design number or picture box. Fill in the rest later on the customer&apos;s page.</p>
+                <p className="text-muted">This item has no design number or picture box. Fill in the rest later on the customer&apos;s page.</p>
               )}
-              {/* a second item of the same kind: take the first one's values, then change what differs */}
-              {!desk && allItems.some((o) => o.key !== item.key && sameForm(o.fields, item.fields)) && (
-                <div className={`flex flex-wrap items-center gap-3 rounded-2xl border p-3 sm:col-span-2 ${copyOf(item.key) && !copying && copyError !== item.key ? "border-ok/30 bg-ok-soft" : "border-accent/25 bg-accent-soft/40"}`}>
+              {/* take another item's values (any kind: the boxes with the same name), then change what differs */}
+              {!desk && allItems.some((o) => o.key !== item.key && canCopy(o.fields, item.fields)) && (
+                <div className={`flex flex-wrap items-center gap-3 rounded-2xl border p-3 ${copyOf(item.key) && !copying && copyError !== item.key ? "border-ok/30 bg-ok-soft" : "border-accent/25 bg-accent-soft/40"}`}>
                   <span aria-hidden className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white ${copyOf(item.key) ? "text-ok" : "text-accent-deep"}`}>
                     <Icon name={copyOf(item.key) ? "check" : "copy"} className="h-5 w-5" />
                   </span>
@@ -446,16 +510,18 @@ export function OrderEditor({
                     <p role="status" className="text-sm text-muted">
                       {copying
                         ? "Copying..."
-                        : copyError === item.key
+                        : nothing === item.key
+                          ? "That item has nothing filled in to copy yet."
+                          : copyError === item.key
                           ? "Some pictures could not be copied. Press the button again."
                           : copyOf(item.key)
                             ? `Copied${copyOf(item.key)!.pictures ? ` with ${copyOf(item.key)!.pictures} picture${copyOf(item.key)!.pictures === 1 ? "" : "s"}` : ""}. Change what differs, then save.`
-                            : "Design number and reference pictures are not copied."}
+                            : "Boxes with the same name are copied. Not the design number or reference pictures."}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {allItems
-                      .filter((o) => o.key !== item.key && sameForm(o.fields, item.fields))
+                      .filter((o) => o.key !== item.key && canCopy(o.fields, item.fields))
                       .map((o) => (
                         <button
                           key={o.key}
@@ -477,22 +543,29 @@ export function OrderEditor({
                 // a picture pasted into a text box is kept under that box (its own key), not in the picture area
                 const photos = (item.photos ?? []).filter((p) => p.fieldKey === f.key);
                 return (
-                  <div key={`${f.key}:${copy?.n ?? 0}`} id={`f-${item.key}-${f.key}`} className={`scroll-mt-24 flex flex-col ${isWideField(f) ? "sm:col-span-2" : ""} has-[img]:sm:col-span-2`}>
-                    {noteFieldKeys(item.fields).has(f.key) && (
-                      <input
-                        name={`${name}__note`}
-                        defaultValue={copy ? copy.values[noteKey(f.key)] : pick(`${name}__note`, item.values[noteKey(f.key)])}
-                        maxLength={40}
-                        placeholder="Small note under it, for example Add 1 inch"
-                        aria-label={`Small note for ${f.label}`}
-                        className={`${input} order-last mt-1 !min-h-9 text-sm`}
-                      />
-                    )}
+                  <div key={`${f.key}:${copy?.n ?? 0}`} id={`f-${item.key}-${f.key}`} className={`scroll-mt-24 flex flex-col ${desk || f.type === "heading" ? "" : "border-b border-rule/70 pb-3 last:border-b-0 last:pb-0"} ${f.type === "heading" ? "mt-2 first:mt-0" : ""}`}>
                     <FieldRow
+                      after={
+                        noteFieldKeys(item.fields).has(f.key) ? (
+                          <div className="flex items-center gap-2">
+                            <input
+                              name={`${name}__note`}
+                              defaultValue={copy ? copy.values[noteKey(f.key)] : pick(`${name}__note`, item.values[noteKey(f.key)])}
+                              maxLength={40}
+                              placeholder="Small note, e.g. Add 1 inch"
+                              aria-label={`Small note for ${f.label}`}
+                              className={`${input} min-w-0 flex-1 text-sm`}
+                            />
+                            {/* take one of the customer's body measurements into this box */}
+                            {body && body.rows.length > 0 && <BodyPick name={name} label={f.label} />}
+                          </div>
+                        ) : undefined
+                      }
                       f={f}
                       name={name}
                       value={copy ? (copy.values[f.key] ?? "") : pick(name, item.values[f.key])}
                       compact
+                      side={!desk}
                       bigPictures={desk}
                       designs={designs}
                       designPick={f.type === "designnumber" ? { now: pick(`dsg:${item.key}`, item.designId ? String(item.designId) : ""), saved: item.designId ? String(item.designId) : "", photos: item.designPhotoIds ?? [], section: sectionOfGroup(item.group) } : undefined}
@@ -500,7 +573,7 @@ export function OrderEditor({
                       saved={orderId && item.photos ? { itemId: Number(item.key), photos } : undefined}
                     />
                     {state.lengthKeys?.includes(`${item.key}:${f.key}`) && (
-                      <p role="alert" className="order-last mt-1 text-sm font-medium text-bad">
+                      <p role="alert" className={`order-last mt-1 text-sm font-medium text-bad ${desk ? "" : "sm:ms-[14rem]"}`}>
                         Check this length
                       </p>
                     )}
@@ -511,6 +584,9 @@ export function OrderEditor({
           </details>
         </section>
       ))}
+
+      {/* the customer's body measurements (Settings > Body measurements); office only */}
+      {body && <BodyBoxes key={`body:${state.nonce}`} rows={body.rows} notes={body.notes} pick={pick} />}
 
       {!formId && <NotePictures defaultValue={pick("details", base.details)} />}
 
@@ -530,24 +606,28 @@ export function OrderEditor({
 
       {/* the lengths that were shown: the next press goes through only while they are still the same ones */}
       {state.lengths && state.lengths.length > 0 && <input type="hidden" name="confirmLengths" value={state.lengths.join("\n")} readOnly />}
+      {/* asked in a pop-up; after "Change it" a quiet line stays, so the office still knows nothing was saved */}
+      {state.lengths && state.lengths.length > 0 && <LengthAsk lengths={state.lengths} intent={state.values.intent} />}
       {state.lengths && state.lengths.length > 0 && (
-        <div role="alert" className="alert alert-warning block space-y-3 border-2">
-          <p className="text-lg font-medium">Check the lengths:</p>
-          <ul className="list-disc pl-6 text-lg">
-            {state.lengths.map((m) => (
-              <li key={m}>{m}</li>
-            ))}
-          </ul>
-          <p className="text-base">Nothing was saved yet. Fix them, or press the button again to save anyway.</p>
-        </div>
+        <p role="alert" className="flex items-start gap-2 rounded-2xl border border-warning/40 bg-warning/15 px-4 py-3 text-base">
+          <Icon name="alert" className="mt-0.5 h-5 w-5 shrink-0" />
+          <span>Not saved yet: check the measurement{state.lengths.length === 1 ? "" : "s"} marked above, then save. Saving again as it is also works.</span>
+        </p>
       )}
 
       {!formId && desk && (
         <div className="space-y-2">
-          <button type="submit" name="intent" value="contract" disabled={pending} className={`${btnPrimary} w-full sm:w-auto`}>
-            {pending ? "Saving..." : "Save and go to Contracts"}
-          </button>
-          <p className="text-sm text-muted">It is saved as a draft and shown on the review page for the customer to sign.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="submit" name="intent" value="contract" disabled={pending} className={`${btnPrimary} w-full sm:w-auto`}>
+              {pending ? "Saving..." : "Save customer"}
+            </button>
+            {deskClose && (
+              <Link href={deskClose} className={`${btnSecondary} w-full sm:w-auto`}>
+                Close the form
+              </Link>
+            )}
+          </div>
+          <p className="text-sm text-muted">Saved as a draft. Add the items, dates and master on the customer&apos;s page.</p>
         </div>
       )}
       {!formId && !desk && (

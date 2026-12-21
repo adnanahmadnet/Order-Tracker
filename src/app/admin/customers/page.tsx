@@ -170,7 +170,7 @@ export default async function Customers({
         <p role="status" className="flex flex-wrap items-center gap-2 rounded-2xl border border-ink/15 bg-paper-2 px-4 py-2.5 text-base">
           <Icon name="clock" className="h-4 w-4 shrink-0" />
           <span>
-            Earliest Karigar due date first: <b className="font-medium">{fmtDay(rows[0].karigarDueDate)}</b>
+            Earliest Karigar due date first: <b className="font-medium">{fmtDay(rows[0].karigarDueDate) || "not set"}</b>
             {rows.length > 1 && (
               <>
                 {" "}to <b className="font-medium">{fmtDay(rows[rows.length - 1].karigarDueDate)}</b>
@@ -302,7 +302,7 @@ export default async function Customers({
                   <Icon name="date" className="h-5 w-5 shrink-0" />
                   <div>
                     <p className={`${tileLabel} text-muted`}>My due</p>
-                    <p className="font-medium">{fmtDay(o.myDueDate)}</p>
+                    <p className="font-medium">{fmtDay(o.myDueDate) || "Not set"}</p>
                   </div>
                 </div>
                 {o.eventDate && (
@@ -323,7 +323,7 @@ export default async function Customers({
                   </span>
                   <div>
                     <p className={`${tileLabel} ${late ? "text-bad" : "text-muted"}`}>Karigar due</p>
-                    <p className={`font-medium ${late ? "text-bad" : ""}`}>{fmtDay(o.karigarDueDate)}</p>
+                    <p className={`font-medium ${late ? "text-bad" : ""}`}>{fmtDay(o.karigarDueDate) || "Not set"}</p>
                   </div>
                 </div>
 

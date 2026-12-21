@@ -44,9 +44,9 @@ export function SavedPictures({ photos: all, label, itemId }: { photos: { id: nu
       <a
         href={many ? `/api/admin/items/${itemId}/pictures?ids=${photos.map((p) => p.id).join(",")}` : `/api/admin/photos/${photos[0].id}?download=1`}
         download
-        className="ml-auto inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-medium text-accent-deep hover:bg-accent-soft"
+        className="group/dl ml-auto inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1.5 text-sm font-semibold text-accent-deep hover:border-accent hover:bg-accent hover:text-white"
       >
-        <Icon name="download" className="h-4 w-4" />
+        <Icon name="download" className="h-4 w-4 text-accent-deep group-hover/dl:text-white" />
         {many ? `Download all (${photos.length})` : "Download"}
       </a>
     </div>

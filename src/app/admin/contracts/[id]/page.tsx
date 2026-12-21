@@ -16,7 +16,7 @@ export default async function SignedContract({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-4">
       <Link href="/admin/contracts" className="link inline-flex min-h-11 items-center gap-2 text-base font-medium print:hidden">
-        <Icon name="arrow" className="h-4 w-4 rotate-180" /> Contracts
+        <Icon name="arrow" className="h-4 w-4 rotate-180" /> Order form
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-3 print:hidden">
         <div>

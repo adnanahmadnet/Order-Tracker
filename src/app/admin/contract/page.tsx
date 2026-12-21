@@ -15,7 +15,7 @@ export default async function ContractPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-5">
       <Link href="/admin/contracts" className="link inline-flex min-h-11 items-center gap-2 text-base font-medium">
-        <Icon name="arrow" className="h-4 w-4 rotate-180" /> Contracts
+        <Icon name="arrow" className="h-4 w-4 rotate-180" /> Order form
       </Link>
       <PageHeader icon="pencil" title="Contract template" sub="What the customer reads and signs." />
       {saved && <Notice tone="success">Contract saved.</Notice>}

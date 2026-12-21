@@ -35,6 +35,15 @@ describe("front desk sign-in", () => {
     expect(d.usPhone("+44 20 7946 0958")).toBeNull();
   });
 
+  it("lets the office correct a sign-in, with the same checks, and never changes the permission", () => {
+    const id = d.addDeskCustomer({ firstName: "Sra", lastName: "Khan", email: "", phone: "+17135550111", consent: false });
+    expect(d.updateDeskCustomer(id, { firstName: "Sara", lastName: "Khan", email: "S@Example.com", phone: "713 555 0122" })).toBe("saved");
+    expect(d.getDeskCustomer(id)).toMatchObject({ firstName: "Sara", email: "s@example.com", phone: "+17135550122", consent: false });
+    expect(d.updateDeskCustomer(id, { firstName: "Sara", lastName: "Khan", email: "", phone: "12" })).toHaveProperty("error");
+    expect(d.getDeskCustomer(id)?.phone).toBe("+17135550122");
+    expect(d.updateDeskCustomer(99999, { firstName: "A", lastName: "B", phone: "7135550122" })).toBe("not-found");
+  });
+
   it("saves a 'no' to the permission too, with the sentence that was shown", () => {
     const res = d.cleanDesk({ ...good, consent: undefined });
     if (!("value" in res)) throw new Error("should be valid");

@@ -268,3 +268,4 @@ JSON of what the office types for the customer's Order Form: `deliveryRange`, `d
 
 ## shipment_files (19 Dec 2026, migration 0035)
 Files the office adds to a sent shipment. `shipment_id`, `name` (shown to the office, can be renamed), `kind` (image | pdf), `file_key`, `thumb_key` (pictures only), `bytes`, `uploaded_at`. Office only.
+- 22 Dec 2026 (migration 0037): `orders.body` JSON `{ rows: [{ name, value, note }] }`, the customer's body measurements (office only). The list and notes are JSON in `app_settings` key `body_measurements`.

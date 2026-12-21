@@ -5,8 +5,9 @@ import { DesignNumberSelect, type DesignOption } from "./DesignPicker";
 import { SavedPictures } from "./SavedPictures";
 import { ColorInput } from "./ColorInput";
 import { PictureInput } from "./PictureInput";
+import { DateInput } from "./DateInput";
 import { Icon } from "./Icon";
-import { RequiredMark, input, select, textarea } from "./ui";
+import { RequiredMark, SIDE_LABEL, input, select, textarea } from "./ui";
 
 /** Fields that need the whole row (long writing, pictures, choices, headings); the rest can sit two to a row. */
 export function isWideField(f: FieldDef): boolean {
@@ -30,7 +31,13 @@ export function FieldRow({
   designs = [],
   designPick,
   bigPictures = false,
+  side = false,
+  after,
 }: {
+  /** side layout only: something that sits right of the box in the same row (the small note of a measurement) */
+  after?: React.ReactNode;
+  /** the office form since 21 Dec 2026: one box to a row, its name on the left and the box on the right (stacked on a phone) */
+  side?: boolean;
   /** the Front desk form: a box with pictures gets the full picture area under it instead of the small + */
   bigPictures?: boolean;
   f: FieldDef;
@@ -60,10 +67,17 @@ export function FieldRow({
   ) : (
     `${f.label}${unit}${f.required ? " (please fill in)" : ""}`
   );
-  const labelClass = compact ? "mb-1 block text-base font-medium" : "mb-1 block text-lg font-medium";
+  const labelClass = side ? SIDE_LABEL : compact ? "mb-1 block text-base font-medium" : "mb-1 block text-lg font-medium";
+  // name left, box right; everything after the name sits in the right column
+  const rowGrid = side ? "sm:grid sm:grid-cols-[minmax(0,13rem)_minmax(0,15rem)_minmax(0,19rem)] sm:items-start sm:gap-x-3" : "";
+  const right = side ? "sm:col-start-2 sm:col-span-2 min-w-0" : undefined;
+  // the box itself: with something beside it, it keeps to the middle column
+  const boxCell = side ? (after ? "sm:col-start-2 min-w-0" : right) : undefined;
+  const afterCell = side && after ? <div className="mt-1.5 min-w-0 sm:col-start-3 sm:mt-0">{after}</div> : null;
   const options = f.options ?? [];
 
   if (f.type === "heading") {
+    if (side) return <h3 className="rounded-xl bg-accent-soft/60 px-3 py-2 max-w-none text-sm font-semibold uppercase tracking-wider text-accent-deep">{f.label}</h3>;
     return <h3 className={compact ? "border-b border-rule pb-1 pt-1 text-lg font-medium" : "border-b-2 border-base-300 pb-1 pt-2 text-xl font-medium"}>{f.label}</h3>;
   }
   if (f.type === "note") {
@@ -72,19 +86,23 @@ export function FieldRow({
 
   if (f.type === "picture") {
     return (
-      <div>
+      <div className={rowGrid}>
         <span className={labelClass}>{label}</span>
-        {saved && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
-        {pictureNote ? <p className="bg-base-200 p-3 text-base">{pictureNote}</p> : <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={pasteFrom} />}
+        <div className={right}>
+          {saved && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
+          {pictureNote ? <p className="bg-base-200 p-3 text-base">{pictureNote}</p> : <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={pasteFrom} />}
+        </div>
       </div>
     );
   }
 
   if (f.type === "color") {
     return (
-      <div>
+      <div className={rowGrid}>
         <span className={labelClass}>{label}</span>
-        <ColorInput name={name} value={value} />
+        <div className={right}>
+          <ColorInput name={name} value={value} />
+        </div>
       </div>
     );
   }
@@ -95,10 +113,12 @@ export function FieldRow({
       ? "inline-flex min-h-9 items-center gap-2 rounded-full bg-paper-3 px-3 py-1 text-base shadow-[inset_0_0_0_1.5px_var(--color-muted)]"
       : "flex min-h-12 items-center gap-3 rounded-full bg-paper-3 shadow-[inset_0_0_0_1.5px_var(--color-muted)] px-3 py-2 text-lg";
     return (
-      <fieldset className={compact ? "" : "space-y-2"}>
-        <legend className={compact ? "mb-1 text-base font-medium" : "mb-1 text-lg font-medium"}>{label}</legend>
-        {options.length === 0 && <p className="text-base">No choices set for this field yet.</p>}
-        <div className={compact ? "flex flex-wrap gap-2" : "contents"}>
+      <fieldset className={side ? rowGrid : compact ? "" : "space-y-2"}>
+        {/* a legend cannot sit in a grid column, so the side layout names the group and shows a plain label */}
+        {side ? <span className={labelClass} aria-hidden>{label}</span> : <legend className={compact ? "mb-1 text-base font-medium" : "mb-1 text-lg font-medium"}>{label}</legend>}
+        {side && <legend className="sr-only">{f.label}</legend>}
+        {options.length === 0 && <p className={`text-base ${right ?? ""}`}>No choices set for this field yet.</p>}
+        <div className={side ? `flex flex-wrap gap-2 sm:pt-1 ${right}` : compact ? "flex flex-wrap gap-2" : "contents"}>
           {options.map((o) => (
             <label key={o} className={choice}>
               <input
@@ -140,6 +160,9 @@ export function FieldRow({
     ) : f.type === "text" ? (
       // a text box takes several lines: Enter starts a new line and pasted lines stay apart
       <AutoText name={name} defaultValue={value} ariaLabel={withPictures ? f.label : undefined} invalid={missing} />
+    ) : f.type === "date" && compact ? (
+      // the office form: our own calendar; the master keeps his phone's own date picker
+      <DateInput name={name} defaultValue={value} invalid={missing} label={f.label} />
     ) : (
       <input
         name={name}
@@ -155,7 +178,7 @@ export function FieldRow({
 
   return (
     // a field that has pictures gets a soft frame, so the pictures clearly belong to this box
-    <div className={compact ? "rounded-2xl has-[img]:border has-[img]:border-accent/25 has-[img]:bg-accent-soft/30 has-[img]:p-2.5" : undefined}>
+    <div className={`${compact && !side ? "rounded-2xl has-[img]:border has-[img]:border-accent/25 has-[img]:bg-accent-soft/30 has-[img]:p-2.5" : ""} ${withPictures && bigPictures ? "" : rowGrid}`.trim() || undefined}>
       {withPictures && bigPictures ? (
         <div className="space-y-3">
           <label className="block">
@@ -172,27 +195,31 @@ export function FieldRow({
         <>
           <span className={labelClass}>{label}</span>
           {/* the small + sits at the end of the box, in the same row; the pictures sit under the box */}
-          <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={[name]} inline={control} tall={f.type === "longtext"} top={f.type === "designnumber"} />
-          {/* a Design number box with the library shows its own saved pictures in one row with the design's (DesignNumberSelect) */}
-          {saved && !(f.type === "designnumber" && designs.length > 0) && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
+          <div className={boxCell}>
+            <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={[name]} inline={control} tall={f.type === "longtext"} top={f.type === "designnumber"} />
+            {/* a Design number box with the library shows its own saved pictures in one row with the design's (DesignNumberSelect) */}
+            {saved && !(f.type === "designnumber" && designs.length > 0) && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
+          </div>
+          {afterCell}
         </>
       ) : (
         <>
-          <label className="block">
+          <label className={side ? "block sm:contents" : "block"}>
             <span className={labelClass}>{label}</span>
-            {control}
+            {side ? <span className={`block ${boxCell}`}>{control}</span> : control}
           </label>
+          {afterCell}
           {/* any text or number box keeps a picture pasted into it, shown right under that box */}
           {compact && (f.type === "text" || f.type === "longtext" || f.type === "number") && !pictureNote && (
-            <>
+            <div className={right}>
               {saved && <SavedPictures photos={saved.photos} label={f.label} itemId={saved.itemId} />}
               <PictureInput name={name.replace(/^v:/, "pic:")} pasteInto={[name]} pasteOnly />
-            </>
+            </div>
           )}
         </>
       )}
       {missing && (
-        <p role="alert" className="mt-1 flex items-center gap-1.5 text-sm font-medium text-bad">
+        <p role="alert" className={`mt-1 flex items-center gap-1.5 text-sm font-medium text-bad ${right ?? ""}`}>
           <Icon name="alert" className="h-4 w-4 shrink-0" />
           Please fill in {f.label}
         </p>

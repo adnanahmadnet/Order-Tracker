@@ -1,6 +1,6 @@
 import { orderNo } from "@/lib/order-no";
 import { orderMasterNumbers } from "@/lib/master-number";
-import { WhatsAppNotice } from "@/components/WhatsAppNotice";
+import { WhatsAppBar } from "@/components/WhatsAppNotice";
 import { orderNotices } from "@/lib/notify";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -21,6 +21,8 @@ import { orderShipments, shippableItems } from "@/lib/shipping";
 import { listMasters } from "@/lib/masters";
 import { pickerGroups } from "@/lib/templates";
 import type { EditorItem } from "@/lib/editor-state";
+import { bodyBoxes } from "@/lib/body-measure";
+import { bodyConfig } from "@/lib/body-measure-settings";
 import { listOrderFiles } from "@/lib/order-files";
 import { listOrderVideos } from "@/lib/order-videos";
 import { notePhotos } from "@/lib/order-notes";
@@ -108,6 +110,7 @@ export default async function EditOrder({
   const items = listItems(order.id);
   const shipments = orderShipments(order.id, "submitted");
   const sentItems = new Set(shippableItems(order.id).filter((x) => x.shippedIn !== null).map((x) => x.id));
+  const bodyCfg = bodyConfig();
   const editorItems: EditorItem[] = items.map((i) => ({
     key: String(i.id),
     label: i.label,
@@ -171,10 +174,12 @@ export default async function EditOrder({
         </Notice>
       )}
       {active && order.sentAt && (
-        <div className="space-y-2">
-          <WhatsAppNotice notices={orderNotices("new", order.id)} />
-          <WhatsAppNotice notices={orderNotices("updated", order.id)} />
-        </div>
+        <WhatsAppBar
+          groups={[
+            { short: "New order", notices: orderNotices("new", order.id) },
+            { short: "Order changed", notices: orderNotices("updated", order.id) },
+          ]}
+        />
       )}
       {updated && <Notice tone="success">Updated from the item. The master will see it was changed.</Notice>}
       {caughtUp > 0 && <Notice tone="success">Brought up to date with the latest form and steps. Your entries are kept. Check any new fields.</Notice>}
@@ -292,6 +297,7 @@ export default async function EditOrder({
       {active ? (
         <>
           <OrderEditor
+            body={{ rows: bodyBoxes(order.body, bodyCfg.rows), notes: bodyCfg.notes }}
             openItem={openItem} // came from a design number on the Customers list: that item opens and is scrolled to
             action={saveOrderAction}
             masters={masters.map((m) => ({ id: m.id, name: m.name }))}
@@ -380,7 +386,7 @@ export default async function EditOrder({
             </p>
             <p>
               <span className="block text-muted">My due date</span>
-              <b className="text-lg">{order.myDueDate}</b>
+              <b className="text-lg">{order.myDueDate || "Not set"}</b>
             </p>
             {order.eventDate && (
               <p>
@@ -390,7 +396,7 @@ export default async function EditOrder({
             )}
             <p>
               <span className="block text-muted">Karigar due date</span>
-              <b className="text-lg">{order.karigarDueDate}</b>
+              <b className="text-lg">{order.karigarDueDate || "Not set"}</b>
             </p>
           </div>
           {items.map((i) => (

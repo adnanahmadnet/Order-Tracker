@@ -1,5 +1,6 @@
 import { saveColourRulesAction, saveItemRulesAction, savePictureSizesAction, saveTickWaitAction } from "../actions";
-import { GAP_MAX, UPDATE_MODES, itemRules } from "@/lib/item-rules";
+import Link from "next/link";
+import { UPDATE_MODES, itemRules } from "@/lib/item-rules";
 import { ThemeSettings } from "@/components/ThemeSettings";
 import { btnPrimary, Field, input, Notice, PageHeader } from "@/components/ui";
 import { FLASH_SECONDS, heatOf, MAX_RULE_DAYS, PAINTS, SHADES } from "@/lib/colour";
@@ -185,15 +186,20 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
                 <option value="off">Do not show</option>
               </select>
             </Field>
-            <Field label="Length check before sending" hint="Warns once when a kurta is not shorter than its sherwani.">
+            <Field label="Measurement check before saving" hint="Warns once when a rule is broken, for example a kurta not shorter than its sherwani.">
               <select name="lengthCheck" defaultValue={items.lengthCheck ? "on" : "off"} className={input}>
                 <option value="on">On</option>
                 <option value="off">Off</option>
               </select>
             </Field>
-            <Field label="Shorter by at least" hint="In the form's unit. 0 = only the same or longer warns.">
-              <input name="gap" type="number" min={0} max={GAP_MAX} step={0.5} required defaultValue={items.gap} className={input} inputMode="decimal" />
-            </Field>
+            <div className="flex flex-col justify-end">
+              <input type="hidden" name="gap" value={items.gap} />
+              <Link href="/admin/length-rules" className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-accent/30 bg-accent-soft/60 px-4 text-base font-semibold text-accent-deep hover:border-accent">
+                Change the measurement rules
+                <span aria-hidden>&rarr;</span>
+              </Link>
+              <span className="mt-1.5 text-sm text-muted">Which items are compared, and by how much.</span>
+            </div>
           </div>
           <button className={btnPrimary}>Save</button>
         </form>

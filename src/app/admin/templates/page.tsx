@@ -1,79 +1,98 @@
-import { SortableCategories } from "@/components/SortableCategories";
-import { listCategoryTree } from "@/lib/templates";
-import { EmptyState, btnDanger, btnPrimary, btnSecondary, input } from "@/components/ui";
-import { copyGroupAction, createMainAction, createSubAction, deleteCategoryAction, updateCategoryAction } from "./actions";
 import { AddGroupBox } from "@/components/AddGroupBox";
+import { Icon } from "@/components/Icon";
+import { ItemGroupHead } from "@/components/ItemGroupHead";
+import { SortableCategories } from "@/components/SortableCategories";
+import { EmptyState, btnPrimary, input } from "@/components/ui";
 import { suggestionsFor } from "@/lib/boutique-catalog";
 import { itemRules } from "@/lib/item-rules";
+import { listCategoryTree } from "@/lib/templates";
+import { copyGroupAction, createMainAction, createSubAction, deleteCategoryAction, updateCategoryAction } from "./actions";
 
-const colourInput = "h-12 w-14 shrink-0 cursor-pointer rounded-full border border-muted bg-paper p-1";
+function Stat({ n, label, icon, tone }: { n: number; label: string; icon: string; tone: string }) {
+  return (
+    <div className={`flex items-center gap-3 rounded-2xl border p-4 ${tone}`}>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/70">
+        <Icon name={icon} className="h-5 w-5" />
+      </span>
+      <div>
+        <p className="text-2xl font-semibold leading-none">{n}</p>
+        <p className="mt-1 text-sm leading-tight">{label}</p>
+      </div>
+    </div>
+  );
+}
 
+/** Items: the groups (Men, Women...) and the item types in each. Redesigned 21 Dec 2026: tiles, one card per group. */
 export default function Templates() {
   const tree = listCategoryTree();
   const suggest = itemRules().suggest;
+  const subs = tree.flatMap((m) => m.subs);
+  const noSteps = subs.filter((s) => s.template.stages.length === 0).length;
   return (
-    <div className="space-y-6">
-      <AddGroupBox
-        title="Items"
-        sub="A group holds items, for example Men holds Kurta and Pagri. Open an item to edit its form."
-        action={createMainAction}
-        startOpen={tree.length === 0}
-      />
+    <div className="space-y-5">
+      <AddGroupBox title="Items" sub="What you make, in groups. Open an item to edit its form and steps." action={createMainAction} startOpen={tree.length === 0} />
 
-      {tree.length === 0 && (
+      {tree.length === 0 ? (
         <EmptyState title="No groups yet">Press Add group to start, for example Men or Ladies.</EmptyState>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Stat n={tree.length} label={tree.length === 1 ? "group" : "groups"} icon="group" tone="border-accent/30 bg-accent/10 text-accent-deep" />
+          <Stat n={subs.length} label={subs.length === 1 ? "item" : "items"} icon="categories" tone="border-ok/30 bg-ok-soft text-ok" />
+          <Stat n={noSteps} label="with no steps yet" icon="alert" tone={noSteps ? "border-rule bg-paper-2 text-ink-2" : "border-rule bg-paper-2 text-muted"} />
+        </div>
       )}
 
-      <ul className="space-y-6">
+      <ul className="space-y-5">
         {tree.map((main) => (
-          <li key={main.id} className="space-y-4 panel">
-            <form action={updateCategoryAction} className="flex flex-wrap items-center gap-2">
-              <input type="hidden" name="id" value={main.id} />
-              <input name="name" defaultValue={main.name} required className={`${input} min-w-0 flex-1 basis-40`} aria-label="Group name" />
-              <input type="color" name="colour" defaultValue={main.colour} className={colourInput} aria-label="Colour" />
-              <button className={btnSecondary}>Save name</button>
-            </form>
+          <li key={main.id} className="overflow-hidden rounded-2xl border border-rule bg-paper-2">
+            <ItemGroupHead id={main.id} name={main.name} colour={main.colour} count={main.subs.length} update={updateCategoryAction} copy={copyGroupAction} remove={deleteCategoryAction} />
 
-            {main.subs.length === 0 ? (
-              <p className="text-base text-muted">No items in {main.name} yet. Add the first one below.</p>
-            ) : (
-              <SortableCategories
-                key={main.subs.map((s) => s.id).join("-")}
-                parentId={main.id}
-                items={main.subs.map((s) => ({
-                  id: s.id,
-                  name: s.name,
-                  colour: s.colour,
-                  templateId: s.template.id,
-                  fieldCount: s.template.fields.length,
-                }))}
-              />
-            )}
+            <div className="p-4">
+              {main.subs.length === 0 ? (
+                <p className="rounded-2xl border border-dashed border-rule-2 px-4 py-6 text-center text-base text-muted">No items in {main.name} yet. Add the first one below.</p>
+              ) : (
+                <SortableCategories
+                  key={main.subs.map((s) => s.id).join("-")}
+                  parentId={main.id}
+                  items={main.subs.map((s) => ({
+                    id: s.id,
+                    name: s.name,
+                    colour: s.colour,
+                    templateId: s.template.id,
+                    fieldCount: s.template.fields.length,
+                    stepCount: s.template.stages.length,
+                  }))}
+                />
+              )}
+            </div>
 
-            <form action={createSubAction} className="space-y-2">
-              <p className="text-base font-medium">Add an item to {main.name}</p>
+            <form action={createSubAction} className="space-y-3 border-t border-rule bg-paper px-4 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="parentId" value={main.id} />
-                <input name="name" required placeholder="Name (e.g. Kurta)" aria-label={`New item in ${main.name}`} className={`${input} min-w-0 flex-1 basis-40`} />
-                <input type="color" name="colour" defaultValue="#64748b" className={colourInput} aria-label="Colour" />
-                <button className={btnPrimary}>Add item</button>
+                <input name="name" required placeholder={`New item in ${main.name}, e.g. Kurta`} aria-label={`New item in ${main.name}`} className={`${input} min-w-0 flex-1 basis-48`} />
+                <input type="color" name="colour" defaultValue="#64748b" className="h-11 w-14 shrink-0 cursor-pointer rounded-full border border-rule-2 bg-paper-2 p-1" aria-label="Colour" />
+                <button className={btnPrimary}>
+                  <Icon name="plus" className="h-4 w-4 !text-white" /> Add item
+                </button>
               </div>
-              <p className="text-sm text-muted">Next you will build its form.</p>
               {suggest && (
-                <details className="rounded-2xl border border-rule-2 bg-paper-2 px-4 py-2">
-                  <summary className="inline-flex min-h-11 cursor-pointer items-center text-base font-medium">Or pick a usual item</summary>
-                  <div className="space-y-3 pb-2">
-                    <p className="text-sm text-muted">Press one to add it. A tick means this group already has it.</p>
+                <details className="group/usual">
+                  <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-accent-deep [&::-webkit-details-marker]:hidden">
+                    Or pick a usual item
+                    <Icon name="chevron" className="h-4 w-4 transition-transform group-open/usual:rotate-180" />
+                  </summary>
+                  <div className="mt-2 space-y-3 rounded-2xl border border-rule bg-paper-2 p-4">
+                    <p className="text-sm text-muted">Press one to add it. A tick means this group already has it. Bold = a main product with the full measurements.</p>
                     {suggestionsFor(
                       main.name,
                       main.subs.map((s) => ({ name: s.name, kind: s.template.kind })),
                     ).map((fam) => (
-                      <div key={fam.family} className="space-y-1">
-                        <p className="text-sm font-medium uppercase tracking-wide text-muted">{fam.family}</p>
+                      <div key={fam.family} className="space-y-1.5">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-muted">{fam.family}</p>
                         <div className="flex flex-wrap gap-2">
                           {fam.items.map((it) =>
                             it.have ? (
-                              <span key={it.key} className="inline-flex min-h-10 items-center gap-1 rounded-full bg-ok-soft px-3 text-base text-ink">
+                              <span key={it.key} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-ok-soft px-3 text-sm text-ink">
                                 <span aria-hidden>&#10003;</span> {it.label}
                                 <span className="sr-only"> (already added)</span>
                               </span>
@@ -83,7 +102,7 @@ export default function Templates() {
                                 name="suggest"
                                 value={it.key}
                                 formNoValidate
-                                className={`inline-flex min-h-10 items-center rounded-full border bg-white px-3 text-base hover:bg-accent-soft ${it.role === "main" ? "border-ink/40 font-medium" : "border-rule-2"}`}
+                                className={`inline-flex min-h-9 items-center rounded-full border bg-white px-3 text-sm hover:border-accent hover:bg-accent-soft ${it.role === "main" ? "border-ink/40 font-semibold" : "border-rule-2"}`}
                                 title={it.role === "main" ? "Main product: carries the full measurements" : "Goes with a main product"}
                               >
                                 {it.label}
@@ -93,26 +112,10 @@ export default function Templates() {
                         </div>
                       </div>
                     ))}
-                    <p className="text-sm text-muted">Bold = a main product with the full measurements.</p>
                   </div>
                 </details>
               )}
             </form>
-
-            <form action={copyGroupAction} className="flex flex-wrap items-center gap-2">
-              <input type="hidden" name="id" value={main.id} />
-              <button className={btnSecondary}>Copy this group with its items</button>
-              <span className="text-sm text-muted">Makes &quot;{main.name} copy&quot;.</span>
-            </form>
-
-            <details>
-              <summary className="inline-flex min-h-11 cursor-pointer items-center text-base underline">Delete this group</summary>
-              <form action={deleteCategoryAction} className="mt-2 space-y-2">
-                <p>Also deletes its items and forms. Existing orders are not changed.</p>
-                <input type="hidden" name="id" value={main.id} />
-                <button className={btnDanger}>Yes, delete {main.name}</button>
-              </form>
-            </details>
           </li>
         ))}
       </ul>

@@ -34,14 +34,16 @@ import { undoStage } from "@/lib/undo-step";
 import { storeUpload } from "@/lib/photo-upload";
 import { attachDesign } from "@/lib/designs";
 import { getDeskCustomer, officePhone } from "@/lib/desk";
-import { setReviewOrder } from "@/lib/review";
+import { bodyFromForm } from "@/lib/body-measure";
+import { resetBodyConfig, saveBodyConfig, saveOrderBody } from "@/lib/body-measure-settings";
 import { syncDeskCustomerSoon } from "@/lib/pos-sync";
 import { cleanOrderForm, ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { addStageNote, setInstruction } from "@/lib/history";
 import { refreshItemFromCategory } from "@/lib/item-sync";
 import { itemRules, saveItemRules } from "@/lib/item-rules";
 import { lengthProblems, type CheckItem } from "@/lib/measure-check";
-import { kindOfItem } from "@/lib/templates";
+import { kindOfItem, neverCompared } from "@/lib/templates";
+import { lengthConfig, resetLengthConfig, saveLengthConfig } from "@/lib/length-rules";
 import type { EditorState } from "@/lib/editor-state";
 import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaster } from "@/lib/masters";
 import { saveColourRules } from "@/lib/colour-rules";
@@ -69,7 +71,16 @@ function parseOrder(f: FormData): OrderInput {
   };
   // the Front desk form (a new draft for the contract) has no Masters box: the master is chosen later on the customer's page
   const deskDraft = str(f, "intent") === "contract" && !f.get("orderId");
-  if (!input.customerName || !DATE.test(input.myDueDate) || !DATE.test(input.karigarDueDate) || (!input.masterId && !deskDraft)) {
+  // the due dates may wait on a customer no master has seen yet: the Front desk form has no date boxes (21 Dec 2026),
+  // and that draft can be saved again without them. Sending always needs both.
+  const intent = str(f, "intent");
+  const existing = f.get("orderId") ? getOrder(num(f, "orderId")) : null;
+  const datesMayWait = intent !== "send" && (existing ? !existing.sentAt : deskDraft);
+  const dateOk = (v: string) => DATE.test(v) || (datesMayWait && v === "");
+  if (intent === "send" && input.customerName && (input.myDueDate === "" || input.karigarDueDate === "")) {
+    throw new Error("Set My due date and Karigar due date before you send this to a master.");
+  }
+  if (!input.customerName || !dateOk(input.myDueDate) || !dateOk(input.karigarDueDate) || (!input.masterId && !deskDraft)) {
     throw new Error("Please fill customer name, both due dates and choose at least one master.");
   }
   if (input.eventDate && !DATE.test(input.eventDate)) throw new Error("The event date is not a valid date.");
@@ -138,9 +149,9 @@ ${v}` : v; // checkboxes send several
   const rules = itemRules();
   const checkItems: CheckItem[] = [];
   const lengthWarning = () => {
-    const found = draftSave || !rules.lengthCheck ? [] : lengthProblems(checkItems, rules.gap);
+    const found = !rules.lengthCheck ? [] : lengthProblems(checkItems, lengthConfig()); // also on a draft save (21 Dec 2026): the office expects the warning there too
     const lengths = found.map((p) => p.text);
-    return lengths.length > 0 && str(f, "confirmLengths") !== lengths.join("\n") ? { lengths, lengthKeys: found.flatMap((p) => p.keys) } : null;
+    return lengths.length > 0 && str(f, "confirmLengths").replace(/\r\n?/g, "\n") !== lengths.join("\n") /* a browser sends line breaks as CR LF */ ? { lengths, lengthKeys: found.flatMap((p) => p.keys) } : null;
   };
   // design numbers may repeat across orders (nothing to check)
   const designProblem = checkDesignNumbers(input, orderId || undefined);
@@ -184,7 +195,7 @@ ${v}` : v; // checkboxes send several
     for (const it of listItems(orderId)) {
       const vals = collect(String(it.id), it.snapshot.fields);
       itemValues.set(it.id, vals);
-      checkItems.push({ key: String(it.id), label: it.label, kind: kindOfItem(it.templateId, it.snapshot.templateName), fields: it.snapshot.fields, values: vals });
+      checkItems.push({ key: String(it.id), label: it.label, kind: kindOfItem(it.templateId, it.snapshot.templateName), type: it.templateId ? String(it.templateId) : it.snapshot.templateName, never: neverCompared(it.templateId), fields: it.snapshot.fields, values: vals });
       if (hasSwitch(String(it.id))) hideDesign.set(it.id, switchedOff(String(it.id)));
       for (const m of hasPdf || draftSave ? [] : missingFields(it.snapshot.fields, vals)) {
         missing.push(`${it.label}: ${m.label}`);
@@ -200,6 +211,7 @@ ${v}` : v; // checkboxes send several
       await savePictures(f, orderId, it.id, String(it.id), it.snapshot.fields);
       await chooseDesign(f, orderId, it.id, String(it.id), it.snapshot.fields);
     }
+    if (f.has("b:0:name")) saveOrderBody(orderId, bodyFromForm((n) => str(f, n))); // the body measurements, when the form showed them
     pretranslateOrder(orderId); // the master's Urdu, Bengali and Hindi get ready in the background
     const fromDesk = getOrder(orderId)?.deskCustomerId;
     if (fromDesk) syncDeskCustomerSoon(fromDesk); // a changed mailing address goes to the POS customer
@@ -220,7 +232,7 @@ ${v}` : v; // checkboxes send several
         missingKeys.push(`${key}:${m.key}`);
       }
       items.push({ templateId: tpl.id, label, snapshot: tpl.snapshot, values: vals, hideDesign: switchedOff(key) });
-      checkItems.push({ key, label, kind: kindOfItem(tpl.id, tpl.snapshot.templateName), fields: tpl.snapshot.fields, values: vals });
+      checkItems.push({ key, label, kind: kindOfItem(tpl.id, tpl.snapshot.templateName), type: String(tpl.id), never: neverCompared(tpl.id), fields: tpl.snapshot.fields, values: vals });
       keys.push(key);
     }
     const lenB = lengthWarning();
@@ -235,13 +247,11 @@ ${v}` : v; // checkboxes send several
       await savePictures(f, newId, saved[n].id, key, saved[n].snapshot.fields);
       await chooseDesign(f, newId, saved[n].id, key, saved[n].snapshot.fields);
     }
+    if (f.has("b:0:name")) saveOrderBody(newId, bodyFromForm((n) => str(f, n)));
     pretranslateOrder(newId);
     if (deskId && getDeskCustomer(deskId)) syncDeskCustomerSoon(deskId); // the mailing address goes to the POS customer
-    // the Front desk form: a draft, put on the review page for the customer to sign
-    if (str(f, "intent") === "contract") {
-      setReviewOrder(newId);
-      redirect("/admin/contracts?review=shown");
-    }
+    // the Front desk form: the customer is made as a draft and the office stays on Front desk
+    if (str(f, "intent") === "contract") redirect(`/admin/front-desk?made=${newId}${deskId ? `#desk-${deskId}` : ""}`);
     redirect(send ? `/admin/customers?notify=new:${newId}` : `/admin/customers?draft=${newId}`);
   }
   redirect(orderId ? `/admin/customers?notify=updated:${orderId}` : "/admin/customers");
@@ -408,6 +418,45 @@ export async function saveItemRulesAction(f: FormData) {
   await requireAdmin();
   saveItemRules({ update: str(f, "update"), suggest: str(f, "suggest") !== "off", lengthCheck: str(f, "lengthCheck") !== "off", gap: str(f, "gap") });
   redirect("/admin/due-colours?saved=items#items");
+}
+
+/** The office saved its measurement rules (Settings > Measurement rules). */
+export async function saveLengthRulesAction(f: FormData) {
+  await requireAdmin();
+  let rules: unknown = [];
+  try {
+    rules = JSON.parse(str(f, "rules") || "[]");
+  } catch {
+    rules = [];
+  }
+  saveLengthConfig({ rules, sameLength: str(f, "sameLength") === "1" });
+  redirect("/admin/length-rules?saved=1");
+}
+
+export async function resetLengthRulesAction() {
+  await requireAdmin();
+  resetLengthConfig();
+  redirect("/admin/length-rules?saved=reset");
+}
+
+/** The office saved its body measurement lists (Settings > Body measurements). */
+export async function saveBodyMeasuresAction(f: FormData) {
+  await requireAdmin();
+  let cfg: unknown = null;
+  try {
+    cfg = JSON.parse(str(f, "config") || "null");
+  } catch {
+    cfg = null;
+  }
+  if (!cfg) redirect("/admin/body-measurements");
+  saveBodyConfig(cfg);
+  redirect("/admin/body-measurements?saved=1");
+}
+
+export async function resetBodyMeasuresAction() {
+  await requireAdmin();
+  resetBodyConfig();
+  redirect("/admin/body-measurements?saved=reset");
 }
 
 export async function setPinAction(f: FormData) {

@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Icon } from "./Icon";
-import { Field, TitleIcon, btnPrimary, input } from "./ui";
+import { TitleIcon, btnPrimary, input } from "./ui";
 
-const colourInput = "h-12 w-14 shrink-0 cursor-pointer rounded-full border border-muted bg-paper p-1";
+const colourInput = "h-11 w-14 shrink-0 cursor-pointer rounded-full border border-rule-2 bg-paper-2 p-1";
 
 /**
  * The Items page header: the title on the left and a "+ Add group" button on the right (like "New customer").
@@ -38,12 +38,10 @@ export function AddGroupBox({
       </div>
 
       {open && (
-        <form action={action} className="space-y-3 panel">
-          <h2 className="text-xl font-medium">Add a group</h2>
-          <Field label="Group name" hint="For example: Men, Ladies, Shoes">
-            <input name="name" required autoFocus className={input} />
-          </Field>
-          <div className="flex flex-wrap items-center gap-3">
+        <form action={action} className="space-y-3 rounded-2xl border border-accent/30 bg-accent/5 p-4">
+          <h2 className="text-lg font-medium">New group</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <input name="name" required autoFocus placeholder="Group name, e.g. Men, Ladies, Shoes" aria-label="Group name" className={`${input} min-w-0 flex-1 basis-48`} />
             <input type="color" name="colour" defaultValue="#64748b" className={colourInput} aria-label="Colour" />
             <button className={btnPrimary}>Add group</button>
           </div>

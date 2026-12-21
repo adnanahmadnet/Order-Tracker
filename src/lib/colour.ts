@@ -91,6 +91,7 @@ export type Heat = { level: number; flash: boolean; seconds: number; shades: Sha
  * each day, full red on the due date and after it. Null = too far away, the card keeps its usual look.
  */
 export function heatOf(karigarDueDate: string, now: Date = new Date(), rules: ColourRules = DEFAULT_RULES): Heat | null {
+  if (!karigarDueDate) return null; // a draft from the Front desk has no due date yet
   const days = daysUntil(karigarDueDate, now);
   const flash = rules.flashOn && rules.flashDays > 0 && days <= rules.flashDays;
   if (days > rules.pinkDays && !flash && days > 0) return null;

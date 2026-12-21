@@ -1,4 +1,5 @@
 import { sqliteTable, text, integer, primaryKey, uniqueIndex } from "drizzle-orm/sqlite-core";
+import type { CustomerBody } from "@/lib/body-measure";
 
 const ts = (name: string) => integer(name, { mode: "timestamp_ms" });
 
@@ -64,6 +65,8 @@ export const orders = sqliteTable("orders", {
   // what the office types for the customer's Order Form (the contract): delivery date range, deposit, mailing address,
   // city, state, event type, price. Office and customer only, never on a master screen
   orderForm: text("order_form", { mode: "json" }).$type<Record<string, string>>(),
+  // the customer's body measurements the office filled in (name, value, note); office only, never on a master screen
+  body: text("body", { mode: "json" }).$type<CustomerBody | null>(),
   createdAt: ts("created_at")
     .notNull()
     .$defaultFn(() => new Date()),

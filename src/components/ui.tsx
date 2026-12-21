@@ -34,7 +34,19 @@ export function RequiredMark() {
   );
 }
 
-export function Field({ label, children, hint, required = false, upper = false }: { label: string; children: ReactNode; hint?: string; required?: boolean; upper?: boolean }) {
+export function Field({ label, children, hint, required = false, upper = false, side = false, note }: { label: string; children: ReactNode; hint?: string; required?: boolean; upper?: boolean; side?: boolean; note?: string }) {
+  // side: one box to a row, its name (and a small note under the name) on the left, the box on the right; stacked on a phone
+  if (side)
+    return (
+      <label className={SIDE_ROW}>
+        <span className={SIDE_LABEL}>
+          {label}
+          {required && <RequiredMark />}
+          {note && <span className="block text-sm font-normal normal-case tracking-normal text-muted">{note}</span>}
+        </span>
+        <span className="block min-w-0">{children}</span>
+      </label>
+    );
   return (
     <label className="block">
       <span className={upper ? "mb-1 block text-xs font-medium uppercase tracking-wide text-muted" : "mb-1 block text-base font-medium text-ink"}>
@@ -46,6 +58,11 @@ export function Field({ label, children, hint, required = false, upper = false }
     </label>
   );
 }
+
+/** The row of a "side" field: name left, box right (the customer form, 21 Dec 2026). */
+export const SIDE_ROW = "block sm:grid sm:grid-cols-[minmax(0,13rem)_minmax(0,34rem)] sm:items-start sm:gap-x-3";
+// the name is a small capital label with a purple dot in front: easy to find, without a heavy block
+export const SIDE_LABEL = "relative mb-1 block ps-4 text-[0.8rem] font-semibold uppercase leading-5 tracking-wider text-ink-2 before:absolute before:start-0 before:top-[0.44rem] before:h-1.5 before:w-1.5 before:rounded-full before:bg-accent sm:mb-0 sm:pt-3 sm:before:top-[1.19rem]";
 
 /** The small rounded tile with an icon that sits left of a page title. */
 export function TitleIcon({ name, large = false }: { name: string; large?: boolean }) {

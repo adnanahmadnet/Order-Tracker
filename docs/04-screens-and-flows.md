@@ -315,3 +315,28 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - 21 Dec 2026: Settings has a fourth panel, Items and checks: what happens when an item form changes, the usual items on or off, the length check on or off, and by how much it must be shorter.
 - 21 Dec 2026: the office sidebar is one column: New customer, a Find box (pages, item types, customers by name or order number), Pinned pages (a star on a page), Home, then Customers / Production / Follow up / Settings folding open and closed, and Log out. On a computer it can be made small (icons only; a section icon shows its pages in a pop-out; a double click on a section or Home makes it small).
 - 21 Dec 2026: Settings has a Theme panel: six ready-made themes, your own main and menu colour, a light or filled menu, and light or dark. It shows at once and is kept on that computer only; masters and printouts do not change.
+- 21 Dec 2026: Items page redesigned: three tiles on top, one card per group with an Edit group button (rename, colour, copy, delete after a question), the items as tiles in a grid that can still be dragged into order, and one row under them to add an item or pick a usual one.
+- 21 Dec 2026: customer form, "Copy from another item" lists every other item that shares a box name, also of another kind; only the boxes with the same name are filled.
+- 21 Dec 2026: customer form, the "Check the lengths" warning also lists two different items that have the same length; pressing the button again saves anyway.
+- 21 Dec 2026: the length warning on the customer form is a pop-up with Change it and Save anyway (it also shows when a draft is saved).
+- 21 Dec 2026: customer form, the boxes of an item are one to a row: name on the left, box on the right, the small note of a measurement beside its box; stacked on a phone.
+- 21 Dec 2026: customer form, Customer details and the order form boxes are one to a row (name left, box right), and an item's Steps are one step to a row with Mark done at the end.
+- 21 Dec 2026: customer form, each box name is a small capital label with a purple dot, and "For the customer's order form" is a highlighted band.
+- 21 Dec 2026: customer form, item card header: colour tile with the first letter, status tags, a Design chip, one progress bar, the arrows in one group, measurements as chips when closed.
+- 21 Dec 2026: customer form, an item already sent shows a small lock ("Already sent, cannot be removed") in place of the Remove cross.
+- 21 Dec 2026: customer form, "Download all" under a box with saved pictures is a highlighted purple pill.
+- 21 Dec 2026: customer form, the date boxes open the app's own calendar (month arrows, Today, Clear) instead of the browser's.
+- 21 Dec 2026: the Contracts page is called "Order form" in the sidebar, its title, back links and the Front desk save button (address unchanged).
+- 21 Dec 2026: customer page, the WhatsApp buttons are one slim bar (New order, Order changed) instead of two cards.
+- 21 Dec 2026: customer page, each step of an item is one slim line with "Instruction and notes" as a small pill at its end.
+- 21 Dec 2026: Home redesigned: welcome card, four number tiles, Due items and Needs attention cards with coloured chips, Masters as small cards.
+- 21 Dec 2026: the office Home page and its sidebar row are called "Dashboard".
+- 21 Dec 2026: Masters page redesigned: number tiles, one card per master (who he is and progress, his link, then small buttons that open Edit details, PIN code, New link, Deactivate and Delete one at a time).
+- 21 Dec 2026: Masters, the Add a master form is one row of three boxes with a header band and Cancel / Add master at the bottom.
+- 21 Dec 2026: new page Settings > Measurement rules (`/admin/length-rules`): the office adds, changes, switches off and deletes the rules checked before a customer is saved, and can put the usual rules back.
+- 22 Dec 2026: Front desk form has no Customer details card and no order form boxes; the customer is saved with the name from the sign-in and no due dates, which the office sets on the customer's page before sending.
+- 22 Dec 2026: each Front desk sign-in card shows the name in a header, Email and Phone as large tiles, and has Edit (first name, last name, email, phone; the permission to contact cannot be changed).
+- 22 Dec 2026: the Front desk form, the New customer form and the customer page have a Body measurements block for the customer ("Add body measurements" opens it; one line per measurement with a box and a note dropdown). Settings > Body measurements edits the one list and the notes.
+- 22 Dec 2026: the Front desk form has no item picker any more: body measurements, notes, Save. Items are added later on the customer page.
+- 22 Dec 2026: on the customer page each measurement box of an item has a round + that lists the customer's body measurements; picking one fills that box and its small note.
+- 22 Dec 2026: the Front desk form ends with Save customer and Close the form; saving makes the draft and stays on Front desk with a notice that links to the customer (it no longer opens the Order form page).

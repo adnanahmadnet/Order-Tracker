@@ -5,7 +5,7 @@ import type { ItemSnapshot } from "@/db/schema";
 import { DownloadLink } from "@/components/DownloadLink";
 import { stageInstructions, stageNotes } from "@/lib/history";
 import { StepNotesList } from "./HistoryList";
-import { btnSecondary } from "./ui";
+import { btnPrimary, btnSecondary } from "./ui";
 
 const STATUS: Record<string, string> = { done: "Done ✓", open: "In progress", locked: "Locked" };
 
@@ -49,21 +49,25 @@ export function AdminItemExtras({
 
       {stages.length > 0 && (
         <div className="space-y-2">
-          <p className="text-lg font-medium">Steps</p>
-          <p className="text-base text-muted">
+          <p className="flex flex-wrap items-baseline gap-x-3 text-lg font-medium">
+            Steps
+            <span className="text-sm font-normal text-muted">
             {shipping.ready ? "Shipping: approved, the master can send it." : `Shipping: waiting. ${shipping.blockers.join("; ")}`}
+            </span>
           </p>
-          {/* the steps side by side, one box each; a box that is opened (notes, "Cannot finish it?") takes the whole row */}
-          <ol className="grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-2">
+          {/* one step to a row (21 Dec 2026; they were boxes side by side): a coloured edge for its state, its button at the end of the row */}
+          <ol className="space-y-1.5">
             {stages.map((s, n) => (
               <li
                 key={s.key}
-                className={`flex min-w-0 flex-col gap-3 rounded-2xl border-t-4 bg-paper-3 p-3 has-[details[open]]:col-span-full ${
-                  s.status === "done" ? "border-t-ok" : s.status === "open" ? "border-t-accent" : "border-t-rule-2"
+                className={`flex min-w-0 flex-col gap-3 rounded-xl border border-rule border-s-4 px-3 py-2 sm:flex-row sm:items-start ${
+                  s.status === "done" ? "border-s-ok bg-ok-soft/40" : s.status === "open" ? "border-s-accent bg-accent-soft/40" : "border-s-rule-2 bg-paper-3/50"
                 }`}
               >
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start gap-2 text-lg font-medium leading-snug">
+                  {/* one slim line: number, name, state, and the notes fold at the end (it takes the full width when opened) */}
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <div className="flex items-start gap-2 text-base font-semibold leading-snug">
                     <span
                       aria-hidden
                       className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-sm ${
@@ -74,13 +78,42 @@ export function AdminItemExtras({
                     </span>
                     <span className="min-w-0 break-words">{s.label}</span>
                   </div>
-                  <div className="mt-1 text-base">
+                  <div className="text-sm text-ink-2">
                     {STATUS[s.status]}
                     {s.photo !== "none" && `, ${{ optional: "photo optional", upload: "photo must be added", required: "photo must be approved" }[s.photo]}`}
                     {s.photo === "required" ? s.latestPhoto && `, latest photo ${s.latestPhoto.status}` : s.status === "done" && s.allPhotos.length > 0 && ", image added"}
                   </div>
+                  <details className="group/notes ms-auto text-base open:ms-0 open:basis-full">
+                    <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 rounded-full border border-rule bg-paper-2 px-3 text-sm font-medium text-ink-2 hover:border-accent hover:text-accent-deep group-open/notes:border-accent group-open/notes:text-accent-deep [&::-webkit-details-marker]:hidden">
+                      Instruction and notes
+                      {(instructions.has(s.key) || (notes.get(s.key)?.length ?? 0) > 0) && (
+                        <span className="rounded-full bg-accent-soft px-1.5 text-xs font-semibold text-accent-deep">
+                          {(instructions.has(s.key) ? 1 : 0) + (notes.get(s.key)?.length ?? 0)}
+                        </span>
+                      )}
+                    </summary>
+                    <div className="mb-1 mt-2 space-y-3">
+                      <div className="space-y-1.5">
+                        <label className="block text-sm font-medium" htmlFor={`instr-${item.id}-${s.key}`}>
+                          Instruction for this step (the master sees it)
+                        </label>
+                        <textarea id={`instr-${item.id}-${s.key}`} name={`instr:${item.id}:${s.key}`} form={INSTRUCTION_FORM} rows={2} maxLength={1000} defaultValue={instructions.get(s.key) ?? ""} className="textarea w-full text-base leading-snug" />
+                        <button type="submit" form={INSTRUCTION_FORM} name="target" value={`${item.id}:${s.key}`} className={btnSecondary}>
+                          Save instruction
+                        </button>
+                      </div>
+                      <div className="space-y-1.5">
+                        <StepNotesList notes={notes.get(s.key) ?? []} />
+                        <textarea name={`note:${item.id}:${s.key}`} form={NOTE_FORM} rows={2} maxLength={1000} placeholder="Write a note about this step" aria-label={`Note for ${s.label}`} className="textarea w-full text-base leading-snug" />
+                        <button type="submit" form={NOTE_FORM} name="target" value={`${item.id}:${s.key}`} className={btnSecondary}>
+                          Add note
+                        </button>
+                      </div>
+                    </div>
+                  </details>
+                  </div>
                   {s.days && s.status !== "done" && (
-                    <div className={`text-base ${s.lateDays > 0 ? "font-medium text-bad" : "text-muted"}`}>
+                    <div className={`text-sm ${s.lateDays > 0 ? "font-medium text-bad" : "text-muted"}`}>
                       Should take {s.days} day{s.days === 1 ? "" : "s"}
                       {s.dueAt && ` (by ${s.dueAt.toLocaleDateString("en-GB", { day: "numeric", month: "short" })})`}
                       {s.lateDays > 0 && `. Late by ${s.lateDays} day${s.lateDays === 1 ? "" : "s"}`}
@@ -120,38 +153,10 @@ export function AdminItemExtras({
                       </div>
                     </div>
                   )}
-                  <details className="mt-2 text-base">
-                    <summary className="inline-flex min-h-10 cursor-pointer items-center gap-2 underline">
-                      Instruction and notes
-                      {(instructions.has(s.key) || (notes.get(s.key)?.length ?? 0) > 0) && (
-                        <span className="rounded-full bg-accent-soft px-2 text-sm font-medium text-accent-deep no-underline">
-                          {(instructions.has(s.key) ? 1 : 0) + (notes.get(s.key)?.length ?? 0)}
-                        </span>
-                      )}
-                    </summary>
-                    <div className="mt-2 space-y-3">
-                      <div className="space-y-1.5">
-                        <label className="block text-sm font-medium" htmlFor={`instr-${item.id}-${s.key}`}>
-                          Instruction for this step (the master sees it)
-                        </label>
-                        <textarea id={`instr-${item.id}-${s.key}`} name={`instr:${item.id}:${s.key}`} form={INSTRUCTION_FORM} rows={2} maxLength={1000} defaultValue={instructions.get(s.key) ?? ""} className="textarea w-full text-base leading-snug" />
-                        <button type="submit" form={INSTRUCTION_FORM} name="target" value={`${item.id}:${s.key}`} className={btnSecondary}>
-                          Save instruction
-                        </button>
-                      </div>
-                      <div className="space-y-1.5">
-                        <StepNotesList notes={notes.get(s.key) ?? []} />
-                        <textarea name={`note:${item.id}:${s.key}`} form={NOTE_FORM} rows={2} maxLength={1000} placeholder="Write a note about this step" aria-label={`Note for ${s.label}`} className="textarea w-full text-base leading-snug" />
-                        <button type="submit" form={NOTE_FORM} name="target" value={`${item.id}:${s.key}`} className={btnSecondary}>
-                          Add note
-                        </button>
-                      </div>
-                    </div>
-                  </details>
                 </div>
                 {s.status === "done" && s.lastDone && (
-                  <details className="text-base">
-                    <summary className="inline-flex min-h-11 cursor-pointer items-center underline">Finished by mistake?</summary>
+                  <details className="text-sm sm:max-w-xs sm:shrink-0">
+                    <summary className="inline-flex min-h-8 cursor-pointer items-center text-ink-2 underline">Finished by mistake?</summary>
                     <div className="mt-1 space-y-2">
                       <p>Opens this step again and locks the next one. The history keeps both.</p>
                       <button type="submit" form={STEP_FORM} name="step" value={`${item.id}:${s.key}:undo`} className={btnSecondary}>
@@ -161,13 +166,13 @@ export function AdminItemExtras({
                   </details>
                 )}
                 {s.status === "open" && (
-                  <div className="space-y-1">
+                  <div className="space-y-1 sm:max-w-xs sm:shrink-0">
                     <button
                       type="submit"
                       form={STEP_FORM}
                       name="step"
                       value={`${item.id}:${s.key}`}
-                      className={`${btnSecondary} w-full`}
+                      className={`${btnPrimary} w-full sm:w-auto`}
                       disabled={!s.photoOk || !s.fieldsOk}
                     >
                       Mark done

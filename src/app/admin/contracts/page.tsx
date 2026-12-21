@@ -41,7 +41,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-5">
-      <PageHeader icon="pencil" title="Contracts" sub="What customers signed, and who is still waiting.">
+      <PageHeader icon="pencil" title="Order form" sub="What customers signed, and who is still waiting.">
         <Link href="/admin/contract" className={btnSecondary}>
           Contract template
         </Link>

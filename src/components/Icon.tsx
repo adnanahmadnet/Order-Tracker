@@ -21,6 +21,7 @@ const PATHS: Record<string, string> = {
   longtext: "M4 6h16M4 10.5h16M4 15h16M4 19.5h9",
   notesline: "M4 6h16M4 10.5h16M4 15h16M4 19.5h9",
   number: "M9 4 7 20M17 4l-2 16M4 9h16M3.5 15h16",
+  mail: "M4 6h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm-.5 1.5 8.5 6 8.5-6",
   phone: "M6.5 4h3l1.5 4-2 1.5a11 11 0 0 0 5.5 5.5l1.5-2 4 1.5v3a2 2 0 0 1-2 2A15 15 0 0 1 4.5 6a2 2 0 0 1 2-2Z",
   customername: "M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11.5a3.25 3.25 0 1 0 0-6.5 3.25 3.25 0 0 0 0 6.5Z",
   ordernumber: "M5 9h14M5 15h14M10 4 8 20M16 4l-2 16",
@@ -76,7 +77,7 @@ const PATHS: Record<string, string> = {
 // and take the colour of the text around them. On a filled button or a coloured status the icon follows the text too.
 const HUES: Record<string, string[]> = {
   purple: ["home", "categories", "group", "plus", "copy", "history", "select", "radio", "heading", "machine"],
-  blue: ["customers", "note", "info", "download", "link", "eye", "pencil", "text", "longtext", "notesline", "customername", "clipboard", "drop"],
+  blue: ["customers", "note", "info", "download", "link", "eye", "pencil", "mail", "text", "longtext", "notesline", "customername", "clipboard", "drop"],
   teal: ["shipments", "box", "receipt", "number", "ordernumber", "yesno", "hanger", "cloth"],
   green: ["masters", "finished", "check", "qc", "phone", "checkboxes"],
   orange: ["reminders", "clock", "time", "calendar", "date", "deliverydate", "lock", "alert", "remake", "iron", "tape"],

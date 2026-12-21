@@ -109,6 +109,20 @@ export function listDeskCustomers() {
   return rows.map((r) => ({ ...r, orders: linked.filter((o) => o.deskCustomerId === r.id) as DeskOrder[] }));
 }
 
+/**
+ * The office corrects a sign-in (a misspelt name, a wrong number). The same checks as on the tablet. The permission
+ * to contact is the customer's own answer, so it is never changed here.
+ */
+export function updateDeskCustomer(id: number, raw: { firstName?: unknown; lastName?: unknown; email?: unknown; phone?: unknown }): "saved" | "not-found" | { error: string } {
+  const row = getDeskCustomer(id);
+  if (!row) return "not-found";
+  const res = cleanDesk({ ...raw, consent: row.consent });
+  if ("error" in res) return res;
+  const { firstName, lastName, email, phone } = res.value;
+  db.update(deskCustomers).set({ firstName, lastName, email, phone }).where(eq(deskCustomers.id, id)).run();
+  return "saved";
+}
+
 /** Removes a sign-in made by mistake. One that a customer was started from is kept (the customer points at it). */
 export function deleteDeskCustomer(id: number): "deleted" | "in-use" {
   if (db.select({ id: orders.id }).from(orders).where(eq(orders.deskCustomerId, id)).get()) return "in-use";

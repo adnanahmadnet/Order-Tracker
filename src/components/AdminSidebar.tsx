@@ -70,7 +70,7 @@ export function AdminSidebar({
       pages: [
         { href: "/admin/customers", icon: "customers", label: "Customers", match: ["/admin/customers", "/admin/orders"] },
         { href: "/admin/front-desk", icon: "clipboard", label: "Front desk", match: ["/admin/front-desk"], badge: counts.desk ?? 0 },
-        { href: "/admin/contracts", icon: "pencil", label: "Contracts", match: ["/admin/contract"] },
+        { href: "/admin/contracts", icon: "pencil", label: "Order form", match: ["/admin/contract"] },
       ],
     },
     {
@@ -103,11 +103,13 @@ export function AdminSidebar({
       label: "Settings",
       pages: [
         { href: "/admin/due-colours", icon: "clock", label: "Settings", match: ["/admin/due-colours"] },
+        { href: "/admin/body-measurements", icon: "tape", label: "Body measurements", match: ["/admin/body-measurements"] },
+        { href: "/admin/length-rules", icon: "tape", label: "Measurement rules", match: ["/admin/length-rules"] },
         { href: "/admin/change-password", icon: "lock", label: "Change password", match: ["/admin/change-password"] },
       ],
     },
   ];
-  const home: Page = { href: "/admin", icon: "home", label: "Home", match: ["/admin"] };
+  const home: Page = { href: "/admin", icon: "home", label: "Dashboard", match: ["/admin"] };
   const allPages = [home, ...sections.flatMap((s) => s.pages)];
   const current = sections.find((s) => s.pages.some((p) => is(...p.match)))?.key ?? "";
   const waiting = (s: Section) => s.pages.reduce((n, p) => n + (p.badge ?? 0), 0);
@@ -366,7 +368,7 @@ export function AdminSidebar({
           >
             <Icon name="search" className="h-5 w-5 !text-current" />
           </button>
-          <Link href="/admin" title="Home" aria-label="Home" aria-current={is("/admin") ? "page" : undefined} className={railBtn(is("/admin"))}>
+          <Link href="/admin" title="Dashboard" aria-label="Dashboard" aria-current={is("/admin") ? "page" : undefined} className={railBtn(is("/admin"))}>
             <Icon name="home" className="h-5 w-5 !text-current" />
           </Link>
           {sections.map((s) => (
