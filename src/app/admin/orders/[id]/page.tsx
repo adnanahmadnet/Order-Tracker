@@ -22,6 +22,8 @@ import { listMasters } from "@/lib/masters";
 import { pickerGroups } from "@/lib/templates";
 import type { EditorItem } from "@/lib/editor-state";
 import { commentsForItem } from "@/lib/body-measure";
+import { consultationsOf } from "@/lib/studio";
+import { StudioPanel } from "@/components/StudioPanel";
 import { guessKind } from "@/lib/boutique-catalog";
 import { kindOfItem } from "@/lib/templates";
 import { bodyFormFor } from "@/lib/body-measure-settings";
@@ -172,6 +174,8 @@ export default async function EditOrder({
           <Icon name="note" className="h-4 w-4" /> Print / PDF
         </Link>
       </header>
+      {/* what the studio app sent about this person (office only) */}
+      {order.deskCustomerId ? <StudioPanel visits={consultationsOf([order.deskCustomerId])} /> : null}
       {active && !order.sentAt && (
         <Notice tone="warning">
           {draft ? "Saved as a draft. " : ""}This customer is a draft: the master cannot see it yet. Press Send to master when it is ready.

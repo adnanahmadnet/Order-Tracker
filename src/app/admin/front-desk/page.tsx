@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AskFirst } from "@/components/AskFirst";
 import { Icon } from "@/components/Icon";
 import { CopyLink } from "@/components/CopyLink";
@@ -14,6 +15,9 @@ import { saveOrderAction } from "../actions";
 import { orderNo } from "@/lib/order-no";
 import { getOrder } from "@/lib/orders";
 import { posConnected } from "@/lib/salesplay";
+import { syncDeskCustomerSoon } from "@/lib/pos-sync";
+import { consultationsOf, studioArrival } from "@/lib/studio";
+import { StudioPanel } from "@/components/StudioPanel";
 import { deleteDeskCustomerAction, editDeskCustomerAction, newDeskLinkAction, sendToPosAction } from "./actions";
 
 const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
@@ -25,10 +29,23 @@ const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
   "pos-error": { tone: "error", text: "The POS did not take it. The reason is on the card." },
   "pos-off": { tone: "error", text: "The POS is not connected yet." },
   "pos-not-found": { tone: "error", text: "That sign-in was not found." },
+  "studio-new": { tone: "success", text: "New person from the studio. Fill in the body measurements and save." },
+  "studio-back": { tone: "success", text: "This person was here before. Their details are below." },
 };
 
-export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; show?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string }> }) {
-  const { q: rawQ, show: rawShow, note, start: rawStart, edit: rawEdit, err, made, upd } = await searchParams;
+export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; show?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string; name?: string; phone?: string; event_date?: string; dept?: string; visit?: string; ref?: string; consent?: string }> }) {
+  const sp = await searchParams;
+  const { q: rawQ, show: rawShow, note, start: rawStart, edit: rawEdit, err, made, upd } = sp;
+  // the studio's iPad opened this page with a customer in the address: find or make that person and open their form
+  let studioError = "";
+  if (sp.name || sp.phone) {
+    const came = studioArrival({ name: sp.name, phone: sp.phone, event_date: sp.event_date, dept: sp.dept, visit: sp.visit, ref: sp.ref, consent: sp.consent });
+    if ("error" in came) studioError = came.error;
+    else {
+      if (came.created) syncDeskCustomerSoon(came.deskId); // a new person goes to the POS like any sign-in
+      redirect(`/admin/front-desk?start=${came.deskId}&note=studio-${came.created ? "new" : "back"}#desk-${came.deskId}`);
+    }
+  }
   const q = cleanQuery(rawQ);
   const all = listDeskCustomers();
   // the number tiles filter the list: today's sign-ins, people with no customer yet, people with one
@@ -46,6 +63,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const link = `${APP_URL}/desk/${deskToken()}`;
   const said = note ? NOTES[note] : undefined;
   const pos = posConnected();
+  const visits = consultationsOf(all.map((r) => r.id)); // what the studio app sent about these people
   const madeOrder = made ? getOrder(Number(made)) : null; // just saved from the form here
   // "Start customer" opens the customer form inside that sign-in's card (?start=ID), so the office stays on this page
   const start = rows.find((r) => r.id === Number(rawStart)) ?? null;
@@ -128,6 +146,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
       )}
       {!pos && <p className="text-sm text-muted">POS not connected: sign-ins are saved here only.</p>}
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
+      {studioError && <Notice tone="error">The studio&apos;s link could not be used: {studioError} Find the person below, or use the sign-in form.</Notice>}
       {madeOrder && (
         <Notice tone="success">
           Customer {orderNo(madeOrder.orderNumber, madeOrder.createdAt)} {upd ? "updated" : "saved"} for {madeOrder.customerName}.{" "}
@@ -249,6 +268,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                   ))}
                 </dl>
               )}
+              <StudioPanel visits={visits.filter((v) => v.deskCustomerId === r.id)} open={start?.id === r.id} />
               {r.orders.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 text-base">
                   <span className="text-sm font-semibold uppercase tracking-wider text-muted">{r.orders.length === 1 ? "Customer" : "Customers"}</span>

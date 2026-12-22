@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BODY_NAME_MAX, BODY_NOTE_MAX, BODY_NOTES_MAX, BODY_ROWS_MAX, BODY_TAG_MAX, BODY_TAGS_MAX, type BodyConfig } from "@/lib/body-measure";
+import { BODY_NAME_MAX, BODY_NOTE_MAX, BODY_NOTES_MAX, BODY_ROWS_MAX, BODY_TAG_MAX, BODY_TAGS_MAX, BODY_TYPES_MAX, type BodyCommentType, type BodyConfig } from "@/lib/body-measure";
 import { Icon } from "./Icon";
 import { btnPrimary, btnSecondary, input } from "./ui";
 
@@ -26,7 +26,9 @@ export function BodyMeasuresForm({
 }) {
   const [rows, setRows] = useState(config.rows);
   const [notes, setNotes] = useState(config.notes);
-  const [tags, setTags] = useState(config.tags);
+  const tags = config.tags; // the old general tags: no longer shown or used on the form, kept as they are
+  const [comments, setComments] = useState<BodyCommentType[]>(config.comments);
+  const setComment = (i: number, change: (c: BodyCommentType) => BodyCommentType) => setComments((all) => all.map((c, k) => (k === i ? change(c) : c)));
   const [asking, setAsking] = useState(false);
   const move = (i: number, by: number) =>
     setRows((all) => {
@@ -90,29 +92,47 @@ export function BodyMeasuresForm({
 
       <section className="panel space-y-3">
         <div>
-          <h2 className="text-lg font-semibold">Tags for the comment</h2>
-          <p className="text-sm text-muted">These can be ticked under the comment box.</p>
+          <h2 className="text-lg font-semibold">Comments</h2>
+          <p className="text-sm text-muted">Each comment shows on Front desk and on the customer with its own tags. Name it after an item, such as Sherwani.</p>
         </div>
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-          {tags.map((n, i) => (
-            <li key={i} className="flex items-center gap-1.5">
-              <input value={n} onChange={(e) => setTags((all) => all.map((x, k) => (k === i ? e.target.value : x)))} maxLength={BODY_TAG_MAX} placeholder="e.g. Slim fit" aria-label={`Tag ${i + 1}`} className={`${input} min-w-0 flex-1`} />
-              <button type="button" onClick={() => setTags((all) => all.filter((_, k) => k !== i))} aria-label={`Remove ${n || "it"}`} className={`${ICON_BTN} hover:border-bad/60`}>
-                <Icon name="close" className="h-4 w-4" />
-              </button>
+        <ul className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+          {comments.map((c, i) => (
+            <li key={i} className="space-y-2.5 rounded-2xl border border-rule bg-paper-3/40 p-3">
+              <div className="flex items-center gap-1.5">
+                <input value={c.name} onChange={(e) => setComment(i, (x) => ({ ...x, name: e.target.value }))} maxLength={BODY_NAME_MAX} placeholder="Name, e.g. Sherwani" aria-label={`Comment ${i + 1}`} className={`${input} min-w-0 flex-1 font-semibold`} />
+                <button type="button" onClick={() => setComments((all) => all.filter((_, k) => k !== i))} aria-label={`Remove comment ${c.name || i + 1}`} className={`${ICON_BTN} hover:border-bad/60`}>
+                  <Icon name="close" className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="text-sm font-semibold text-ink-2">Its tags</p>
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {c.tags.map((t, n) => (
+                  <li key={n} className="flex items-center gap-1.5">
+                    <input value={t} onChange={(e) => setComment(i, (x) => ({ ...x, tags: x.tags.map((y, k) => (k === n ? e.target.value : y)) }))} maxLength={BODY_TAG_MAX} placeholder="e.g. Long length" aria-label={`Tag ${n + 1} of ${c.name || "comment " + (i + 1)}`} className={`${input} min-w-0 flex-1`} />
+                    <button type="button" onClick={() => setComment(i, (x) => ({ ...x, tags: x.tags.filter((_, k) => k !== n) }))} aria-label={`Remove tag ${t || n + 1}`} className={`${ICON_BTN} hover:border-bad/60`}>
+                      <Icon name="close" className="h-4 w-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {c.tags.length < BODY_TAGS_MAX && (
+                <button type="button" onClick={() => setComment(i, (x) => ({ ...x, tags: [...x.tags, ""] }))} className={ADD_BTN}>
+                  <Icon name="plus" className="h-4 w-4 text-current" /> Add a tag
+                </button>
+              )}
             </li>
           ))}
         </ul>
-        {tags.length < BODY_TAGS_MAX && (
-          <button type="button" onClick={() => setTags((all) => [...all, ""])} className={ADD_BTN}>
-            <Icon name="plus" className="h-4 w-4 text-current" /> Add a tag
+        {comments.length < BODY_TYPES_MAX && (
+          <button type="button" onClick={() => setComments((all) => [...all, { name: "", tags: [] }])} className={ADD_BTN}>
+            <Icon name="plus" className="h-4 w-4 text-current" /> Add a comment
           </button>
         )}
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
         <form action={save}>
-          <input type="hidden" name="config" value={JSON.stringify({ rows, notes, tags })} readOnly />
+          <input type="hidden" name="config" value={JSON.stringify({ rows, notes, tags, comments })} readOnly />
           <button className={btnPrimary}>Save</button>
         </form>
         {custom &&

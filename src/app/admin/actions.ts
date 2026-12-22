@@ -43,6 +43,7 @@ import { refreshItemFromCategory } from "@/lib/item-sync";
 import { itemRules, saveItemRules } from "@/lib/item-rules";
 import { lengthProblems, type CheckItem } from "@/lib/measure-check";
 import { kindOfItem, neverCompared } from "@/lib/templates";
+import { studioEventDate } from "@/lib/studio";
 import { lengthConfig, resetLengthConfig, saveLengthConfig } from "@/lib/length-rules";
 import type { EditorState } from "@/lib/editor-state";
 import { createMaster, deleteMaster, reissueLink, setActive, setPin, updateMaster } from "@/lib/masters";
@@ -245,7 +246,9 @@ ${v}` : v; // checkboxes send several
     if ((missing.length && !confirmed) || lenB) return { nonce, missing, missingKeys, values, ...lenB };
     // started from a front desk sign-in: the customer keeps pointing at it (email, phone, permission to contact)
     const deskId = Number(f.get("deskCustomerId")) || 0;
-    const newId = createOrder(deskId && getDeskCustomer(deskId) ? { ...input, deskCustomerId: deskId } : input, items, { draft: !send });
+    // the studio gave this person's event date: a customer started from them gets it when the form has none
+    const fromDeskInput = deskId && getDeskCustomer(deskId) ? { ...input, deskCustomerId: deskId, eventDate: input.eventDate || studioEventDate(deskId) } : input;
+    const newId = createOrder(fromDeskInput, items, { draft: !send });
     await savePdfs(newId);
     await addNotePictures(newId, f.getAll("pic:notes").filter((x): x is File => x instanceof File));
     const saved = listItems(newId); // in the same order as the items given

@@ -415,6 +415,55 @@ export const deskCustomers = sqliteTable("desk_customers", {
 });
 
 /**
+ * A consultation sent by the shop's studio app (another program, on a small computer in the shop): what the customer
+ * and the consultant chose there. It belongs to a front desk sign-in (found by phone number). Office only: nothing
+ * here reaches a master. `externalId` is the studio's own id of the consultation, so a second send changes the same
+ * row instead of making another.
+ */
+export const studioConsultations = sqliteTable(
+  "studio_consultations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    deskCustomerId: integer("desk_customer_id")
+      .notNull()
+      .references(() => deskCustomers.id),
+    externalId: text("external_id").notNull(),
+    ref: text("ref").notNull().default(""), // the studio's reference code, e.g. M-1042
+    dept: text("dept").notNull().default(""), // "men" | "women" | ""
+    visit: integer("visit").notNull().default(1),
+    consultant: text("consultant").notNull().default(""),
+    eventDate: text("event_date").notNull().default(""), // YYYY-MM-DD
+    deadline: text("deadline").notNull().default(""), // the studio's "order date deadline", as it wrote it
+    eventRole: text("event_role", { mode: "json" }).$type<string[]>().notNull().default([]),
+    silhouette: text("silhouette", { mode: "json" }).$type<string[]>().notNull().default([]),
+    palette: text("palette", { mode: "json" }).$type<string[]>().notNull().default([]),
+    craft: text("craft", { mode: "json" }).$type<string[]>().notNull().default([]),
+    notes: text("notes").notNull().default(""),
+    createdAt: ts("created_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: ts("updated_at")
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("studio_consultations_external").on(t.externalId)],
+);
+
+/** A reference photo of a studio consultation. Office only. */
+export const studioPhotos = sqliteTable("studio_photos", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  consultationId: integer("consultation_id")
+    .notNull()
+    .references(() => studioConsultations.id),
+  fileKey: text("file_key").notNull(),
+  thumbKey: text("thumb_key").notNull(),
+  bytes: integer("bytes").notNull(),
+  createdAt: ts("created_at")
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+/**
  * A contract a customer signed on the review page: a frozen copy of exactly what was on the screen (the template and
  * the customer's details at that moment) and the signature picture. Later edits of the customer never change it.
  */

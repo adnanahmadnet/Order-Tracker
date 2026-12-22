@@ -16,7 +16,8 @@ export async function proxy(req: NextRequest) {
   }
   const login = new URL("/admin/login", req.url);
   // the live board's address keeps its choices (which master, the sort) through signing in
-  login.searchParams.set("next", pathname === "/live" ? pathname + req.nextUrl.search : pathname);
+  // and Front desk keeps the customer the studio's iPad put in the address (?name=&phone=...)
+  login.searchParams.set("next", pathname === "/live" || pathname === "/admin/front-desk" ? pathname + req.nextUrl.search : pathname);
   return NextResponse.redirect(login);
 }
 

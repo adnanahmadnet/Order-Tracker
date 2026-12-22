@@ -105,6 +105,7 @@ export function AdminSidebar({
         { href: "/admin/due-colours", icon: "clock", label: "Settings", match: ["/admin/due-colours"] },
         { href: "/admin/body-measurements", icon: "tape", label: "Body measurements", match: ["/admin/body-measurements"] },
         { href: "/admin/length-rules", icon: "tape", label: "Measurement rules", match: ["/admin/length-rules"] },
+        { href: "/admin/studio", icon: "link", label: "Studio link", match: ["/admin/studio"] },
         { href: "/admin/change-password", icon: "lock", label: "Change password", match: ["/admin/change-password"] },
       ],
     },

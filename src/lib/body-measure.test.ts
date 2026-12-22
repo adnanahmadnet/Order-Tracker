@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_BODY, bodyBoxes, bodyComments, bodyFromForm, cleanBody, cleanBodyConfig, commentNote, commentsForItem } from "./body-measure";
+import { DEFAULT_BODY, bodyBoxes, bodyComments, bodyFromForm, cleanBody, cleanBodyConfig, commentNote, commentsForItem, tagsForComment } from "./body-measure";
 
 describe("body measurements", () => {
   it("starts with one list (no garment names) and some notes", () => {
@@ -10,9 +10,14 @@ describe("body measurements", () => {
   });
 
   it("cleans what the Settings page sends: each name once, empty ones dropped", () => {
-    expect(cleanBodyConfig({ rows: ["Chest", "chest", "", "  Waist  "], notes: ["Add 1 inch", "add 1 INCH", "", "Loose"] })).toEqual({ rows: ["Chest", "Waist"], notes: ["Add 1 inch", "Loose"], tags: [] });
+    expect(cleanBodyConfig({ rows: ["Chest", "chest", "", "  Waist  "], notes: ["Add 1 inch", "add 1 INCH", "", "Loose"] })).toEqual({ rows: ["Chest", "Waist"], notes: ["Add 1 inch", "Loose"], tags: [], comments: [] });
     expect(cleanBodyConfig({ rows: [], tags: ["Slim", "slim", " Belly "] }).tags).toEqual(["Slim", "Belly"]);
-    expect(cleanBodyConfig(null)).toEqual({ rows: [], notes: [], tags: [] });
+    expect(cleanBodyConfig(null)).toEqual({ rows: [], notes: [], tags: [], comments: [] });
+    // the ready comments: each name once, each with its own tags
+    const cfg = cleanBodyConfig({ rows: [], tags: ["Belly"], comments: [{ name: " Sherwani ", tags: ["Long", "long", ""] }, { name: "sherwani", tags: ["x"] }, { name: "", tags: ["y"] }, { name: "Pant" }] });
+    expect(cfg.comments).toEqual([{ name: "Sherwani", tags: ["Long"] }, { name: "Pant", tags: [] }]);
+    expect(tagsForComment(" sherwani", cfg.comments, cfg.tags)).toEqual(["Long"]);
+    expect(tagsForComment("Shoes", cfg.comments, cfg.tags)).toEqual(["Belly"]);
   });
 
   it("keeps only the measurements that were filled in, a value or a note", () => {

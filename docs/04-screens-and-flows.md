@@ -362,3 +362,9 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Customer page (22 Dec 2026): the Body measurements block and every item form start closed; tap one to open it. Front desk still opens Body measurements.
 
 - Front desk (22 Dec 2026): a header card with "Open the sign-in form" and the tablet link in one bar; four number tiles (Signed in, Today, No customer yet, Customer started), three of which filter the list; "N of M shown" beside the search.
+
+- Settings > Body measurements (22 Dec 2026): a Comments section (name plus its own tags, add / rename / remove) above "Tags for other comments". The customer form shows one card per comment set up there.
+
+- Customer form and Front desk (22 Dec 2026): Body measurements and Comments are two blocks that fold separately; the Comments block shows one fixed card per comment set up on Settings, with no "Add a comment". Settings > Body measurements no longer has "Tags for other comments".
+
+- Studio link (22 Dec 2026): Settings > Studio link shows the address, the secret key ("New key") and when something last arrived. A person's Front desk card and their customer page show a folded "From the studio" panel (each visit: consultant, choices, notes, photos). Front desk opened with `?name=&phone=...` finds or makes the person and opens their form. See docs/11-studio-link.md.

@@ -4,7 +4,16 @@
  * Settings > Body measurements. No database import: the browser form uses this too.
  */
 
-export type BodyConfig = { rows: string[]; notes: string[]; /** the tags that can be ticked on a comment */ tags: string[] };
+/** A ready comment the office set up ("Sherwani"): it shows on the customer form with its own tags to tick. */
+export type BodyCommentType = { name: string; tags: string[] };
+export type BodyConfig = { rows: string[]; notes: string[]; /** the tags of a comment that is not one of the ready ones */ tags: string[]; /** the ready comments, each with its own tags */ comments: BodyCommentType[] };
+export const BODY_TYPES_MAX = 20;
+
+/** The tags a comment of this name can be given: its ready comment's own tags, else the general ones. */
+export function tagsForComment(name: string, types: BodyCommentType[], general: string[]): string[] {
+  const n = name.toLowerCase().replace(/\s+/g, " ").trim();
+  return types.find((t) => t.name.toLowerCase() === n)?.tags ?? general;
+}
 
 /** One filled measurement of a customer. The name is kept with it, so a later change of the list never loses it. */
 export type BodyRow = { name: string; value: string; note: string };
@@ -98,6 +107,7 @@ export const DEFAULT_BODY: BodyConfig = {
   ],
   notes: ["Add 1/2 inch", "Add 1 inch", "Add 2 inches", "1/2 inch less", "1 inch less", "2 inches less", "Loose fit", "Tight fit"],
   tags: ["Slim fit", "Regular fit", "Loose fit", "Broad shoulders", "Sloping shoulders", "Belly", "Long arms", "Measured over clothes", "Measure again"],
+  comments: [],
 };
 
 const tidy = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -115,8 +125,16 @@ function names(raw: unknown, max: number, len: number): string[] {
 
 /** What the Settings page sent, made safe. */
 export function cleanBodyConfig(raw: unknown): BodyConfig {
-  const r = (raw ?? {}) as { rows?: unknown; notes?: unknown; tags?: unknown };
-  return { rows: names(r.rows, BODY_ROWS_MAX, BODY_NAME_MAX), notes: names(r.notes, BODY_NOTES_MAX, BODY_NOTE_MAX), tags: names(r.tags, BODY_TAGS_MAX, BODY_TAG_MAX) };
+  const r = (raw ?? {}) as { rows?: unknown; notes?: unknown; tags?: unknown; comments?: unknown };
+  const comments: BodyCommentType[] = [];
+  for (const v of Array.isArray(r.comments) ? r.comments : []) {
+    const x = (v ?? {}) as { name?: unknown; tags?: unknown };
+    const name = tidy(x.name, BODY_NAME_MAX);
+    if (!name || comments.some((c) => c.name.toLowerCase() === name.toLowerCase())) continue; // each name once
+    comments.push({ name, tags: names(x.tags, BODY_TAGS_MAX, BODY_TAG_MAX) });
+    if (comments.length >= BODY_TYPES_MAX) break;
+  }
+  return { rows: names(r.rows, BODY_ROWS_MAX, BODY_NAME_MAX), notes: names(r.notes, BODY_NOTES_MAX, BODY_NOTE_MAX), tags: names(r.tags, BODY_TAGS_MAX, BODY_TAG_MAX), comments };
 }
 
 /** What the customer form sent, made safe: only the measurements with a value or a note, and the named comments with their ticked tags; null when there is nothing. */

@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { deskCustomers, orders } from "@/db/schema";
 import { newToken } from "./pin";
 import { getSetting, setSetting } from "./settings";
+import { deleteConsultationsOf } from "./studio";
 
 /**
  * The Front desk: the page on the counter tablet where a walk-in customer types their name, email and phone number and
@@ -126,6 +127,7 @@ export function updateDeskCustomer(id: number, raw: { firstName?: unknown; lastN
 /** Removes a sign-in made by mistake. One that a customer was started from is kept (the customer points at it). */
 export function deleteDeskCustomer(id: number): "deleted" | "in-use" {
   if (db.select({ id: orders.id }).from(orders).where(eq(orders.deskCustomerId, id)).get()) return "in-use";
+  deleteConsultationsOf(id); // what the studio sent about them goes too
   db.delete(deskCustomers).where(eq(deskCustomers.id, id)).run();
   return "deleted";
 }
