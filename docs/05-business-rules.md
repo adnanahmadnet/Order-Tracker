@@ -227,3 +227,15 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 131. A body measurement comment has a name the office gives it. A comment named after an item (for example Sherwani) shows by itself on every item of that name or kind of the customer, also on one added later; a comment with no name is General and shows on no item. Office only. The Front desk form has no Extra notes box; the comments are used there instead. (Client request, 22 Dec 2026; this replaces the single comment of rule 130.)
 
 132. Saving the Front desk form for a person who already has a customer that was never sent to a master changes that customer; it never makes the same customer again. A new customer is made only when the person has none, or the last one was already sent, finished or cancelled. (User report, 22 Dec 2026; this replaces the last part of rule 129.)
+
+133. A body measurement comment shows on its item as soon as either is there: when the item is added, and while the comment is being typed, before anything is saved. (Client request, 22 Dec 2026; adds to rule 131.)
+
+134. A body measurement comment named after an item is written into that item's Notes box when the box is empty. Words the office wrote there are never replaced: the comment is then offered beside it with a "Put in Notes" button. Once the customer is saved the words are the item's note, and the master sees them. (Client request, 22 Dec 2026; changes how rule 131 shows the comment.)
+
+135. Tags are ticked on each body measurement comment separately; there is no shared set of tags for all comments. A comment's tags go with its words onto the item. Tags saved before this for all comments together count as the tags of the General comment. (Client request, 22 Dec 2026; changes rule 130.)
+
+136. In an item's Notes box a body measurement comment is written as "Body measurement comment: <words>" with "Tags: <tags>" on the line under it. (Client request, 22 Dec 2026; changes the wording of rule 135.)
+
+137. On the office's customer form an item's Notes box is labelled "Body measurement comment". The comment is written in it as its words, with "Tags: <tags>" on the line under. The master still sees the box under its own name. (Client choice, 22 Dec 2026; replaces rule 136.)
+
+138. The customer form no longer asks for the order form details (delivery date range, deposit, mailing address, city, state, event type, price). Details saved before stay on the customer's order form; new customers have none. (Client request, 22 Dec 2026.)

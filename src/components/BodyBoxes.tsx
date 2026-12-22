@@ -1,30 +1,30 @@
 "use client";
 
 import { useState } from "react";
-import { BODY_COMMENT_MAX, BODY_COMMENTS_MAX, BODY_NAME_MAX, BODY_VALUE_MAX } from "@/lib/body-measure";
+import { BODY_COMMENT_MAX, BODY_COMMENTS_MAX, BODY_NAME_MAX, BODY_VALUE_MAX, formTags, type BodyComment } from "@/lib/body-measure";
 import type { BodyForm } from "@/lib/body-form";
 import { Icon } from "./Icon";
 import { input, select } from "./ui";
 
 /**
  * The customer's body measurements on the customer form: one line per measurement (its name, a box for the number
- * or words, a note picked from the office's list), then comments, each under a name of its own, and tags to tick. Everything is optional.
+ * or words, a note picked from the office's list), then comments, each under a name of its own with its own tags to tick. Everything is optional.
  * Closed, it is one "Add body measurements" button; the boxes stay in the form while closed, so nothing typed is
- * lost. Sent as b:on, b:<n>:name | v | n, b:c:<n>:name | text and b:tag:<n>.
+ * lost. Sent as b:on, b:<n>:name | v | n, b:c:<n>:name | text | tag:<t>.
  */
 export function BodyBoxes({ form, pick, startOpen = false }: { form: BodyForm; pick: (name: string, initial: string | undefined) => string; /** shown open from the start (the Front desk form) */ startOpen?: boolean }) {
   const { rows, notes } = form;
   const now = rows.map((r, i) => ({ name: r.name, value: pick(`b:${i}:v`, r.value), note: pick(`b:${i}:n`, r.note) }));
   const filled = now.filter((r) => r.value || r.note).length;
-  const any = filled > 0 || form.comments.length > 0 || form.tags.length > 0;
+  const any = filled > 0 || form.comments.length > 0;
   // shown again after a warning: only what was ticked then counts (an unticked box sends nothing)
   const again = pick("b:on", "") === "1";
-  const [open, setOpen] = useState(startOpen || any);
+  const [open, setOpen] = useState(startOpen); // closed on the customer page, also when filled: the header says how many are
   // the comments: each has a name ("Sherwani") and its words. After a warning, what was typed then comes back.
   const [comments, setComments] = useState(() => {
-    const typed = Array.from({ length: BODY_COMMENTS_MAX }, (_, i) => ({ name: pick(`b:c:${i}:name`, ""), text: pick(`b:c:${i}:text`, "") })).filter((c) => c.name || c.text);
+    const typed: BodyComment[] = Array.from({ length: BODY_COMMENTS_MAX }, (_, i) => ({ name: pick(`b:c:${i}:name`, ""), text: pick(`b:c:${i}:text`, ""), tags: formTags((n) => pick(n, ""), i) })).filter((c) => c.name || c.text || c.tags?.length);
     const start = again ? typed : form.comments;
-    return (start.length ? start : [{ name: "", text: "" }]).map((c, i) => ({ ...c, id: i }));
+    return (start.length ? start : [{ name: "", text: "" } as BodyComment]).map((c, i) => ({ ...c, id: i }));
   });
   const [nextId, setNextId] = useState(comments.length);
   if (rows.length === 0) return null;
@@ -62,14 +62,14 @@ export function BodyBoxes({ form, pick, startOpen = false }: { form: BodyForm; p
             </li>
           ))}
         </ul>
-        {/* the office's own words about the measurements, and tags to tick */}
+        {/* the office's own words about the measurements, each comment with its own tags to tick */}
         <div className="space-y-3 border-t border-rule/60 bg-paper-3/40 px-3 py-4 sm:px-4">
           <div>
             <p className="flex items-center gap-2 text-base font-semibold">
               <Icon name="note" className="h-5 w-5" />
               Comments
             </p>
-            <p className="text-sm text-muted">Name a comment after an item, such as Sherwani, and it shows on that item of the customer.</p>
+            <p className="text-sm text-muted">Name a comment after an item, such as Sherwani, and it goes on that item of the customer. Each comment has its own tags.</p>
           </div>
           <datalist id="body-comment-names">
             {form.commentNames.map((n) => (
@@ -88,6 +88,20 @@ export function BodyBoxes({ form, pick, startOpen = false }: { form: BodyForm; p
                   )}
                 </div>
                 <textarea name={`b:c:${i}:text`} defaultValue={c.text} maxLength={BODY_COMMENT_MAX} rows={2} placeholder="Write the comment..." aria-label={`Comment ${i + 1}`} className="textarea w-full text-base" />
+                {form.tagOptions.length > 0 && (
+                  <div role="group" aria-label={`Tags of comment ${i + 1}`} className="mt-2 flex flex-wrap gap-1.5">
+                    {form.tagOptions.map((t, n) => (
+                      <label
+                        key={t}
+                        className="inline-flex min-h-8 cursor-pointer select-none items-center gap-1.5 rounded-full border border-rule bg-paper-2 px-2.5 text-sm font-medium text-ink-2 hover:border-accent/60 has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/50"
+                      >
+                        <input type="checkbox" name={`b:c:${i}:tag:${n}`} value={t} defaultChecked={c.tags?.includes(t)} className="peer sr-only" />
+                        <Icon name="check" className="hidden h-3.5 w-3.5 text-white peer-checked:block" />
+                        {t}
+                      </label>
+                    ))}
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -102,23 +116,6 @@ export function BodyBoxes({ form, pick, startOpen = false }: { form: BodyForm; p
             >
               <Icon name="plus" className="h-4 w-4 text-current" /> Add a comment
             </button>
-          )}
-          {form.tagOptions.length > 0 && (
-            <div>
-              <span className="mb-1.5 block text-sm font-semibold text-ink-2">Tags</span>
-              <div className="flex flex-wrap gap-2">
-                {form.tagOptions.map((t, i) => (
-                  <label
-                    key={t}
-                    className="inline-flex min-h-9 cursor-pointer select-none items-center gap-1.5 rounded-full border border-rule bg-paper-2 px-3 text-sm font-medium text-ink-2 hover:border-accent/60 has-[:checked]:border-accent has-[:checked]:bg-accent has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/50"
-                  >
-                    <input type="checkbox" name={`b:tag:${i}`} value={t} defaultChecked={again ? pick(`b:tag:${i}`, "") === t : form.tags.includes(t)} className="peer sr-only" />
-                    <Icon name="check" className="hidden h-3.5 w-3.5 text-white peer-checked:block" />
-                    {t}
-                  </label>
-                ))}
-              </div>
-            </div>
           )}
         </div>
       </div>

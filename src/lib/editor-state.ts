@@ -27,6 +27,9 @@ export type EditorItem = {
   values: Record<string, string>;
   /** existing items only: the body measurement comments named after this item, shown in its card */
   bodyComments?: { name: string; text: string }[];
+  /** what a body measurement comment is matched against: the item type's name and the kind it counts as */
+  typeName?: string;
+  kind?: string | null;
   /** its design number is switched off on the Customers list */
   hideDesign?: boolean;
   /** existing items only: the library design whose pictures are on the item */

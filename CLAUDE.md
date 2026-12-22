@@ -1010,3 +1010,50 @@ Five things were added that day. All of them are controlled from **Settings** (t
 - The card's button reads **Body measurements** while such a draft exists (else Start customer / Start another customer), the form's button reads **Save changes to #N**, and the form opens with that customer's own measurements (`deskBody` looks at the draft first).
 - Duplicates made before this fix stay; the office deletes them with "Delete this draft" on the customer page.
 - Checked on a copy: first save makes one customer, the second and third change it (count unchanged, value updated), after the customer is sent a save makes a new one.
+
+## Body measurements: an item's comment shows the moment the item is added (22 Dec 2026, client request)
+
+- **The comment on an item is now read from the form as it is**, not only from what was saved. New client component `src/components/ItemBodyComments.tsx` listens to the form and runs `commentsForItem` on the comment boxes (`b:c:<n>:name | text`), so the card of an item shows its comment as soon as the item is ticked on New customer, as soon as a comment is typed or renamed, and loses it when the comment is removed. Before the page is alive it shows the saved ones (`EditorItem.bodyComments`).
+- **What it is matched against travels with the item:** `EditorItem.typeName` and `EditorItem.kind`; the item picker's templates carry `kind` (`src/lib/picker.ts`, from `kindOfItem`). A comment's own kind is guessed in the browser with `guessKind`.
+- Nothing is stored differently and there is no migration. Still office only.
+- Checked in the browser on a copy: on a customer, typing in a comment changed it on four Sharwani cards at once, renaming "shoes" to "Kurta" took it off the shoes, removing a comment took it off; on New customer, a Sherwani comment typed first showed when Sharwani was ticked, and a shoes comment typed after showed on shoes. 315 tests pass. Not checked: a phone.
+
+## Body measurements: an item's comment goes into the item's Notes box (22 Dec 2026, client request)
+
+- **The comment is written into the item's own Notes box**, not shown in a strip above it. The Notes box is the item's long text box named Notes / Note / Comments, else the first long text box with "note" or "comment" in its name (`notesBox` in `src/components/OrderEditor.tsx`); `ItemBodyComments` gets its form name as `notesName`.
+- **It never overwrites the office's words.** The box is filled only while it is empty or still holds what was put there (then it also follows the comment as it is typed). Once the office types in the box it is theirs. A comment that is not in the box (the box already had other words) is offered in the strip with a **Put in Notes** button, which adds it on a new line.
+- **It becomes the item's note when the customer is saved**, so from then on the master sees it like any other note. An item with no Notes box keeps the strip. The Front desk form does not draw the Notes box, so nothing happens there.
+- Checked in the browser on a copy: empty Notes on two shoes got the shoes comment and no strip; four Sharwani with their own note kept it and showed the strip; Put in Notes added the comment under the office's words, and it was still there after Save and a reload. Not checked: a phone; a sent (locked) item.
+
+## Body measurements: each comment has its own tags (22 Dec 2026, client request)
+
+- **Tags are ticked on a comment, not once for the whole block.** Every comment card in `BodyBoxes` shows the office's tag chips under its text; the shared Tags row is gone. `BodyComment` is now `{ name, text, tags? }`; form names `b:c:<n>:tag:<t>` (read by `formTags`). A comment with tags and no words is kept.
+- **Old saves lose nothing:** tags saved for the whole block (`CustomerBody.tags`, no longer written) are read as the tags of the "General" comment (`bodyComments`). No migration.
+- **On the item**, a comment's tags follow its words in brackets, e.g. "add this (Slim fit, Regular fit)" (`commentNote`), in the Notes box and in the strip.
+- The list of tags is still changed on Settings > Body measurements.
+- Checked in the browser on a copy: old shared tag "Belly" showed ticked on a General comment; ticking tags on the shoes and Sherwani comments stayed separate, the shoes Notes box followed at once, and after Save and a reload each comment had its own tags; no sideways scroll at 390 px. Not checked: a real phone, the Front desk form, redisplay after a warning.
+
+## Body measurements: how a comment is written in the Notes box (22 Dec 2026, client request)
+
+- In an item's Notes box a comment is two labelled lines: `Body measurement comment: <words>` and under it `Tags: <tag, tag>` (`commentNote` in `src/lib/body-measure.ts`). This replaces the words followed by the tags in brackets. A line with nothing to say is left out. Unit tested; not checked again in the browser.
+
+## Body measurements: the item's Notes box is labelled "Body measurement comment" (22 Dec 2026, client choice)
+
+- On the office's customer form the item's Notes box (the one `notesBox` finds) is drawn with the label **Body measurement comment** instead of the box's own name. Only the label on this form changes: the item type still calls the box "Notes", so the master's page, the print and the Items page are as before.
+- Inside the box the comment has no prefix any more: the words, then `Tags: <tag, tag>` on the next line (`commentNote`). This replaces the "Body measurement comment: ..." line of the entry above.
+- The user was asked and chose "Rename the box label".
+
+## Customer form: the "For the customer's order form" card is gone (22 Dec 2026, client request)
+
+- The card with Delivery date range, Deposit, Mailing address, City, State, Event type and Price is no longer drawn on the customer page or on New customer (`src/components/OrderEditor.tsx`). The form sends no `hasOrderForm`, so `saveOrderAction` leaves `orders.order_form` as it is: details saved earlier stay and still print on the order form.
+- **Nowhere in the app can these details be typed now.** A new customer's order form shows them empty. The column, `ORDER_FORM_FIELDS` and the order form's own code are untouched, so the card can come back.
+
+## Choose existing: the list is no longer cut off by the item card (22 Dec 2026, user report)
+
+- The item card is `overflow-hidden` (for its rounded header), which cut the design list off at the card's bottom edge when the Design number box is near the end of the item. While the list is open (`data-design-list` in `DesignPicker.tsx`) the card becomes `overflow-visible` and sits above the next block (`has-[[data-design-list]]:...` on the card in `OrderEditor.tsx`), so the whole list shows over what is below.
+
+## Customer page: body measurements and item forms start closed (22 Dec 2026, client request)
+
+- **Body measurements** start closed on the customer page and on New customer, also when some are filled (the header still says "N filled"). On the Front desk form they still start open (`startOpen` in `BodyBoxes`).
+- **Item cards** of a saved customer all start closed (before, an item with an empty field started open). A link to one item (`?item=<id>`) still opens that one, a save that finds an empty needed field still opens its item, and on New customer up to two ticked items still start open. The Front desk form is unchanged.
+- Not checked in the browser.

@@ -139,7 +139,7 @@ export function DesignNumberSelect({
       </div>
 
       {open && (
-        <div className="absolute inset-x-0 z-20 rounded-2xl border border-rule bg-paper-2 p-2 shadow-lg">
+        <div data-design-list className="absolute inset-x-0 z-20 rounded-2xl border border-rule bg-paper-2 p-2 shadow-lg">
           <div role="group" aria-label="Section" className="mb-2 flex flex-wrap gap-1.5">
             {[[null, "All"] as const, ...sections.map((k) => [k, sectionLabel(k)] as const)].map(([key, label]) => (
               <button

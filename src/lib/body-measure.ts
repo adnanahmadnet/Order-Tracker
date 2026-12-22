@@ -4,29 +4,43 @@
  * Settings > Body measurements. No database import: the browser form uses this too.
  */
 
-export type BodyConfig = { rows: string[]; notes: string[]; /** the tags that can be ticked under the comment */ tags: string[] };
+export type BodyConfig = { rows: string[]; notes: string[]; /** the tags that can be ticked on a comment */ tags: string[] };
 
 /** One filled measurement of a customer. The name is kept with it, so a later change of the list never loses it. */
 export type BodyRow = { name: string; value: string; note: string };
 /** A comment with a name the office gave it ("Sherwani"): it shows by itself on the customer's item of that name. */
-export type BodyComment = { name: string; text: string };
+export type BodyComment = { name: string; text: string; /** the tags ticked on this comment */ tags?: string[] };
 export type CustomerBody = {
   rows: BodyRow[];
   /** the office's own words, each under a name */
   comments?: BodyComment[];
   /** older saves had one nameless comment; read as a comment named "General" */
   comment?: string;
-  /** the tags ticked under the comments */
+  /** older saves had one set of tags for all comments; read as the tags of the "General" comment */
   tags?: string[];
 };
 export const GENERAL = "General";
 export const BODY_COMMENTS_MAX = 20;
 
-/** The comments of a saved body, the old single one included. */
+/** The comments of a saved body, the old single one and the old shared tags included (both as "General"). */
 export function bodyComments(body: CustomerBody | null | undefined): BodyComment[] {
   const out = [...(body?.comments ?? [])];
   if (body?.comment) out.unshift({ name: GENERAL, text: body.comment });
+  if (body?.tags?.length) {
+    const at = out.findIndex((c) => c.name === GENERAL);
+    if (at < 0) out.unshift({ name: GENERAL, text: "", tags: body.tags });
+    else out[at] = { ...out[at], tags: [...new Set([...(out[at].tags ?? []), ...body.tags])] };
+  }
   return out;
+}
+
+/**
+ * A comment as the text that goes into an item's Notes box: its words, and its tags on a "Tags:" line under them.
+ * (The box itself is labelled "Body measurement comment" on the office's form.)
+ */
+export function commentNote(c: BodyComment): string {
+  const tags = (c.tags ?? []).join(", ");
+  return [c.text, tags ? `Tags: ${tags}` : ""].filter(Boolean).join("\n");
 }
 
 /**
@@ -105,18 +119,18 @@ export function cleanBodyConfig(raw: unknown): BodyConfig {
   return { rows: names(r.rows, BODY_ROWS_MAX, BODY_NAME_MAX), notes: names(r.notes, BODY_NOTES_MAX, BODY_NOTE_MAX), tags: names(r.tags, BODY_TAGS_MAX, BODY_TAG_MAX) };
 }
 
-/** What the customer form sent, made safe: only the measurements with a value or a note, the named comments and the ticked tags; null when there is nothing. */
+/** What the customer form sent, made safe: only the measurements with a value or a note, and the named comments with their ticked tags; null when there is nothing. */
 export function cleanBody(raw: unknown): CustomerBody | null {
-  const r = (raw ?? {}) as { rows?: unknown; comments?: unknown; tags?: unknown };
+  const r = (raw ?? {}) as { rows?: unknown; comments?: unknown };
   const comments: BodyComment[] = [];
   for (const v of Array.isArray(r.comments) ? r.comments : []) {
-    const x = (v ?? {}) as { name?: unknown; text?: unknown };
+    const x = (v ?? {}) as { name?: unknown; text?: unknown; tags?: unknown };
     const text = String(x.text ?? "").replace(/\r\n?/g, "\n").trim().slice(0, BODY_COMMENT_MAX);
-    if (!text) continue;
-    comments.push({ name: tidy(x.name, BODY_NAME_MAX) || GENERAL, text });
+    const tags = names(x.tags, BODY_TAGS_MAX, BODY_TAG_MAX);
+    if (!text && !tags.length) continue; // tags alone are a comment too
+    comments.push({ name: tidy(x.name, BODY_NAME_MAX) || GENERAL, text, ...(tags.length ? { tags } : {}) });
     if (comments.length >= BODY_COMMENTS_MAX) break;
   }
-  const tags = names(r.tags, BODY_TAGS_MAX, BODY_TAG_MAX);
   const rows: BodyRow[] = [];
   for (const v of Array.isArray(r.rows) ? r.rows : []) {
     const x = (v ?? {}) as { name?: unknown; value?: unknown; note?: unknown };
@@ -126,8 +140,8 @@ export function cleanBody(raw: unknown): CustomerBody | null {
     rows.push(row);
     if (rows.length >= BODY_ROWS_MAX) break;
   }
-  if (!rows.length && !comments.length && !tags.length) return null;
-  return { rows, ...(comments.length ? { comments } : {}), ...(tags.length ? { tags } : {}) };
+  if (!rows.length && !comments.length) return null;
+  return { rows, ...(comments.length ? { comments } : {}) };
 }
 
 /**
@@ -142,7 +156,14 @@ export function bodyBoxes(saved: CustomerBody | null | undefined, list: string[]
   return rows;
 }
 
-/** Reads the body block out of the customer form (names b:<n>:name | v | n, b:c:<n>:name | text, b:tag:<n>). */
+/** The tags ticked on comment n in the form (an unticked tag sends nothing). */
+export function formTags(get: (name: string) => string, n: number): string[] {
+  const tags: string[] = [];
+  for (let t = 0; t < BODY_TAGS_MAX * 2; t++) if (get(`b:c:${n}:tag:${t}`)) tags.push(get(`b:c:${n}:tag:${t}`));
+  return tags;
+}
+
+/** Reads the body block out of the customer form (names b:<n>:name | v | n, b:c:<n>:name | text | tag:<t>). */
 export function bodyFromForm(get: (name: string) => string): CustomerBody | null {
   const rows: BodyRow[] = [];
   for (let i = 0; i < BODY_ROWS_MAX * 2; i++) {
@@ -150,9 +171,7 @@ export function bodyFromForm(get: (name: string) => string): CustomerBody | null
     if (!name) break;
     rows.push({ name, value: get(`b:${i}:v`), note: get(`b:${i}:n`) });
   }
-  const tags: string[] = [];
-  for (let i = 0; i < BODY_TAGS_MAX * 2; i++) if (get(`b:tag:${i}`)) tags.push(get(`b:tag:${i}`)); // an unticked tag sends nothing
   const comments: BodyComment[] = [];
-  for (let i = 0; i < BODY_COMMENTS_MAX; i++) comments.push({ name: get(`b:c:${i}:name`), text: get(`b:c:${i}:text`) }); // empty ones are dropped
-  return cleanBody({ rows, comments, tags });
+  for (let i = 0; i < BODY_COMMENTS_MAX; i++) comments.push({ name: get(`b:c:${i}:name`), text: get(`b:c:${i}:text`), tags: formTags(get, i) }); // empty ones are dropped
+  return cleanBody({ rows, comments });
 }

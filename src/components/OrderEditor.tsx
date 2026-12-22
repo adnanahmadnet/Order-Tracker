@@ -9,6 +9,7 @@ import { canCopy, copiedValues, matchBoxes, pictureBoxes } from "@/lib/copy-valu
 import { emptyEditorState, type EditorItem, type EditorState } from "@/lib/editor-state";
 import type { BodyForm } from "@/lib/body-form";
 import { BodyBoxes } from "./BodyBoxes";
+import { ItemBodyComments } from "./ItemBodyComments";
 import { BodyPick } from "./BodyPick";
 import { FieldRow } from "./FieldRow";
 import { MasterPicker } from "./MasterPicker";
@@ -19,7 +20,6 @@ import { OrderPdfBox, type PdfRow } from "./OrderPdfBox";
 import { OrderVideoBox, type VideoRow } from "./OrderVideoBox";
 import type { DesignOption } from "./DesignPicker";
 import { sectionOfGroup } from "@/lib/design-section";
-import { ORDER_FORM_FIELDS } from "@/lib/contract-template";
 import { Icon } from "./Icon";
 import { LengthAsk } from "./LengthAsk";
 import { DateInput } from "./DateInput";
@@ -27,13 +27,21 @@ import { Field, RequiredMark, SIDE_LABEL, SIDE_ROW, btnPrimary, btnSecondary, in
 
 type Master = { id: number; name: string };
 
+/** the item's Notes box (a long text box named Notes or Comments, else the first long text box with "note" in its name): body measurement comments go into it, and the office's form labels it "Body measurement comment" */
+function notesBox(item: EditorItem, desk?: boolean): string | undefined {
+  if (desk) return undefined; // the Front desk form does not draw it
+  const long = item.fields.filter((f) => f.type === "longtext");
+  const f = long.find((x) => /^\s*(notes?|comments?)\s*$/i.test(x.label)) ?? long.find((x) => /note|comment/i.test(x.label));
+  return f ? `v:${item.key}:${f.key}` : undefined;
+}
+
 /** the boxes the Front desk form shows on an item: its design number and its pictures */
 const deskField = (f: FieldDef) => isDesignBox(f) || f.type === "picture";
 
 /** Categories the admin can add to a NEW customer: tick the ones the customer needs, and their fields open below. */
 export type CategoryPicker = {
   groups: { id: number; name: string; items: { templateId: number; name: string; colour: string }[] }[];
-  templates: Record<number, { name: string; colour: string; fields: FieldDef[] }>;
+  templates: Record<number, { name: string; colour: string; fields: FieldDef[]; kind?: string | null }>;
   initial?: Record<number, number>;
 };
 type Base = {
@@ -108,7 +116,7 @@ export function OrderEditor({
       if (!tpl) continue;
       for (let i = 0; i < qty; i++) {
         // the key stays the same for the same category and position, so what was typed is kept when a number changes
-        chosen.push({ key: `t${it.templateId}i${i}`, templateId: it.templateId, label: itemLabel(tpl.name, i, qty), colour: tpl.colour, fields: tpl.fields, values: {}, group: g.name });
+        chosen.push({ key: `t${it.templateId}i${i}`, templateId: it.templateId, label: itemLabel(tpl.name, i, qty), colour: tpl.colour, fields: tpl.fields, values: {}, group: g.name, typeName: tpl.name, kind: tpl.kind ?? null });
       }
     }
   }
@@ -311,26 +319,7 @@ export function OrderEditor({
             <input type="tel" name="customerPhone" defaultValue={pick("customerPhone", base.customerPhone ?? "")} maxLength={30} placeholder="713-555-0123" className={input} />
           </Field>
         </div>
-        {/* what the paper Order Form has and the app does not: shown to the customer on the contract, never to a master */}
-        <div className="mt-5 border-t border-rule pt-4">
-          <input type="hidden" name="hasOrderForm" value="1" />
-          <div className="mb-4 flex items-center gap-3 rounded-xl border-s-4 border-accent bg-accent-soft/60 px-4 py-3">
-            <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent text-white">
-              <Icon name="note" className="h-5 w-5 text-white" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="max-w-none text-lg font-semibold leading-tight text-accent-deep">For the customer&apos;s order form</h3>
-              <p className="text-sm text-ink-2">The customer sees these on the contract. The master never does.</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 divide-y divide-rule/70 [&>*]:py-3 [&>*:first-child]:pt-0 [&>*:last-child]:pb-0">
-            {ORDER_FORM_FIELDS.map(([key, label, hint]) => (
-              <Field key={key} label={label} side>
-                <input name={`of:${key}`} defaultValue={pick(`of:${key}`, base.orderForm?.[key] ?? "")} maxLength={200} placeholder={hint} className={input} />
-              </Field>
-            ))}
-          </div>
-        </div>
+        {/* the Order Form details (delivery date range, deposit, address, price) are not asked here any more; what is saved stays (no hasOrderForm is sent) */}
       </div>
       )}
 
@@ -390,10 +379,10 @@ export function OrderEditor({
       )}
 
       {allItems.map((item) => (
-        <section key={item.key} id={`item-${item.key}`} className={`${card} scroll-mt-20 overflow-hidden border-s-4 !p-0`} style={{ borderInlineStartColor: item.colour }}>
+        <section key={item.key} id={`item-${item.key}`} className={`${card} scroll-mt-20 overflow-hidden border-s-4 !p-0 has-[[data-design-list]]:relative has-[[data-design-list]]:z-10 has-[[data-design-list]]:overflow-visible`} style={{ borderInlineStartColor: item.colour }}>
           {/* with more than two items the cards start closed, so the page stays short; the chips under each name say where it is */}
-          {/* a saved customer: an item with everything filled in starts closed, one with something still empty starts open; a new customer keeps the old rule */}
-          <details open={desk || item.key === openItem || (orderId && item.progress && item.progress.total > 0 ? item.progress.filled < item.progress.total : allItems.length <= 2)} className="group">
+          {/* a saved customer: every item starts closed (the one a link asked for opens); a new customer keeps the old rule */}
+          <details open={desk || item.key === openItem || (!orderId && allItems.length <= 2)} className="group">
             <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden" title="Tap to minimize or open">
               {(() => {
                 const design = orderId ? itemDesign(item.fields, item.values, base.designNumber) : "";
@@ -499,15 +488,7 @@ export function OrderEditor({
               {item.fields.some(isDesignBox) && <input type="hidden" name={`hasDn:${item.key}`} value="1" />}
               {orderId && item.extra && <div>{item.extra}</div>}
               {/* the body measurement comments named after this item come here by themselves */}
-              {item.bodyComments?.map((c) => (
-                <div key={c.name} className="flex items-start gap-3 rounded-2xl border border-accent/25 bg-accent-soft/50 px-4 py-3">
-                  <Icon name="note" className="mt-0.5 h-5 w-5 shrink-0" />
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-accent-deep">Comment for {c.name} <span className="font-normal text-muted">from Body measurements</span></p>
-                    <p className="whitespace-pre-wrap break-words text-base">{c.text}</p>
-                  </div>
-                </div>
-              ))}
+              {body && <ItemBodyComments label={item.label} typeName={item.typeName ?? item.label} kind={item.kind ?? null} saved={item.bodyComments} notesName={notesBox(item, desk)} />}
               {item.fields.length === 0 && <p>This item has no fields yet.</p>}
               {desk && item.fields.length > 0 && !item.fields.some(deskField) && (
                 <p className="text-muted">This item has no design number or picture box. Fill in the rest later on the customer&apos;s page.</p>
@@ -574,7 +555,7 @@ export function OrderEditor({
                           </div>
                         ) : undefined
                       }
-                      f={f}
+                      f={body && name === notesBox(item, desk) ? { ...f, label: "Body measurement comment" } : f}
                       name={name}
                       value={copy ? (copy.values[f.key] ?? "") : pick(name, item.values[f.key])}
                       compact

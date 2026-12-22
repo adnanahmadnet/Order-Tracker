@@ -119,6 +119,8 @@ export default async function EditOrder({
     fields: i.snapshot.fields,
     values: i.values,
     hideDesign: i.hideDesign,
+    typeName: i.snapshot.templateName,
+    kind: kindOfItem(i.templateId, i.snapshot.templateName),
     bodyComments: commentsForItem(order.body, { label: i.label, typeName: i.snapshot.templateName, kind: kindOfItem(i.templateId, i.snapshot.templateName) }, (n) => guessKind(n)?.key ?? null),
     designId: i.designId,
     group: i.snapshot.path?.split(">")[0]?.trim(),

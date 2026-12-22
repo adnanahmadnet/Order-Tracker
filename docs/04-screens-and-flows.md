@@ -344,3 +344,19 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - 22 Dec 2026: the Body measurements block ends with a Comment box and tags to tick; Settings > Body measurements has the list of tags.
 - 22 Dec 2026: the Body measurements block has named comments (Add a comment; a name such as Sherwani); on the customer page a comment shows in the card of the item of that name. The Front desk form no longer has Extra notes.
 - 22 Dec 2026: saving the Front desk form again changes the person's unsent customer (button "Save changes to #N") instead of making another; a new one is made only when there is none or it was already sent.
+
+- Customer form (22 Dec 2026): the "Comment for <name> from Body measurements" strip on an item follows the form live. It shows when the item is added and changes as the comment is typed, renamed or removed, without saving first.
+
+- Customer form (22 Dec 2026): a body measurement comment for an item goes into the item's Notes box (when empty); if the box has other words, a strip with "Put in Notes" offers it.
+
+- Body measurements block (22 Dec 2026): each comment card has its own row of tag chips; the shared Tags row under the comments is gone.
+
+- Item Notes box (22 Dec 2026): a body measurement comment reads "Body measurement comment: ..." with "Tags: ..." on the next line.
+
+- Customer form (22 Dec 2026): an item's Notes box is labelled "Body measurement comment"; inside, the comment and a "Tags: ..." line.
+
+- Customer form (22 Dec 2026): the "For the customer's order form" card is removed.
+
+- Customer form (22 Dec 2026): the "Choose existing" design list opens over the blocks below the item instead of being cut off at the item card's edge.
+
+- Customer page (22 Dec 2026): the Body measurements block and every item form start closed; tap one to open it. Front desk still opens Body measurements.
