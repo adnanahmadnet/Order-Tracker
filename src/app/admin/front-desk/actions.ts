@@ -25,9 +25,10 @@ export async function editDeskCustomerAction(f: FormData) {
   const id = Number(f.get("id"));
   const res = updateDeskCustomer(id, { firstName: f.get("firstName"), lastName: f.get("lastName"), email: f.get("email"), phone: f.get("phone") });
   if (res === "not-found") redirect("/admin/front-desk?note=pos-not-found");
-  if (res !== "saved") redirect(`/admin/front-desk?edit=${id}&err=${encodeURIComponent(res.error)}#desk-${id}`);
+  const open = f.get("start") ? `&start=${id}` : ""; // edited with this person's form open: stay on it
+  if (res !== "saved") redirect(`/admin/front-desk?edit=${id}${open}&err=${encodeURIComponent(res.error)}#desk-${id}`);
   syncDeskCustomerSoon(id); // the POS customer gets the corrected details
-  redirect(`/admin/front-desk?note=edited#desk-${id}`);
+  redirect(`/admin/front-desk?note=edited${open}#desk-${id}`);
 }
 
 /** "Send to POS" / "Try again" on a sign-in: sends it now and says how it went. */

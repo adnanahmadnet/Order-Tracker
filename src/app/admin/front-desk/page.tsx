@@ -27,11 +27,22 @@ const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
   "pos-not-found": { tone: "error", text: "That sign-in was not found." },
 };
 
-export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string }> }) {
-  const { q: rawQ, note, start: rawStart, edit: rawEdit, err, made, upd } = await searchParams;
+export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; show?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string }> }) {
+  const { q: rawQ, show: rawShow, note, start: rawStart, edit: rawEdit, err, made, upd } = await searchParams;
   const q = cleanQuery(rawQ);
   const all = listDeskCustomers();
-  const rows = all.filter((r) => matchesQuery(q, { text: [deskName(r), r.email, r.phone], orderNumbers: r.orders.map((o) => o.orderNumber) }));
+  // the number tiles filter the list: today's sign-ins, people with no customer yet, people with one
+  const show = rawShow === "today" || rawShow === "waiting" || rawShow === "started" ? rawShow : "";
+  const today = new Date().toDateString();
+  const isToday = (r: (typeof all)[number]) => new Date(r.createdAt).toDateString() === today;
+  const inShow = (r: (typeof all)[number]) => (show === "today" ? isToday(r) : show === "waiting" ? r.orders.length === 0 : show === "started" ? r.orders.length > 0 : true);
+  const rows = all.filter((r) => inShow(r) && matchesQuery(q, { text: [deskName(r), r.email, r.phone], orderNumbers: r.orders.map((o) => o.orderNumber) }));
+  const tiles: { icon: string; label: string; n: number; show?: string }[] = [
+    { icon: "customers", label: "Signed in", n: all.length },
+    { icon: "calendar", label: "Today", n: all.filter(isToday).length, show: "today" },
+    { icon: "clock", label: "No customer yet", n: all.filter((r) => r.orders.length === 0).length, show: "waiting" },
+    { icon: "check", label: "Customer started", n: all.filter((r) => r.orders.length > 0).length, show: "started" },
+  ];
   const link = `${APP_URL}/desk/${deskToken()}`;
   const said = note ? NOTES[note] : undefined;
   const pos = posConnected();
@@ -42,15 +53,79 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const startDraft = start ? (start.orders.find((o) => o.id === deskDraftId(start.id)) ?? null) : null; // saving changes this customer
   const bodyForm = bodyFormFor(start ? deskBody(start.id) : null);
   const masters = start ? listMasters().filter((m) => m.active) : [];
-  const keep = (extra: Record<string, string>) => {
+  // a link back to this page that keeps the search and the filter (a tile pressed again switches its filter off)
+  const keep = (extra: Record<string, string>, to?: string) => {
     const p = new URLSearchParams(extra);
     if (q) p.set("q", q);
+    const want = to === undefined ? show : to === show ? "" : to;
+    if (want) p.set("show", want);
     return `/admin/front-desk${p.size ? `?${p}` : ""}`;
   };
 
   return (
     <div className="space-y-5">
-      <PageHeader icon="clipboard" title="Front desk" sub="People who signed in on the counter tablet." />
+      {/* the top of the page: what it is, the numbers, and the tablet link in one slim bar. With a customer form open only that sign-in shows. */}
+      {start ? (
+        <PageHeader icon="clipboard" title="Front desk" sub="People who signed in on the counter tablet." />
+      ) : (
+        <>
+          <header className="overflow-hidden rounded-3xl border border-accent/25 bg-accent-soft/60 shadow-sm">
+            <div className="flex flex-wrap items-center gap-4 px-5 py-5 sm:px-6">
+              <span aria-hidden className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-accent text-white shadow-sm">
+                <Icon name="clipboard" className="h-7 w-7 text-white" />
+              </span>
+              <div className="min-w-[11rem] flex-1">
+                <h1 className="page-title">Front desk</h1>
+                <p className="page-sub mt-0.5">People who signed in on the counter tablet.</p>
+              </div>
+              <a href={link} target="_blank" rel="noreferrer" className={`${btnPrimary} w-full justify-center gap-2 sm:w-auto`}>
+                <Icon name="plus" className="h-4 w-4 text-current" />
+                Open the sign-in form
+              </a>
+            </div>
+            {/* the tablet link: one slim bar */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-accent/20 bg-paper-2/70 px-5 py-3 sm:px-6">
+              <span className="text-sm font-semibold uppercase tracking-wider text-muted">Tablet link</span>
+              <div className="min-w-0 flex-1 basis-64">
+                <CopyLink link={link} />
+              </div>
+              <AskFirst label="New link" question="Make a new link? The old one stops working on the tablet." className={btnSecondary}>
+                <form action={newDeskLinkAction}>
+                  <button className={btnPrimary}>Yes, new link</button>
+                </form>
+              </AskFirst>
+            </div>
+          </header>
+
+          {/* the numbers; three of them also filter the list */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {tiles.map((t) => {
+              const on = t.show !== undefined && show === t.show;
+              const inner = (
+                <>
+                  <span className="ic-tile grid h-11 w-11 shrink-0 place-items-center rounded-xl">
+                    <Icon name={t.icon} className="h-5 w-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-3xl font-semibold leading-none tabular-nums">{t.n}</span>
+                    <span className="mt-1 block text-sm font-medium text-ink-2">{t.label}</span>
+                  </span>
+                </>
+              );
+              const cls = `flex min-h-20 items-center gap-3 rounded-2xl border px-4 py-3 shadow-sm ${on ? "border-accent bg-accent-soft ring-2 ring-accent/30" : "border-rule bg-paper-2"}`;
+              return t.show === undefined ? (
+                <div key={t.label} className={cls}>
+                  {inner}
+                </div>
+              ) : (
+                <Link key={t.label} href={keep({}, t.show)} aria-current={on ? "true" : undefined} className={`${cls} hover:border-accent/60`}>
+                  {inner}
+                </Link>
+              );
+            })}
+          </div>
+        </>
+      )}
       {!pos && <p className="text-sm text-muted">POS not connected: sign-ins are saved here only.</p>}
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
       {madeOrder && (
@@ -62,33 +137,29 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
         </Notice>
       )}
 
-      {/* with a customer form open, the page shows only that sign-in and its form */}
-      {!start && (
-      <section className={`${card} space-y-3`}>
-        <div>
-          <h2 className="text-xl font-medium">Tablet link</h2>
-          <p className="text-sm text-muted">Open this on the counter tablet. It shows only the sign-in form.</p>
+      {all.length > 0 && !start && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1 basis-72">
+            <SearchBox q={q} placeholder="Search name, email, phone or order number" />
+          </div>
+          <p className="text-sm text-muted">
+            {rows.length} of {all.length} shown
+            {show && (
+              <>
+                {" · "}
+                <Link href={keep({}, "")} className="link font-medium">
+                  Show all
+                </Link>
+              </>
+            )}
+          </p>
         </div>
-        <CopyLink link={link} />
-        <div className="flex flex-wrap gap-2">
-          <a href={link} target="_blank" rel="noreferrer" className={btnSecondary}>
-            Open the form
-          </a>
-          <AskFirst label="New link" question="Make a new link? The old one stops working on the tablet." className={btnSecondary}>
-            <form action={newDeskLinkAction}>
-              <button className={btnPrimary}>Yes, new link</button>
-            </form>
-          </AskFirst>
-        </div>
-      </section>
       )}
-
-      {all.length > 0 && !start && <SearchBox q={q} placeholder="Search name, email, phone or order number" />}
 
       {all.length === 0 ? (
         <EmptyState title="Nobody has signed in yet">Open the tablet link and save the first one.</EmptyState>
       ) : rows.length === 0 ? (
-        <EmptyState title="Nothing found">Try another name, email or number.</EmptyState>
+        <EmptyState title="Nothing found">{show && !q ? "Nobody in this group." : "Try another name, email or number."}</EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {(start ? [start] : rows).map((r) => {
@@ -117,6 +188,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
               {editing ? (
                 <form action={editDeskCustomerAction} className="space-y-3 rounded-2xl border border-accent/30 bg-paper-3/50 p-4">
                   <input type="hidden" name="id" value={r.id} />
+                  {start?.id === r.id && <input type="hidden" name="start" value="1" />}
                   <p className="flex items-center gap-2 text-base font-semibold">
                     <Icon name="pencil" className="h-5 w-5" />
                     Edit details
@@ -143,7 +215,8 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button className={btnPrimary}>Save details</button>
-                    <Link href={`${keep({})}#desk-${r.id}`} className={btnSecondary}>
+                    {/* with this person's form open, Cancel stays on that form */}
+                    <Link href={`${keep(start?.id === r.id ? { start: String(r.id) } : {})}#desk-${r.id}`} className={btnSecondary}>
                       Cancel
                     </Link>
                   </div>
@@ -207,7 +280,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                   </form>
                 </div>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="-mx-4 -mb-4 flex flex-wrap gap-2 border-t border-rule/70 bg-paper-3/40 px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5 [&:not(:last-child)]:mb-0">
                 {start?.id !== r.id && (
                   <Link href={`${keep({ start: String(r.id) })}#desk-${r.id}`} className={btnPrimary}>
                     {deskDraftId(r.id) ? "Body measurements" : r.orders.length ? "Start another customer" : "Start customer"}

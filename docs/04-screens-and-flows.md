@@ -360,3 +360,5 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Customer form (22 Dec 2026): the "Choose existing" design list opens over the blocks below the item instead of being cut off at the item card's edge.
 
 - Customer page (22 Dec 2026): the Body measurements block and every item form start closed; tap one to open it. Front desk still opens Body measurements.
+
+- Front desk (22 Dec 2026): a header card with "Open the sign-in form" and the tablet link in one bar; four number tiles (Signed in, Today, No customer yet, Customer started), three of which filter the list; "N of M shown" beside the search.

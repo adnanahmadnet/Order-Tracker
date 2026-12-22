@@ -1057,3 +1057,16 @@ Five things were added that day. All of them are controlled from **Settings** (t
 - **Body measurements** start closed on the customer page and on New customer, also when some are filled (the header still says "N filled"). On the Front desk form they still start open (`startOpen` in `BodyBoxes`).
 - **Item cards** of a saved customer all start closed (before, an item with an empty field started open). A link to one item (`?item=<id>`) still opens that one, a save that finds an empty needed field still opens its item, and on New customer up to two ticked items still start open. The Front desk form is unchanged.
 - Not checked in the browser.
+
+## Front desk: the top of the page redesigned (22 Dec 2026, user request)
+
+- `src/app/admin/front-desk/page.tsx`, list view only (with a customer form open the plain `PageHeader` shows, as before).
+- **Header card:** icon tile, title, and an "Open the sign-in form" button (the tablet form in a new tab); under it the **tablet link in one slim bar** (`CopyLink` and "New link"). The separate "Tablet link" card is gone.
+- **Four number tiles:** Signed in, Today, No customer yet, Customer started. The last three are links that filter the list (`?show=today|waiting|started`; pressing the lit one again, or "Show all", clears it). `keep(extra, to?)` keeps the search and the filter in every link of the page.
+- The search box has "N of M shown" beside it. Each sign-in card's buttons sit in a footer bar.
+- "Today" is the server's day (the time zone note in "Not done / still open" applies).
+- Checked in the browser on a copy: the tiles and their filters, the form still opening, no sideways scroll at 1366, 1024, 768 and 390 px. Not checked: a real phone, the page with the POS connected.
+
+## Front desk: Edit details stays on the open form (22 Dec 2026, user report)
+
+- With a person's customer form open (`?start=<id>`), Cancel and Save details of "Edit details" used to go back to the whole list. Both now stay on that person's form: Cancel links to `?start=<id>`, and the edit form sends a hidden `start` so `editDeskCustomerAction` keeps `start` in its redirects (also when it refuses a bad phone). From the list, both still return to the list. Not checked in the browser.
