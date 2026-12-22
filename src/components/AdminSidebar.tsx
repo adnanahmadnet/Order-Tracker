@@ -238,9 +238,8 @@ export function AdminSidebar({
       {/* ---------- the whole menu ---------- */}
       <div className={`${mini ? "lg:hidden" : ""} flex h-full flex-col`}>
         <div className="flex items-center gap-2 px-3 pb-2 pt-4">
-          <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-accent text-white">
-            <Icon name="scissors" className="h-5 w-5 !text-current" />
-          </span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="" aria-hidden className="h-10 w-10 shrink-0 rounded-xl bg-white object-contain p-0.5" />
           <span className="min-w-0 flex-1 truncate font-display text-base font-medium leading-tight text-[var(--sb-strong)]">Custom Order Manager</span>
           <button type="button" onClick={() => setMini(true)} title="Make the menu small" aria-label="Make the menu small" className={`${railBtn(false)} hidden !h-9 !w-9 lg:grid`}>
             <Icon name="arrow" className="h-4 w-4 rotate-180 !text-current" />
@@ -351,8 +350,9 @@ export function AdminSidebar({
       {/* ---------- the small menu: icons only (computer) ---------- */}
       {mini && (
         <div className="hidden h-full flex-col items-center gap-1.5 py-4 lg:flex">
-          <button type="button" onClick={() => setMini(false)} title="Show the menu" aria-label="Show the menu" aria-expanded={false} className="mb-1 grid h-10 w-10 place-items-center rounded-xl bg-accent text-white">
-            <Icon name="scissors" className="h-5 w-5 !text-current" />
+          <button type="button" onClick={() => setMini(false)} title="Show the menu" aria-label="Show the menu" aria-expanded={false} className="mb-1 grid h-10 w-10 place-items-center rounded-xl bg-white p-0.5">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="" className="h-full w-full object-contain" />
           </button>
           <Link href="/admin/orders/new" title="New customer" aria-label="New customer" className={railBtn(false)}>
             <Icon name="plus" className="h-5 w-5 !text-current" />
