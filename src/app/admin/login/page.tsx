@@ -17,14 +17,16 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <main className="flex min-h-[85vh] items-center justify-center p-2">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <h1 className="mx-auto text-3xl">Custom Order Manager</h1>
-          <hr className="stitch mx-auto my-3 w-24" />
-          <p className="page-sub">The order book for your workshop.</p>
-        </div>
-
-        <form action={loginAction} className="panel space-y-4 p-6">
+      <div className="w-full max-w-md">
+        <form action={loginAction} className="panel space-y-4 p-6 sm:p-8">
+          <div className="flex items-center gap-3.5 pb-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/logo.png" alt="" aria-hidden className="h-13 w-13 shrink-0 rounded-xl border border-rule bg-white object-contain p-1" />
+            <div className="min-w-0">
+              <h1 className="text-xl">Custom Order Manager</h1>
+              <p className="mt-1 text-sm text-muted">Sign in to open your orders.</p>
+            </div>
+          </div>
           <input type="hidden" name="next" value={safeNext(next)} />
           <label className="block">
             <span className="mb-1.5 block text-base font-medium">Admin password</span>

@@ -10,7 +10,7 @@ const box = "input w-full min-h-14 text-xl";
 const label = "mb-1.5 block text-base font-medium";
 
 /** The front desk form on the counter tablet: details, the permission tick, Save; then "Thank you" and a fresh form. */
-export function DeskForm({ token, consentText }: { token: string; consentText: string }) {
+export function DeskForm({ token }: { token: string }) {
   const [state, action, pending] = useActionState<DeskState, FormData>(saveDeskAction, { done: 0 });
   // the number of the sign-in whose "Thank you" was closed; the thanks show while the latest one is not closed yet
   const [closed, setClosed] = useState(0);
@@ -67,11 +67,6 @@ export function DeskForm({ token, consentText }: { token: string; consentText: s
           <input name="phone" type="tel" inputMode="tel" required maxLength={30} defaultValue={v.phone ?? ""} placeholder="713 555 0123" className={box} />
         </label>
       </div>
-
-      <label className="flex cursor-pointer items-start gap-4 rounded-2xl border border-rule bg-paper-2 p-4">
-        <input type="checkbox" name="consent" defaultChecked={v.consent === "1"} className="checkbox checkbox-primary mt-0.5 h-8 w-8 shrink-0" />
-        <span className="text-xl leading-snug">{consentText}</span>
-      </label>
 
       <button disabled={pending} className="btn btn-primary h-auto min-h-16 w-full text-2xl">
         {pending ? "Saving..." : "Save"}

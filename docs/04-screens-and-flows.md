@@ -368,3 +368,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Customer form and Front desk (22 Dec 2026): Body measurements and Comments are two blocks that fold separately; the Comments block shows one fixed card per comment set up on Settings, with no "Add a comment". Settings > Body measurements no longer has "Tags for other comments".
 
 - Studio link (22 Dec 2026): Settings > Studio link shows the address, the secret key ("New key") and when something last arrived. A person's Front desk card and their customer page show a folded "From the studio" panel (each visit: consultant, choices, notes, photos). Front desk opened with `?name=&phone=...` finds or makes the person and opens their form. See docs/11-studio-link.md.
+
+- First page and sign-in (23 Dec 2026): `/` is centred with the logo, the name and **Open orders**; the sign-in page is one card with the logo and name on top of the password box.
+
+- Tablet sign-in (24 Dec 2026, user request): the "I agree to be contacted ..." tick box is gone from the tablet form (`DeskForm`), so nobody is asked. The saved answer, the "May contact" tag on Front desk, the red "did not agree" line when items arrive and the POS note line were NOT changed: a new sign-in is now saved as "No" and shows red until the user decides what to do with them (asked; the user said to remove only the box).

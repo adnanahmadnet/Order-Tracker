@@ -4,19 +4,15 @@ import { btnPrimary } from "@/components/ui";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-8 p-6">
-      <div className="text-center">
-        <h1 className="mx-auto text-3xl">Custom Order Manager</h1>
-        <hr className="stitch mx-auto my-3 w-24" />
-        <p className="page-sub">Custom orders, from first measurement to shipment.</p>
-      </div>
-      <div className="panel space-y-3 p-6">
-        <h2 className="text-xl">Admin</h2>
-        <Link href="/admin" className={`${btnPrimary} w-full`}>
-          Open orders
-          <Icon name="arrow" className="h-4 w-4" />
-        </Link>
-      </div>
+    <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col items-center justify-center gap-5 p-6 text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="" aria-hidden className="h-20 w-20 rounded-3xl border border-rule bg-white object-contain p-1.5" />
+      <h1 className="mx-auto text-4xl">Custom Order Manager</h1>
+      <p className="page-sub -mt-2">Custom orders, from first measurement to shipment.</p>
+      <Link href="/admin" className={`${btnPrimary} mt-1 w-full sm:w-auto sm:px-12`}>
+        Open orders
+        <Icon name="arrow" className="h-4 w-4" />
+      </Link>
     </main>
   );
 }
