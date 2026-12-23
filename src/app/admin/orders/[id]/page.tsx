@@ -224,7 +224,7 @@ export default async function EditOrder({
         </div>
       )}
       {arrived.length > 0 && (
-        <ArrivedBox orderId={order.id} customerName={order.customerName} arrivals={arrived} waBase={waLink(phone, "")} phone={phone} mayContact={desk ? desk.consent : null} />
+        <ArrivedBox orderId={order.id} customerName={order.customerName} arrivals={arrived} waBase={waLink(phone, "")} phone={phone} />
       )}
       {found.length > 0 && (
         <div className="space-y-2 rounded-2xl border border-bad/40 bg-bad-soft p-4">

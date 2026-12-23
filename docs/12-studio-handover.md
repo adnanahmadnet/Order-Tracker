@@ -194,7 +194,7 @@ curl -H "Authorization: Bearer <the key>" \
 
 Take `open_url` from the answer and open it on the iPad (`window.location = open_url`, or `window.open(open_url)`).
 
-- The iPad must be **signed in to Custom Order Manager** (admin sign-in, done once; it is kept for 30 days). If it is not signed in, the sign-in page shows first and then continues to the customer by itself.
+- The iPad must be signed in with the **studio password** (a limited sign-in the office sets on Settings > Studio link: it opens Front desk only, to find a client and read what the studio sent; nothing else). It is typed once and kept for 30 days. If the iPad is not signed in, the sign-in page shows first and then continues to the customer.
 - Open it **after** the consultation (and its photos) have been saved, so the "From the studio" box is complete when the consultant sees it.
 
 ### Simple alternative: only a link (no sending)
@@ -322,7 +322,7 @@ These do not block the build, but the office needs the answers:
 2. **Names:** is the customer's name one box or two? Two is better (`first_name`, `last_name`); with one box we split at the first space.
 3. **Second and later visits:** will the studio app send a new consultation (new `id`, `visit` 2, 3...) for each visit, or update the first one? Either works; tell the office which.
 4. **Reference code:** is `ref` (for example `M-1042`) unique per customer or per consultation?
-5. **Who opens it:** is the iPad always the same one, and is it signed in to Custom Order Manager (admin sign-in, once)?
+5. **Who opens it:** is the iPad always the same one, and is it signed in with the studio password (limited sign-in, once)?
 6. **Test data:** a real example of one consultation (names and phone can be made up) so the office can check the "From the studio" box looks right.
 
 ---
@@ -330,7 +330,7 @@ These do not block the build, but the office needs the answers:
 ## 12. What the office does (for reference)
 
 - Copies the secret key from Settings > Studio link on the live site and gives it to the developer.
-- Signs the iPad in to Custom Order Manager once.
+- Gives the studio the studio password (Settings > Studio link, section 4) to sign the iPad in once.
 - After a consultation arrives, starts the customer from the Front desk card and adds the items. The event date from the studio is carried onto the order.
 - Can press "New key" on the Studio link page at any time if the key leaks; the studio app then needs the new key.
 

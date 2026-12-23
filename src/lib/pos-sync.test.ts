@@ -76,7 +76,7 @@ describe("sending a front desk sign-in to the POS", () => {
     const post = calls.find((c) => c.method === "POST")!;
     expect(post.body).toMatchObject({ first_name: "Sara", last_name: "Khan", phone: "+17135550123", email: "sara@example.com", country_code: "US" });
     expect(post.body).not.toHaveProperty("id"); // a create
-    expect(post.body!.description).toMatch(/^Permission to contact: Yes \(\d+ \w+ \d{4}\)$/);
+    expect(post.body!.description ?? "").toBe(""); // no permission line any more: nobody is asked
     expect(post.headers.Authorization).toBe("Bearer test-key");
     expect(post.headers["User-Agent"]).toBeTruthy();
     expect(calls.every((c) => new URL(c.url).pathname.endsWith("/customers"))).toBe(true); // nothing but customers
@@ -104,8 +104,8 @@ describe("sending a front desk sign-in to the POS", () => {
     expect(calls.filter((c) => c.method === "GET").length).toBe(2); // two pages, then found
     const post = calls.find((c) => c.method === "POST")!;
     expect(post.body).toMatchObject({ id: "9", first_name: "Sara", last_name: "Khan", phone: "+17135550123", address: "1 Old Road", city: "Houston", region: "TX", postal_code: "77001", customer_code: "C9" });
-    // the store's own notes stay; only our earlier line is replaced
-    expect(post.body!.description.split("\n")).toEqual(["Joined at the counter", expect.stringMatching(/^Permission to contact: Yes/)]);
+    // the POS's own notes (also an old line of ours) stay exactly as they are
+    expect(post.body!.description).toBe("Joined at the counter\nPermission to contact: No (1 Jan 2026)");
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(1); // no second customer for the same phone
     expect(pos).toHaveLength(4);
     expect(d.getDeskCustomer(id)).toMatchObject({ posId: "9", posPoints: "25", posError: null });
@@ -144,11 +144,7 @@ describe("sending a front desk sign-in to the POS", () => {
     expect(await p.syncDeskCustomer(999999)).toBe("not-found");
   });
 
-  it("keeps the shared notes and puts in one line of ours", () => {
-    const line = p.consentLine(true, new Date(2026, 11, 15));
-    expect(line).toBe("Permission to contact: Yes (15 Dec 2026)");
-    expect(p.notesWithConsent("", line)).toBe(line);
-    expect(p.notesWithConsent("VIP\r\nPermission to contact: No (1 Jan 2026)\nLikes maroon", line)).toBe(`VIP\nLikes maroon\n${line}`);
+  it("matches phone numbers by their last ten digits", () => {
     expect(sp.last10("+1 (713) 555-0123")).toBe("7135550123");
   });
 });

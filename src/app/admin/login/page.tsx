@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
+import { isStudio } from "@/lib/studio-auth";
 import { safeNext } from "@/lib/admin-session";
 import { Notice, btnPrimary, input } from "@/components/ui";
 import { loginAction } from "./actions";
@@ -14,6 +15,7 @@ const ERRORS: Record<string, string> = {
 export default async function Login({ searchParams }: { searchParams: Promise<{ e?: string; next?: string }> }) {
   const { e, next } = await searchParams;
   if (await isAdmin()) redirect(safeNext(next));
+  if (await isStudio()) redirect("/admin/front-desk");
 
   return (
     <main className="flex min-h-[85vh] items-center justify-center p-2">
@@ -29,7 +31,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </div>
           <input type="hidden" name="next" value={safeNext(next)} />
           <label className="block">
-            <span className="mb-1.5 block text-base font-medium">Admin password</span>
+            <span className="mb-1.5 block text-base font-medium">Password</span>
             <input
               type="password"
               name="password"

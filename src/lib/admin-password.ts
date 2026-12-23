@@ -47,6 +47,9 @@ export function sessionKey(): string | undefined {
   return chosen ? `${secret}.${chosen.stamp}` : secret;
 }
 
+// the same hashing, for the studio's own password (src/lib/studio-access.ts)
+export { hash as hashPassword, matches as passwordMatches };
+
 export type ChangeResult = "changed" | "short" | "wrong";
 
 export function changePassword(current: string, next: string): ChangeResult {

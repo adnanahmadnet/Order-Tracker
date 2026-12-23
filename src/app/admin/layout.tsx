@@ -2,6 +2,7 @@ import { AdminSidebar } from "@/components/AdminSidebar";
 import { waitingDeskCustomers } from "@/lib/desk";
 import { Icon } from "@/components/Icon";
 import { isAdmin } from "@/lib/admin-auth";
+import { isStudio } from "@/lib/studio-auth";
 import { remindersList } from "@/lib/reminders";
 import { unseenShipmentCount } from "@/lib/shipping";
 import { issueCount } from "@/lib/receiving";
@@ -24,7 +25,23 @@ function Brand() {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   // the sign-in page uses this layout too: no menu (and no data) until signed in
-  if (!(await isAdmin())) return <div className="mx-auto w-full max-w-3xl p-4">{children}</div>;
+  if (!(await isAdmin())) {
+    // the studio's limited sign-in: a plain bar and Front desk, no menu and no office data
+    if (await isStudio()) {
+      return (
+        <div className="min-h-screen bg-paper text-ink">
+          <header className="flex min-h-16 items-center justify-between gap-3 bg-side px-4 text-white">
+            <Brand />
+            <form action={logoutAction}>
+              <button className="inline-flex min-h-11 items-center rounded-full border border-white/40 px-5 text-base font-medium text-white hover:bg-white/10">Sign out</button>
+            </form>
+          </header>
+          <main className="mx-auto w-full max-w-3xl p-4 sm:p-6">{children}</main>
+        </div>
+      );
+    }
+    return <div className="mx-auto w-full max-w-3xl p-4">{children}</div>;
+  }
 
   const groups = listCategoryTree()
     .map((g) => ({

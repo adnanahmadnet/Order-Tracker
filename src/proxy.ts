@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sessionKey } from "@/lib/admin-password";
 import { ADMIN_COOKIE, verifySession } from "@/lib/admin-session";
+import { STUDIO_COOKIE, studioSessionKey } from "@/lib/studio-access";
 
 // Everything under /admin, /api/admin and /live needs the admin cookie, except the login and "Change password" pages.
 // Masters (/m/..., /api/m/...) are not affected: they use their personal link + PIN.
@@ -10,6 +11,12 @@ export async function proxy(req: NextRequest) {
 
   if (await verifySession(req.cookies.get(ADMIN_COOKIE)?.value, sessionKey())) {
     return NextResponse.next();
+  }
+  // the studio's limited sign-in: Front desk and the studio photos on it, nothing else
+  if (await verifySession(req.cookies.get(STUDIO_COOKIE)?.value, studioSessionKey())) {
+    if (pathname === "/admin/front-desk" || pathname.startsWith("/api/admin/studio-photos/")) return NextResponse.next();
+    if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Not allowed with the studio sign-in." }, { status: 403 });
+    return NextResponse.redirect(new URL("/admin/front-desk", req.url));
   }
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "Admin login needed." }, { status: 401 });

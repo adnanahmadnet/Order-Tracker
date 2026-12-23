@@ -144,7 +144,7 @@ https://orders.labtasks.com/admin/front-desk?name=Ayaan%20Siddiqui&phone=8325550
 
 It finds or creates the person by phone number and opens their form. `consent=1` or `consent=0` can be added. The choices, the notes and the photos cannot travel this way: they need the sending described above. Using both is fine: a visit sent in full and then opened by this link is still one visit.
 
-The iPad must be signed in to Custom Order Manager. If it is not, the sign-in page shows first and then continues to the customer.
+The iPad must be signed in with the **studio password** (a limited sign-in the office sets on Settings > Studio link: it opens Front desk only, to find a client and read what the studio sent; nothing else). It is typed once and kept for 30 days. If the iPad is not signed in, the sign-in page shows first and then continues to the customer.
 
 ## Rules to know
 

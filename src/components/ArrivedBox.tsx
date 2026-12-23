@@ -20,14 +20,12 @@ export function ArrivedBox({
   arrivals,
   waBase,
   phone,
-  mayContact,
 }: {
   orderId: number;
   customerName: string;
   arrivals: Arrival[];
   waBase: string;
   phone: string;
-  mayContact: boolean | null; // null = the customer never used the tablet, so nobody asked
 }) {
   const [items, setItems] = useState(arrivals);
   const [busy, start] = useTransition();
@@ -74,7 +72,6 @@ export function ArrivedBox({
         ))}
       </div>
       {here.length > 0 && <p className="rounded-2xl bg-paper-3 px-4 py-3 text-base break-words">{text}</p>}
-      {mayContact === false && <p className="text-base font-medium text-bad">This customer did not agree to be contacted.</p>}
       {failed && (
         <p role="alert" className="text-base font-medium text-bad">
           That was not saved. Please try again.

@@ -7,6 +7,9 @@ import { SearchBox } from "@/components/SearchBox";
 import { OrderEditor } from "@/components/OrderEditor";
 import { EmptyState, Notice, PageHeader, btnDanger, btnPrimary, btnSecondary, card, fmtDate, input } from "@/components/ui";
 import { APP_URL } from "@/lib/config";
+import { isAdmin } from "@/lib/admin-auth";
+import { isStudio } from "@/lib/studio-auth";
+import { StudioDesk } from "./StudioDesk";
 import { deskName, deskToken, listDeskCustomers } from "@/lib/desk";
 import { bodyFormFor, deskBody, deskDraftId } from "@/lib/body-measure-settings";
 import { cleanQuery, matchesQuery } from "@/lib/list-search";
@@ -35,6 +38,8 @@ const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
 
 export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; show?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string; name?: string; phone?: string; event_date?: string; dept?: string; visit?: string; ref?: string; consent?: string }> }) {
   const sp = await searchParams;
+  // the studio's limited sign-in sees a read-only Front desk (the proxy lets it reach only this page)
+  if (!(await isAdmin()) && (await isStudio())) return <StudioDesk sp={sp} />;
   const { q: rawQ, show: rawShow, note, start: rawStart, edit: rawEdit, err, made, upd } = sp;
   // the studio's iPad opened this page with a customer in the address: find or make that person and open their form
   let studioError = "";
@@ -48,12 +53,13 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   }
   const q = cleanQuery(rawQ);
   const all = listDeskCustomers();
+  const visits = consultationsOf(all.map((r) => r.id)); // what the studio app sent about these people
   // the number tiles filter the list: today's sign-ins, people with no customer yet, people with one
   const show = rawShow === "today" || rawShow === "waiting" || rawShow === "started" ? rawShow : "";
   const today = new Date().toDateString();
   const isToday = (r: (typeof all)[number]) => new Date(r.createdAt).toDateString() === today;
   const inShow = (r: (typeof all)[number]) => (show === "today" ? isToday(r) : show === "waiting" ? r.orders.length === 0 : show === "started" ? r.orders.length > 0 : true);
-  const rows = all.filter((r) => inShow(r) && matchesQuery(q, { text: [deskName(r), r.email, r.phone], orderNumbers: r.orders.map((o) => o.orderNumber) }));
+  const rows = all.filter((r) => inShow(r) && matchesQuery(q, { text: [deskName(r), r.email, r.phone, ...visits.filter((v) => v.deskCustomerId === r.id).map((v) => v.ref)], orderNumbers: r.orders.map((o) => o.orderNumber) }));
   const tiles: { icon: string; label: string; n: number; show?: string }[] = [
     { icon: "customers", label: "Signed in", n: all.length },
     { icon: "calendar", label: "Today", n: all.filter(isToday).length, show: "today" },
@@ -63,7 +69,6 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const link = `${APP_URL}/desk/${deskToken()}`;
   const said = note ? NOTES[note] : undefined;
   const pos = posConnected();
-  const visits = consultationsOf(all.map((r) => r.id)); // what the studio app sent about these people
   const madeOrder = made ? getOrder(Number(made)) : null; // just saved from the form here
   // "Start customer" opens the customer form inside that sign-in's card (?start=ID), so the office stays on this page
   const start = rows.find((r) => r.id === Number(rawStart)) ?? null;
@@ -159,7 +164,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
       {all.length > 0 && !start && (
         <div className="flex flex-wrap items-center gap-3">
           <div className="min-w-0 flex-1 basis-72">
-            <SearchBox q={q} placeholder="Search name, email, phone or order number" />
+            <SearchBox q={q} placeholder="Search name, email, phone, order or reference number" />
           </div>
           <p className="text-sm text-muted">
             {rows.length} of {all.length} shown
@@ -194,13 +199,6 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                   <h2 className="max-w-none break-words text-xl font-semibold leading-tight">{deskName(r)}</h2>
                   <p className="text-sm text-muted">Signed in {fmtDate(r.createdAt)}</p>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ${r.consent ? "bg-ok-soft text-ok" : "bg-bad-soft text-bad"}`}
-                  title={r.consentText}
-                >
-                  <Icon name={r.consent ? "check" : "close"} className="h-4 w-4 text-current" />
-                  {r.consent ? "May contact" : "Do not contact"}
-                </span>
               </div>
 
               <div className="space-y-4 p-4 sm:p-5">
