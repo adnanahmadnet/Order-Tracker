@@ -70,7 +70,6 @@ export function AdminSidebar({
       pages: [
         { href: "/admin/customers", icon: "customers", label: "Customers", match: ["/admin/customers", "/admin/orders"] },
         { href: "/admin/front-desk", icon: "clipboard", label: "Front desk", match: ["/admin/front-desk"], badge: counts.desk ?? 0 },
-        { href: "/admin/contracts", icon: "pencil", label: "Order form", match: ["/admin/contract"] },
       ],
     },
     {

@@ -327,6 +327,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - 21 Dec 2026: customer form, "Download all" under a box with saved pictures is a highlighted purple pill.
 - 21 Dec 2026: customer form, the date boxes open the app's own calendar (month arrows, Today, Clear) instead of the browser's.
 - 21 Dec 2026: the Contracts page is called "Order form" in the sidebar, its title, back links and the Front desk save button (address unchanged).
+- 28 Dec 2026: the Order form page (sidebar row, record, review-page controls, template editor) was removed at the user's request; its addresses go to Front desk. Signed copies and the tablet signing keep working.
 - 21 Dec 2026: customer page, the WhatsApp buttons are one slim bar (New order, Order changed) instead of two cards.
 - 21 Dec 2026: customer page, each step of an item is one slim line with "Instruction and notes" as a small pill at its end.
 - 21 Dec 2026: Home redesigned: welcome card, four number tiles, Due items and Needs attention cards with coloured chips, Masters as small cards.
