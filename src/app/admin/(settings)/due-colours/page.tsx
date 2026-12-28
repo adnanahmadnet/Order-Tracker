@@ -1,4 +1,4 @@
-import { saveColourRulesAction, saveItemRulesAction, savePictureSizesAction, saveTickWaitAction } from "../actions";
+import { saveColourRulesAction, saveItemRulesAction, savePictureSizesAction, saveTickWaitAction } from "@/app/admin/actions";
 import Link from "next/link";
 import { UPDATE_MODES, itemRules } from "@/lib/item-rules";
 import { ThemeSettings } from "@/components/ThemeSettings";

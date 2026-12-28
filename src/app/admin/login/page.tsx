@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/admin-auth";
 import { isStudio } from "@/lib/studio-auth";
 import { safeNext } from "@/lib/admin-session";
-import { Notice, btnPrimary, input } from "@/components/ui";
+import { Notice, btnPrimary, input, select } from "@/components/ui";
+import { listWorkspaces } from "@/lib/workspaces";
 import { loginAction } from "./actions";
 
 const ERRORS: Record<string, string> = {
@@ -16,6 +17,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { e, next } = await searchParams;
   if (await isAdmin()) redirect(safeNext(next));
   if (await isStudio()) redirect("/admin/front-desk");
+  const workspaces = listWorkspaces();
 
   return (
     <main className="flex min-h-[85vh] items-center justify-center p-2">
@@ -30,6 +32,18 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             </div>
           </div>
           <input type="hidden" name="next" value={safeNext(next)} />
+          {workspaces.length > 1 && (
+            <label className="block">
+              <span className="mb-1.5 block text-base font-medium">Workspace</span>
+              <select name="workspace" defaultValue={workspaces.find((w) => w.current)?.code ?? ""} className={select}>
+                {workspaces.map((w) => (
+                  <option key={w.code || "main"} value={w.code}>
+                    {w.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="block">
             <span className="mb-1.5 block text-base font-medium">Password</span>
             <input

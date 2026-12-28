@@ -10,6 +10,8 @@
  * Without SALESPLAY_TOKEN in the server's environment nothing here makes a request (posConnected() is false).
  */
 
+import { currentWorkspace } from "./workspace-context";
+
 const BASE = () => (process.env.SALESPLAY_BASE_URL ?? "https://api.salesplaypos.com/v1.0").replace(/\/+$/, "");
 const token = () => (process.env.SALESPLAY_TOKEN ?? "").trim();
 const AGENT = () => process.env.SALESPLAY_USER_AGENT?.trim() || "CustomOrderManager/1.0";
@@ -19,7 +21,8 @@ const PAGE = 100;
 const MAX_PAGES = 150; // 15,000 customers; past that the search gives up instead of running for minutes
 
 /** Is the POS switched on (a token is set on the server)? */
-export const posConnected = (): boolean => token() !== "";
+// The key belongs to the main workspace's shop: another workspace never talks to that POS.
+export const posConnected = (): boolean => token() !== "" && currentWorkspace() === "";
 
 /** Something the POS refused or that could not be reached; the message is plain enough to show the office. */
 export class PosError extends Error {}

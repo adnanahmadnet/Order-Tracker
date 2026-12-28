@@ -213,6 +213,8 @@ If the old backup has no `uploads` folder, skip the last two copy lines. If you 
 The same steps restore a backup on the same server.
 
 ## Backups
+
+Since 29 Dec 2026 the backup also holds `workspaces.json` and a `workspaces/<code>/` folder (database and pictures) for every extra workspace.
 A backup runs by itself every night at 2 AM, from Step 4. It saves the database and all the pictures into a folder named with the date, and keeps the last 14 days.
 
 - **Where:** the `backups` folder inside `Order-Tracker`, unless you set `BACKUP_DIR` in `.env.local`. If you set `BACKUP_DIR_2` too, a second copy goes there.
@@ -223,6 +225,8 @@ A backup runs by itself every night at 2 AM, from Step 4. It saves the database 
 A backup on the same disk does not help if the disk breaks. Keep a second copy somewhere else: a USB drive or a network folder (`BACKUP_DIR_2`), or copy the newest folder to another computer every week with `scp`.
 
 ## Updating the app later
+
+One time, on a server set up before 29 Dec 2026: after the update run `bash deploy/linux/use-workspace-server.sh`. It makes the service start the app through `server.js`, which the Workspaces page needs. Until then the site works as before, with one workspace.
 When a new version is ready, run one command inside `Order-Tracker`:
 
 ```bash

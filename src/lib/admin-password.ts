@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { checkPassword } from "./admin-session";
 import { getSetting, setSetting } from "./settings";
+import { currentWorkspace } from "./workspace-context";
 
 // The admin password. It starts as ADMIN_PASSWORD from the server's env. A password chosen on "Change password"
 // (which asks for the current one) is kept hashed in app_settings and replaces it, until ADMIN_PASSWORD is changed
@@ -35,6 +36,9 @@ function saved(): Chosen | null {
 
 export function passwordOk(typed: string): boolean {
   const chosen = saved();
+  // A workspace other than the main one only has the password it was made with (or changed to): the server's
+  // ADMIN_PASSWORD never opens it.
+  if (currentWorkspace() !== "") return !!chosen && matches(typed, chosen.hash);
   if (chosen && chosen.env === envMark()) return matches(typed, chosen.hash);
   return checkPassword(typed, process.env.ADMIN_PASSWORD);
 }
@@ -44,11 +48,20 @@ export function sessionKey(): string | undefined {
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 16) return undefined;
   const chosen = saved();
+  const ws = currentWorkspace();
+  // its own key per workspace, so a sign-in cookie of one never counts in another
+  if (ws !== "") return chosen ? `${secret}.ws.${ws}.${chosen.stamp}` : undefined;
   return chosen ? `${secret}.${chosen.stamp}` : secret;
 }
 
 // the same hashing, for the studio's own password (src/lib/studio-access.ts)
 export { hash as hashPassword, matches as passwordMatches };
+
+/** The first password of a workspace that was just made (run inside that workspace). */
+export function setInitialPassword(next: string): void {
+  const chosen: Chosen = { hash: hash(next), env: envMark(), stamp: randomBytes(12).toString("hex") };
+  setSetting(PASSWORD_KEY, JSON.stringify(chosen));
+}
 
 export type ChangeResult = "changed" | "short" | "wrong";
 

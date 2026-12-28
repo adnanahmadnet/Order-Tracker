@@ -56,3 +56,5 @@ Not a third role: the Front desk page is opened by a secret address and can only
 ## The receiving employee (17 Dec 2026)
 A small third kind of user, not a master: he has his own link and code (the office adds him on the Receiving page). He can see the customers with sent items and, for each item, tick it as received and, in the boxes the office marked "Check when it arrives", raise an issue in his own words where something is wrong. He cannot see prices, phone numbers, addresses, contracts, due dates or any master screen, and he cannot change an order.
 
+## Workspaces (29 Dec 2026)
+An Admin belongs to a workspace: each workspace has its own admin password, and signing in to one opens no other. Masters, the receiving employee and the tablet pages belong to the workspace their link was made in. Any workspace's Admin can make a new workspace.

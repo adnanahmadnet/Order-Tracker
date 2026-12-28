@@ -6,7 +6,7 @@ import { listCategoryTree } from "@/lib/templates";
 import { Icon } from "@/components/Icon";
 import { LengthRulesForm, type SideGroup } from "@/components/LengthRulesForm";
 import { PageHeader } from "@/components/ui";
-import { resetLengthRulesAction, saveLengthRulesAction } from "../actions";
+import { resetLengthRulesAction, saveLengthRulesAction } from "@/app/admin/actions";
 
 /** Measurement rules: what is compared between the items of one customer before it is saved. The office edits them here. */
 export default async function LengthRules({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {

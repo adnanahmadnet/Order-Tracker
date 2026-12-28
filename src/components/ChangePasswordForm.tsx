@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
-import { changePasswordAction } from "@/app/admin/change-password/actions";
+import { changePasswordAction } from "@/app/admin/(settings)/change-password/actions";
 import { Icon } from "./Icon";
 import { Notice, btnPrimary, input } from "./ui";
 

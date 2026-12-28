@@ -1,12 +1,16 @@
 import { randomBytes } from "node:crypto";
 import { MIN_PASSWORD, hashPassword, passwordMatches, passwordOk } from "./admin-password";
 import { getSetting, setSetting } from "./settings";
+import { currentWorkspace } from "./workspace-context";
 
 // The studio sign-in: a second, limited password for the studio iPads. It opens Front desk to look people up and
 // nothing else (the proxy and the Front desk page enforce that). It has its own cookie and its own signing key, so a
 // studio cookie never counts as an admin one. The office sets it on Settings > Studio link.
 
-export const STUDIO_COOKIE = "studio_session";
+export function studioCookie(): string {
+  const ws = currentWorkspace();
+  return ws ? `studio_session_${ws}` : "studio_session";
+}
 
 const KEY = "studio_password";
 
@@ -37,7 +41,9 @@ export function studioSessionKey(): string | undefined {
   const secret = process.env.SESSION_SECRET;
   if (!secret || secret.length < 16) return undefined;
   const s = saved();
-  return s ? `${secret}.studio.${s.stamp}` : undefined;
+  if (!s) return undefined;
+  const ws = currentWorkspace();
+  return ws ? `${secret}.ws.${ws}.studio.${s.stamp}` : `${secret}.studio.${s.stamp}`;
 }
 
 export type StudioPasswordResult = "set" | "short" | "same";

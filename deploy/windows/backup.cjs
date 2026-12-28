@@ -39,6 +39,26 @@ async function main() {
   db.close();
   if (fs.existsSync(uploads)) fs.cpSync(uploads, path.join(first, "uploads"), { recursive: true, force: true });
 
+  // the other workspaces: each has its own database and pictures in <data folder>/workspaces/<code>/
+  const dataDir = path.dirname(dbFile);
+  const list = path.join(dataDir, "workspaces.json");
+  if (fs.existsSync(list)) fs.copyFileSync(list, path.join(first, "workspaces.json"));
+  const others = path.join(dataDir, "workspaces");
+  let extraCount = 0;
+  if (fs.existsSync(others)) {
+    for (const code of fs.readdirSync(others)) {
+      const from = path.join(others, code);
+      if (!/^[a-z0-9]{4}$/.test(code) || !fs.existsSync(path.join(from, "app.db"))) continue;
+      const to = path.join(first, "workspaces", code);
+      fs.mkdirSync(to, { recursive: true });
+      const other = new Database(path.join(from, "app.db"), { readonly: true, fileMustExist: true });
+      await other.backup(path.join(to, "app.db"));
+      other.close();
+      if (fs.existsSync(path.join(from, "uploads"))) fs.cpSync(path.join(from, "uploads"), path.join(to, "uploads"), { recursive: true, force: true });
+      extraCount++;
+    }
+  }
+
   // the same backup in the other places
   for (const extra of places.slice(1)) {
     const to = path.join(extra, day);
@@ -57,7 +77,7 @@ async function main() {
   }
 
   const size = fs.statSync(path.join(first, "app.db")).size;
-  console.log(`Backup done: ${first} (database ${Math.round(size / 1024)} KB, pictures copied). Places: ${places.join(", ")}`);
+  console.log(`Backup done: ${first} (database ${Math.round(size / 1024)} KB, pictures copied${extraCount ? `, and ${extraCount} more workspace${extraCount > 1 ? "s" : ""}` : ""}). Places: ${places.join(", ")}`);
 }
 
 main().catch((e) => {

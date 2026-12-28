@@ -143,7 +143,7 @@ EOF
 sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null 2>&1 || { echo "Caddy does not accept its config. Nothing was switched."; exit 1; }
 
 sudo systemctl stop "$SERVICE"
-sudo sed -i -E "s#(next start) -H [^ ]+ -p [0-9]+#\1 -H 127.0.0.1 -p $APP_PORT#" "$UNIT"
+sudo sed -i -E "s#(next start|server\.js start) -H [^ ]+ -p [0-9]+#\1 -H 127.0.0.1 -p $APP_PORT#" "$UNIT"
 sudo systemctl daemon-reload
 # the address people use, in every WhatsApp link (cookies also become https-only, so the office must use https too)
 sed -i "s#^APP_URL=.*#APP_URL=https://$HOST:$PUBLIC_PORT#" "$ROOT/.env.local"

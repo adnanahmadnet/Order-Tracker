@@ -274,3 +274,6 @@ Files the office adds to a sent shipment. `shipment_id`, `name` (shown to the of
 - `studio_consultations`: one row per consultation the studio app sent. `desk_customer_id` (the front desk sign-in, found by phone), `external_id` (the studio's own id, unique), `ref`, `dept`, `visit`, `consultant`, `event_date`, `deadline`, `event_role` / `silhouette` / `palette` / `craft` (JSON lists), `notes`, `created_at`, `updated_at`.
 - `studio_photos`: the reference photos of a consultation (`consultation_id`, `file_key`, `thumb_key`, `bytes`, `created_at`).
 - `app_settings.studio_key`: the secret key the studio app sends.
+
+## Workspaces (29 Dec 2026, no migration)
+Each workspace is a whole database of its own with the same tables: the first one is `data/app.db` with `data/uploads` as before; the others are `data/workspaces/<code>/app.db` with `data/workspaces/<code>/uploads` (`<code>` = four lowercase letters or digits). `data/workspaces.json` lists them: `{ mainName?, list: [{ code, name, createdAt }] }`. No table has a workspace column. Tokens made outside the first workspace start with `<code>.` (masters, receivers, the desk, review and studio keys). A workspace's admin password is in its own `app_settings` (`admin_password`).

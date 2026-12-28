@@ -11,5 +11,5 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   const thumb = new URL(req.url).searchParams.get("thumb") === "1";
   const data = await get(thumb ? photo.thumbKey : photo.fileKey);
   if (!data) return new Response("Not found", { status: 404 });
-  return new Response(new Uint8Array(data), { headers: { "content-type": "image/webp", "cache-control": "private, max-age=3600" } });
+  return new Response(new Uint8Array(data), { headers: { "content-type": "image/webp", "cache-control": "private, max-age=3600", vary: "cookie" } });
 }

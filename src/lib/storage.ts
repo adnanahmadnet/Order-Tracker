@@ -3,14 +3,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { Readable } from "node:stream";
 import sharp from "sharp";
+import { currentWorkspace } from "./workspace-context";
+import { uploadsFor } from "./workspace-registry";
 
 // All file access goes through this module (save / get / remove),
 // so server disk can be swapped for R2 or similar later.
-const ROOT = process.env.UPLOAD_DIR ?? "./data/uploads";
+// Each workspace has its own uploads folder; the main one is UPLOAD_DIR, as always.
+const root = () => path.resolve(uploadsFor(currentWorkspace()));
 
 const safe = (key: string) => {
-  const full = path.resolve(ROOT, key);
-  if (!full.startsWith(path.resolve(ROOT) + path.sep)) throw new Error("bad key");
+  const base = root();
+  const full = path.resolve(base, key);
+  if (!full.startsWith(base + path.sep)) throw new Error("bad key");
   return full;
 };
 

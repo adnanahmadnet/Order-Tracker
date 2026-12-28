@@ -1,9 +1,14 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { currentWorkspace } from "./workspace-context";
 
 // Admin sign-in: one password (ADMIN_PASSWORD) and a signed cookie (key: SESSION_SECRET).
 // No usernames, no database. Used by the login action, the proxy and the admin routes.
 
-export const ADMIN_COOKIE = "admin_session";
+/** The sign-in cookie of the current workspace: each workspace has its own, so being signed in to one opens no other. */
+export function adminCookie(): string {
+  const ws = currentWorkspace();
+  return ws ? `admin_session_${ws}` : "admin_session";
+}
 export const SESSION_DAYS = 30;
 
 const enc = new TextEncoder();

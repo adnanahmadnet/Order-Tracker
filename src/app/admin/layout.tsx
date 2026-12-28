@@ -11,6 +11,8 @@ import { listCategoryTree } from "@/lib/templates";
 import { logoutAction } from "./login/actions";
 import { THEME_BOOT } from "@/lib/office-theme";
 import { OfficeThemeBoot } from "@/components/ThemeSettings";
+import { listWorkspaces } from "@/lib/workspaces";
+import { switchWorkspaceAction } from "./(settings)/workspaces/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +54,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .filter((g) => g.categories.length > 0);
   const counts = { photos: pendingPhotoCount(), reminders: remindersList().length, shipments: unseenShipmentCount(), desk: waitingDeskCustomers().length, receiving: issueCount() };
 
+  const workspaces = listWorkspaces().map((w) => ({ code: w.code, name: w.name, current: w.current }));
+
   return (
     <div id="office-root" suppressHydrationWarning className="drawer min-h-screen bg-paper text-ink lg:drawer-open print:block print:bg-white">
       {/* this browser's theme (Settings > Theme), put on before the page is drawn so it never flashes in late */}
@@ -76,7 +80,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <label htmlFor="admin-nav" aria-label="Close the menu" className="drawer-overlay" />
         {/* a rounded panel: curved on its open edge on a phone, a floating rounded card beside the page on a computer */}
         <div className="h-dvh overflow-hidden rounded-r-3xl border border-rule bg-[var(--sb-bg)] lg:m-3 lg:h-[calc(100dvh-1.5rem)] lg:rounded-3xl lg:shadow-sm">
-          <AdminSidebar groups={groups} counts={counts} logout={logoutAction} />
+          <AdminSidebar groups={groups} counts={counts} logout={logoutAction} workspaces={workspaces} switchWorkspace={switchWorkspaceAction} />
         </div>
       </div>
     </div>

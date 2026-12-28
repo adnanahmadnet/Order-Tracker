@@ -1,3 +1,4 @@
+import { currentWorkspace } from "./workspace-context";
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { textTranslations } from "@/db/schema";
@@ -22,7 +23,7 @@ const inFlight = new Map<string, Promise<string | null>>(); // "lang|text" being
 
 /** Translate and save one text on this computer. Two requests for the same text share one job. */
 function localJob(text: string, lang: OtherLang): Promise<string | null> {
-  const key = `${lang}|${text}`;
+  const key = `${currentWorkspace()}|${lang}|${text}`; // the answer is saved in the workspace that asked
   const running = inFlight.get(key);
   if (running) return running;
   const job = localTranslate(text, lang)

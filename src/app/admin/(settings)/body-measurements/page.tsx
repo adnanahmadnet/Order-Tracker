@@ -1,7 +1,7 @@
 import { bodyConfig } from "@/lib/body-measure-settings";
 import { BodyMeasuresForm } from "@/components/BodyMeasuresForm";
 import { PageHeader } from "@/components/ui";
-import { resetBodyMeasuresAction, saveBodyMeasuresAction } from "../actions";
+import { resetBodyMeasuresAction, saveBodyMeasuresAction } from "@/app/admin/actions";
 
 /** Body measurements: the one list of measurements that opens on a customer, and the notes that can be picked beside one. */
 export default async function BodyMeasurements({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {

@@ -375,3 +375,12 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Contact permission removed (24 Dec 2026, user request): the "I agree to be contacted ..." box is gone from the tablet form, the "May contact / Do not contact" tag from Front desk and from the customer form's "From the front desk" bar, the red "did not agree to be contacted" line from "Items arrived", and the permission line from what is sent to the POS. The database column `desk_customers.consent` stays (old answers, and the studio link still fills it) but nothing shows or uses it.
 
 - Studio sign-in (24 Dec 2026): Settings > Studio link section 4 sets a limited password for the studio iPads. Signed in with it, the iPad sees only a plain bar (name and Sign out) and a read-only Front desk: a search box (name, phone or reference code) and the person's card with the "From the studio" box. The studio Order button's address (`?name=&phone=...`) finds or makes the person and shows that card. Every other office page, `/live` and the office API send it back to Front desk (pages) or answer 403. Front desk search for the office also finds a reference code.
+
+## Workspaces (29 Dec 2026)
+- Settings > Workspaces: the workspaces as cards ("You are here", or Open), a box to rename this one, and "New workspace" (name, its admin password twice; it starts empty and opens at once).
+- With more than one workspace the menu shows the current one's name with "Change" under the app name, and the sign-in page has a Workspace dropdown above the password.
+- Open on a workspace this browser is not signed in to goes to the sign-in page with that workspace chosen.
+
+- 29 Dec 2026: Workspaces page: each workspace is a card with Rename, Change password and Delete (not on the first one) as fold-out buttons; the workspace's own password is asked.
+- 29 Dec 2026: office menu shortened so it does not scroll: Settings is one row at the bottom and its six pages are tabs on top of the Settings pages (and cards on a Settings page); item types are no longer listed under Items; only one section is open at a time.
+- 29 Dec 2026: office menu: a dropdown under the app's name changes workspace (shown with more than one workspace); "New or manage workspaces" at its end opens the Workspaces page.

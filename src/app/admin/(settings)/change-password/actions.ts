@@ -3,12 +3,13 @@
 import { headers } from "next/headers";
 import { MIN_PASSWORD, changePassword, sessionKey } from "@/lib/admin-password";
 import { clearFailures, isLocked, recordFailure } from "@/lib/pin";
+import { currentWorkspace } from "@/lib/workspace-context";
 
 export type ChangeState = { done?: boolean; error?: string };
 
 /** Open to signed-out visitors (it is on the sign-in page), so the current password is the only way through. */
 export async function changePasswordAction(_: ChangeState, f: FormData): Promise<ChangeState> {
-  if (!process.env.ADMIN_PASSWORD || !sessionKey()) return { error: "The server is not set up. Ask your developer." };
+  if ((currentWorkspace() === "" && !process.env.ADMIN_PASSWORD) || !sessionKey()) return { error: "The server is not set up. Ask your developer." };
 
   // the same wrong-password limit as signing in, so this page gives no extra guesses
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "local";

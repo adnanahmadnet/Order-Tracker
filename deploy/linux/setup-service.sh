@@ -38,7 +38,7 @@ User=$USER
 WorkingDirectory=$ROOT
 Environment=NODE_ENV=production
 Environment=TZ=$TIMEZONE
-ExecStart=$NODE $ROOT/node_modules/next/dist/bin/next start -H 0.0.0.0 -p $PORT
+ExecStart=$NODE $ROOT/server.js start -H 0.0.0.0 -p $PORT
 Restart=always
 RestartSec=5
 

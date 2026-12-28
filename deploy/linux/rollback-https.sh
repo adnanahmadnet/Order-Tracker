@@ -22,7 +22,7 @@ sudo systemctl disable caddy >/dev/null 2>&1 || true
 
 echo "2. Putting the app back on 0.0.0.0:$PUBLIC_PORT..."
 sudo systemctl stop "$SERVICE"
-sudo sed -i -E "s#(next start) -H [^ ]+ -p [0-9]+#\1 -H 0.0.0.0 -p $PUBLIC_PORT#" "$UNIT"
+sudo sed -i -E "s#(next start|server\.js start) -H [^ ]+ -p [0-9]+#\1 -H 0.0.0.0 -p $PUBLIC_PORT#" "$UNIT"
 sudo systemctl daemon-reload
 
 echo "3. Putting APP_URL back to http..."

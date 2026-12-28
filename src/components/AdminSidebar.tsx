@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import { Icon } from "./Icon";
 import { setLocal, useLocal } from "@/lib/use-local";
 import { findCustomersAction, type FoundCustomer } from "@/app/admin/find-actions";
+import { SETTINGS_PAGES } from "@/lib/settings-pages";
 
 export type SidebarGroup = {
   id: number;
@@ -53,10 +54,15 @@ export function AdminSidebar({
   groups,
   counts,
   logout,
+  workspaces = [],
+  switchWorkspace,
 }: {
   groups: SidebarGroup[];
   counts: Counts;
   logout: () => Promise<void>;
+  /** Every workspace, for the dropdown that changes workspace; it shows only when there is more than one. */
+  workspaces?: { code: string; name: string; current: boolean }[];
+  switchWorkspace?: (f: FormData) => Promise<void>;
 }) {
   const path = usePathname();
   const router = useRouter();
@@ -96,21 +102,12 @@ export function AdminSidebar({
         { href: "/admin/archive", icon: "finished", label: "Finished", match: ["/admin/archive"] },
       ],
     },
-    {
-      key: "settings",
-      icon: "lock",
-      label: "Settings",
-      pages: [
-        { href: "/admin/due-colours", icon: "clock", label: "Settings", match: ["/admin/due-colours"] },
-        { href: "/admin/body-measurements", icon: "tape", label: "Body measurements", match: ["/admin/body-measurements"] },
-        { href: "/admin/length-rules", icon: "tape", label: "Measurement rules", match: ["/admin/length-rules"] },
-        { href: "/admin/studio", icon: "link", label: "Studio link", match: ["/admin/studio"] },
-        { href: "/admin/change-password", icon: "lock", label: "Change password", match: ["/admin/change-password"] },
-      ],
-    },
   ];
   const home: Page = { href: "/admin", icon: "home", label: "Dashboard", match: ["/admin"] };
-  const allPages = [home, ...sections.flatMap((s) => s.pages)];
+  // Settings is one row at the bottom of the menu; its pages are tabs on the Settings pages themselves (SettingsNav).
+  // They are listed here only so Find and the pinned list still know them.
+  const settings: Page = { href: "/admin/settings", icon: "lock", label: "Settings", match: SETTINGS_PAGES.map((p) => p.href).concat("/admin/settings") };
+  const allPages = [home, ...sections.flatMap((s) => s.pages), ...SETTINGS_PAGES.map((p) => ({ ...p, match: [p.href] }))];
   const current = sections.find((s) => s.pages.some((p) => is(...p.match)))?.key ?? "";
   const waiting = (s: Section) => s.pages.reduce((n, p) => n + (p.badge ?? 0), 0);
 
@@ -118,19 +115,37 @@ export function AdminSidebar({
   const mini = useLocal(MINI_KEY) === "1";
   const setMini = (on: boolean) => setLocal(MINI_KEY, on ? "1" : null);
 
-  // the sections left open; the section of the open page is open too, until it is folded on that page
+  // One section is open at a time, so the menu stays short: the section of the open page, or the one pressed last.
   const stored = list(useLocal(OPEN_KEY));
-  const [folded, setFolded] = useState<{ key: string; at: string } | null>(null);
-  const isOpen = (key: string) => (stored.includes(key) || key === current) && !(folded?.key === key && folded.at === path);
-  const toggle = (key: string) => {
-    if (isOpen(key)) {
-      setLocal(OPEN_KEY, JSON.stringify(stored.filter((k) => k !== key)));
-      setFolded({ key, at: path });
-    } else {
-      setLocal(OPEN_KEY, JSON.stringify([...stored.filter((k) => k !== key), key]));
-      setFolded(null);
-    }
+  const [choice, setChoice] = useState<{ key: string | null; at: string } | null>(null);
+  const openKey = choice && choice.at === path ? choice.key : current || stored[stored.length - 1] || null;
+  const isOpen = (key: string) => key === openKey;
+  const openOnly = (key: string | null) => {
+    setLocal(OPEN_KEY, JSON.stringify(key ? [key] : []));
+    setChoice({ key, at: path });
   };
+  const toggle = (key: string) => openOnly(isOpen(key) ? null : key);
+
+  // the workspace dropdown under the app's name: closes on a press outside it and on Escape
+  const [wsOpen, setWsOpen] = useState(false);
+  const wsBox = useRef<HTMLDivElement>(null);
+  const here = workspaces.find((w) => w.current);
+  const showWorkspaces = workspaces.length > 1 && !!here && !!switchWorkspace;
+  useEffect(() => {
+    if (!wsOpen) return;
+    const away = (e: MouseEvent) => {
+      if (wsBox.current && !wsBox.current.contains(e.target as Node)) setWsOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setWsOpen(false);
+    };
+    document.addEventListener("mousedown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [wsOpen]);
 
   // pinned pages: a star on a page puts it in a list at the top
   const pins = list(useLocal(PINS_KEY));
@@ -211,25 +226,6 @@ export function AdminSidebar({
     );
   };
 
-  const itemTypes = (
-    <div className="mb-1 ml-5 mt-1 space-y-0.5 border-l border-[var(--sb-rule)] pl-3">
-      {groups.map((g) => (
-        <div key={g.id}>
-          <p className="px-2 pt-1 text-xs font-medium uppercase tracking-wide text-[var(--sb-muted)]">{g.name}</p>
-          {g.categories.map((c) => {
-            const on = path === `/admin/templates/${c.templateId}`;
-            return (
-              <Link key={c.templateId} href={`/admin/templates/${c.templateId}`} onClick={closeDrawer} className={`flex min-h-9 items-center gap-2 rounded-lg px-2 text-sm font-medium ${on ? lit : idle}`}>
-                <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.colour }} />
-                <span className="truncate">{c.name}</span>
-              </Link>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
-
   const railBtn = (active: boolean) => `relative grid h-11 w-11 shrink-0 place-items-center rounded-xl ${active ? lit : idle}`;
 
   return (
@@ -244,6 +240,53 @@ export function AdminSidebar({
             <Icon name="arrow" className="h-4 w-4 rotate-180 !text-current" />
           </button>
         </div>
+
+        {showWorkspaces && here && (
+          <div ref={wsBox} className="relative mx-3 mb-2">
+            <button
+              type="button"
+              onClick={() => setWsOpen((v) => !v)}
+              aria-haspopup="menu"
+              aria-expanded={wsOpen}
+              title="Change workspace"
+              className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-[var(--sb-rule)] px-2 text-left text-sm font-medium text-[var(--sb-strong)] hover:bg-[var(--sb-hover)]"
+            >
+              <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-accent text-xs font-semibold text-white">{here.name.slice(0, 1).toUpperCase()}</span>
+              <span className="min-w-0 flex-1 truncate">{here.name}</span>
+              <Icon name="chevron" className={`h-4 w-4 shrink-0 !text-[var(--sb-muted)] transition-transform ${wsOpen ? "rotate-180" : ""}`} />
+            </button>
+            {wsOpen && (
+              <div role="menu" aria-label="Workspaces" className="absolute inset-x-0 top-full z-20 mt-1 max-h-72 overflow-y-auto rounded-xl border border-rule bg-paper-2 p-1.5 text-ink shadow-xl">
+                {workspaces.map((w) =>
+                  w.current ? (
+                    <p key={w.code || "main"} className="flex min-h-10 items-center gap-2 rounded-lg bg-accent-soft px-2 text-sm font-medium text-accent-deep">
+                      <span className="min-w-0 flex-1 truncate">{w.name}</span>
+                      <Icon name="check" className="h-4 w-4 shrink-0 !text-current" />
+                    </p>
+                  ) : (
+                    <form key={w.code || "main"} action={switchWorkspace}>
+                      <input type="hidden" name="code" value={w.code} />
+                      <button role="menuitem" className="flex min-h-10 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium text-ink-2 hover:bg-paper-3">
+                        <span className="min-w-0 flex-1 truncate">{w.name}</span>
+                      </button>
+                    </form>
+                  ),
+                )}
+                <Link
+                  href="/admin/workspaces"
+                  role="menuitem"
+                  onClick={() => {
+                    setWsOpen(false);
+                    closeDrawer();
+                  }}
+                  className="mt-1 flex min-h-10 items-center gap-2 border-t border-rule px-2 pt-1 text-sm font-medium text-muted hover:text-ink"
+                >
+                  <Icon name="plus" className="h-4 w-4 shrink-0 !text-current" /> New or manage workspaces
+                </Link>
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="space-y-2 px-3 pb-3">
           <Link href="/admin/orders/new" onClick={closeDrawer} className="btn btn-primary h-auto min-h-11 w-full gap-2 text-base">
@@ -325,10 +368,7 @@ export function AdminSidebar({
                     {open && (
                       <div className="mb-1 ml-4 mt-0.5 space-y-0.5 border-l border-[var(--sb-rule)] pl-2">
                         {s.pages.map((p) => (
-                          <div key={p.href}>
-                            {pageRow(p)}
-                            {p.href === "/admin/templates" && groups.length > 0 && itemTypes}
-                          </div>
+                          <div key={p.href}>{pageRow(p)}</div>
                         ))}
                       </div>
                     )}
@@ -339,11 +379,14 @@ export function AdminSidebar({
           )}
         </nav>
 
-        <form action={logout} className="border-t border-[var(--sb-rule)] p-3">
-          <button className={`${row} ${idle} w-full`}>
-            <Icon name="logout" className="h-5 w-5 shrink-0 !text-current" /> Log out
-          </button>
-        </form>
+        <div className="space-y-1 border-t border-[var(--sb-rule)] p-3">
+          {pageRow(settings, { pin: false })}
+          <form action={logout}>
+            <button className={`${row} ${idle} w-full`}>
+              <Icon name="logout" className="h-5 w-5 shrink-0 !text-current" /> Log out
+            </button>
+          </form>
+        </div>
       </div>
 
       {/* ---------- the small menu: icons only (computer) ---------- */}
@@ -353,6 +396,20 @@ export function AdminSidebar({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/logo.png" alt="" className="h-full w-full object-contain" />
           </button>
+          {showWorkspaces && here && (
+            <button
+              type="button"
+              title={`Workspace: ${here.name}. Change workspace`}
+              aria-label="Change workspace"
+              onClick={() => {
+                setMini(false);
+                setWsOpen(true);
+              }}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-accent text-sm font-semibold text-white"
+            >
+              {here.name.slice(0, 1).toUpperCase()}
+            </button>
+          )}
           <Link href="/admin/orders/new" title="New customer" aria-label="New customer" className={railBtn(false)}>
             <Icon name="plus" className="h-5 w-5 !text-current" />
           </Link>
@@ -383,8 +440,7 @@ export function AdminSidebar({
               onBlur={hideFlySoon}
               onClick={() => {
                 setFly(null);
-                if (!stored.includes(s.key)) setLocal(OPEN_KEY, JSON.stringify([...stored, s.key]));
-                setFolded(null);
+                openOnly(s.key);
                 setMini(false); // a section was asked for: show the whole menu on it
               }}
               className={railBtn(s.key === current)}
@@ -396,6 +452,9 @@ export function AdminSidebar({
           <button type="button" onClick={() => setMini(false)} title="Show the menu" aria-label="Show the menu" className={`${railBtn(false)} mt-auto`}>
             <Icon name="arrow" className="h-5 w-5 !text-current" />
           </button>
+          <Link href={settings.href} title="Settings" aria-label="Settings" aria-current={is(...settings.match) ? "page" : undefined} className={railBtn(is(...settings.match))}>
+            <Icon name="lock" className="h-5 w-5 !text-current" />
+          </Link>
           <form action={logout}>
             <button title="Log out" aria-label="Log out" className={railBtn(false)}>
               <Icon name="logout" className="h-5 w-5 !text-current" />
