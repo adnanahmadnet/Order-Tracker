@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { DEFAULT_THEME, THEMES, THEME_KEY, applyTheme, parseTheme, type OfficeTheme } from "@/lib/office-theme";
+import { DEFAULT_THEME, SIZES, THEMES, THEME_KEY, applyTheme, parseTheme, type OfficeTheme } from "@/lib/office-theme";
 import { useLocal } from "@/lib/use-local";
-import { btnSecondary } from "@/components/ui";
+import { btnPrimary, btnSecondary, input } from "@/components/ui";
 
 /** Puts this browser's theme on the office pages (also after signing in, when the start-up script did not run). */
 export function OfficeThemeBoot() {
@@ -97,8 +97,47 @@ export function ThemeSettings() {
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => applyTheme(DEFAULT_THEME)} className={btnSecondary}>
+        <button type="button" onClick={() => applyTheme({ ...DEFAULT_THEME, size: theme.size })} className={btnSecondary}>
           Back to the usual look
+        </button>
+        <span className="text-sm text-muted">Kept on this computer only. Printouts and the masters&apos; screens do not change.</span>
+      </div>
+    </div>
+  );
+}
+
+/** Settings > Size: how big the office pages are drawn (words, buttons, boxes). Six steps; a press shows at once. */
+export function SizeSettings() {
+  const theme = parseTheme(useLocal(THEME_KEY));
+  return (
+    <div className="space-y-4">
+      <div role="group" aria-label="Size" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        {SIZES.map((z) => {
+          const on = theme.size === z.key;
+          return (
+            <button key={z.key} type="button" aria-pressed={on} onClick={() => applyTheme({ ...theme, size: z.key })} className={`flex min-h-16 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border px-2 py-2 ${on ? "border-accent bg-accent-soft text-accent-deep" : "border-rule bg-paper-2 hover:bg-paper-3"}`}>
+              {/* the sample letters keep their own size whatever is chosen, so the six can be compared */}
+              <span aria-hidden className="font-medium leading-tight" style={{ fontSize: `${(17 * z.percent) / 100}px` }}>
+                Aa
+              </span>
+              <span className="text-sm font-medium">{z.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="space-y-2 rounded-2xl border border-rule bg-paper-3/50 p-4">
+        <p className="text-sm text-muted">How it looks now</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <input readOnly tabIndex={-1} aria-label="Sample box" value="Customer name" className={`${input} max-w-xs`} />
+          <span aria-hidden className={`${btnPrimary} pointer-events-none`}>Save</span>
+          <span aria-hidden className={`${btnSecondary} pointer-events-none`}>Cancel</span>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => applyTheme({ ...theme, size: DEFAULT_THEME.size })} className={btnSecondary}>
+          Back to the usual size
         </button>
         <span className="text-sm text-muted">Kept on this computer only. Printouts and the masters&apos; screens do not change.</span>
       </div>

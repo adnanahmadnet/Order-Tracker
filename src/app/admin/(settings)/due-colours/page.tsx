@@ -1,7 +1,7 @@
 import { saveColourRulesAction, saveItemRulesAction, savePictureSizesAction, saveTickWaitAction } from "@/app/admin/actions";
 import Link from "next/link";
 import { UPDATE_MODES, itemRules } from "@/lib/item-rules";
-import { ThemeSettings } from "@/components/ThemeSettings";
+import { SizeSettings, ThemeSettings } from "@/components/ThemeSettings";
 import { btnPrimary, Field, input, Notice, PageHeader } from "@/components/ui";
 import { FLASH_SECONDS, heatOf, MAX_RULE_DAYS, PAINTS, SHADES } from "@/lib/colour";
 import { colourRules } from "@/lib/colour-rules";
@@ -162,6 +162,14 @@ export default async function DueColours({ searchParams }: { searchParams: Promi
           <p className="text-sm text-muted">The colours of the office screens. A change shows at once.</p>
         </div>
         <ThemeSettings />
+      </section>
+
+      <section id="size" className="panel scroll-mt-4 space-y-4" aria-label="Size">
+        <div>
+          <h2 className="text-lg font-medium">Size</h2>
+          <p className="text-sm text-muted">How big the text, buttons and boxes are. A change shows at once.</p>
+        </div>
+        <SizeSettings />
       </section>
 
       <section id="items" className="panel scroll-mt-4 space-y-4" aria-label="Items and checks">

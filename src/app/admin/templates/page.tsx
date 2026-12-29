@@ -6,7 +6,9 @@ import { EmptyState, btnPrimary, input } from "@/components/ui";
 import { suggestionsFor } from "@/lib/boutique-catalog";
 import { itemRules } from "@/lib/item-rules";
 import { listCategoryTree } from "@/lib/templates";
-import { copyGroupAction, createMainAction, createSubAction, deleteCategoryAction, updateCategoryAction } from "./actions";
+import { WorkspaceCopyNotice } from "@/components/WorkspaceCopy";
+import { listWorkspaces } from "@/lib/workspaces";
+import { copyGroupAction, copyToWorkspaceAction, createMainAction, createSubAction, deleteCategoryAction, updateCategoryAction } from "./actions";
 
 function Stat({ n, label, icon, tone }: { n: number; label: string; icon: string; tone: string }) {
   return (
@@ -23,7 +25,9 @@ function Stat({ n, label, icon, tone }: { n: number; label: string; icon: string
 }
 
 /** Items: the groups (Men, Women...) and the item types in each. Redesigned 21 Dec 2026: tiles, one card per group. */
-export default function Templates() {
+export default async function Templates({ searchParams }: { searchParams: Promise<{ ws?: string; wsc?: string; wss?: string; wsn?: string }> }) {
+  const sp = await searchParams;
+  const others = listWorkspaces().filter((w) => !w.current).map((w) => ({ code: w.code || "main", name: w.name }));
   const tree = listCategoryTree();
   const suggest = itemRules().suggest;
   const subs = tree.flatMap((m) => m.subs);
@@ -31,6 +35,7 @@ export default function Templates() {
   return (
     <div className="space-y-5">
       <AddGroupBox title="Items" sub="What you make, in groups. Open an item to edit its form and steps." action={createMainAction} startOpen={tree.length === 0} />
+      <WorkspaceCopyNotice ws={sp.ws} copied={sp.wsc} skipped={sp.wss} name={sp.wsn} />
 
       {tree.length === 0 ? (
         <EmptyState title="No groups yet">Press Add group to start, for example Men or Ladies.</EmptyState>
@@ -45,7 +50,7 @@ export default function Templates() {
       <ul className="space-y-5">
         {tree.map((main) => (
           <li key={main.id} className="overflow-hidden rounded-2xl border border-rule bg-paper-2">
-            <ItemGroupHead id={main.id} name={main.name} colour={main.colour} count={main.subs.length} update={updateCategoryAction} copy={copyGroupAction} remove={deleteCategoryAction} />
+            <ItemGroupHead id={main.id} name={main.name} colour={main.colour} count={main.subs.length} update={updateCategoryAction} copy={copyGroupAction} others={others} share={copyToWorkspaceAction} remove={deleteCategoryAction} />
 
             <div className="p-4">
               {main.subs.length === 0 ? (

@@ -11,7 +11,19 @@ export type OfficeTheme = {
   /** the menu: light like the page, or filled with the dark colour */
   menu: "light" | "colour";
   dark: boolean;
+  /** how big the words (and everything sized with them) are on the office pages; a key of SIZES */
+  size: string;
 };
+
+/** Text size choices: a share of the browser's own size, so the browser's zoom and its text setting still work. */
+export const SIZES: { key: string; label: string; percent: number }[] = [
+  { key: "xsmall", label: "Very small", percent: 85 },
+  { key: "small", label: "Small", percent: 92.5 },
+  { key: "usual", label: "Usual", percent: 100 },
+  { key: "medium", label: "Medium", percent: 107.5 },
+  { key: "large", label: "Large", percent: 115 },
+  { key: "xlarge", label: "Very large", percent: 125 },
+];
 
 export const THEMES: { key: string; label: string; accent: string; side: string }[] = [
   { key: "violet", label: "Violet", accent: "#4F46E5", side: "#1B1A4B" },
@@ -22,7 +34,7 @@ export const THEMES: { key: string; label: string; accent: string; side: string 
   { key: "charcoal", label: "Charcoal", accent: "#374151", side: "#111827" },
 ];
 
-export const DEFAULT_THEME: OfficeTheme = { preset: "violet", accent: "#4F46E5", side: "#1B1A4B", menu: "light", dark: false };
+export const DEFAULT_THEME: OfficeTheme = { preset: "violet", accent: "#4F46E5", side: "#1B1A4B", menu: "light", dark: false, size: "usual" };
 
 /** Where the browser keeps the choice, and the ready CSS made from it (read by a tiny script before the page is drawn). */
 export const THEME_KEY = "office-theme";
@@ -40,6 +52,7 @@ export function cleanTheme(v: unknown): OfficeTheme {
     side: preset ? preset.side : HEX.test(String(t.side)) ? String(t.side).toUpperCase() : DEFAULT_THEME.side,
     menu: t.menu === "colour" ? "colour" : "light",
     dark: t.dark === true,
+    size: SIZES.some((z) => z.key === t.size) ? String(t.size) : DEFAULT_THEME.size,
   };
 }
 
@@ -206,7 +219,11 @@ export function themeVars(theme: OfficeTheme): Record<string, string> {
 /** The CSS text for the office pages (screen only, so a printout never takes the theme). Empty for the usual look. */
 export function themeCss(theme: OfficeTheme): string {
   const vars = Object.entries(themeVars(theme));
-  return vars.length === 0 ? "" : `@media screen{#office-root{${vars.map(([k, v]) => `${k}:${v}`).join(";")}}}`;
+  const percent = SIZES.find((z) => z.key === cleanTheme(theme).size)?.percent ?? 100;
+  // only while an office page is open: the style stays in the page when the office moves on to the Live board
+  const size = percent === 100 ? "" : `html:has(#office-root){font-size:${percent}%}`;
+  const colours = vars.length === 0 ? "" : `#office-root{${vars.map(([k, v]) => `${k}:${v}`).join(";")}}`;
+  return colours || size ? `@media screen{${colours}${size}}` : "";
 }
 
 /** Put a theme on the page now and remember it in this browser. Browser only. */

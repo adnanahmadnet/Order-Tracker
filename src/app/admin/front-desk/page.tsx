@@ -21,7 +21,10 @@ import { posConnected } from "@/lib/salesplay";
 import { syncDeskCustomerSoon } from "@/lib/pos-sync";
 import { consultationsOf, studioArrival } from "@/lib/studio";
 import { StudioPanel } from "@/components/StudioPanel";
-import { deleteDeskCustomerAction, editDeskCustomerAction, newDeskLinkAction, sendToPosAction } from "./actions";
+import { WorkspaceMove } from "@/components/WorkspaceMove";
+import { unmovableDesk } from "@/lib/desk-move";
+import { listWorkspaces } from "@/lib/workspaces";
+import { deleteDeskCustomerAction, editDeskCustomerAction, moveDeskCustomerAction, newDeskLinkAction, sendToPosAction, undoMoveDeskAction } from "./actions";
 
 const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
   "new-link": { tone: "success", text: "New link made. Open it on the tablet; the old one no longer works." },
@@ -34,9 +37,21 @@ const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
   "pos-not-found": { tone: "error", text: "That sign-in was not found." },
   "studio-new": { tone: "success", text: "New person from the studio. Fill in the body measurements and save." },
   "studio-back": { tone: "success", text: "This person was here before. Their details are below." },
+  "move-same": { tone: "error", text: "That person is already in this workspace." },
+  "move-unknown": { tone: "error", text: "That workspace was not found." },
+  "move-not-found": { tone: "error", text: "That sign-in was not found." },
+  "move-busy": { tone: "error", text: "Not moved: a customer of theirs has items or was sent to a master." },
+  "move-phone": { tone: "error", text: "Not moved: that workspace has this studio visit on another person's card." },
+  "move-master": { tone: "error", text: "Not moved: add a master in that workspace first." },
+  "move-failed": { tone: "error", text: "Not moved. Nothing was changed; try again." },
+  "move-partial": { tone: "error", text: "Copied to that workspace, but the copy here could not be removed. Delete it here by hand." },
+  "move-undone": { tone: "success", text: "Moved back to this workspace." },
+  "move-back-not-found": { tone: "error", text: "Could not undo: that person is no longer in that workspace." },
+  "move-back-busy": { tone: "error", text: "Could not undo: a customer of theirs now has items or was sent to a master there." },
+  "move-back-failed": { tone: "error", text: "Could not undo. Open that workspace and move the person back from there." },
 };
 
-export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; show?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string; name?: string; phone?: string; event_date?: string; dept?: string; visit?: string; ref?: string; consent?: string }> }) {
+export default async function FrontDesk({ searchParams }: { searchParams: Promise<{ q?: string; show?: string; note?: string; start?: string; edit?: string; err?: string; made?: string; upd?: string; moved?: string; mto?: string; mname?: string; mm?: string; name?: string; phone?: string; event_date?: string; dept?: string; visit?: string; ref?: string; consent?: string }> }) {
   const sp = await searchParams;
   // the studio's limited sign-in sees a read-only Front desk (the proxy lets it reach only this page)
   if (!(await isAdmin()) && (await isStudio())) return <StudioDesk sp={sp} />;
@@ -69,6 +84,12 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
   const link = `${APP_URL}/desk/${deskToken()}`;
   const said = note ? NOTES[note] : undefined;
   const pos = posConnected();
+  // the workspace dropdown on each card (only with more than one workspace): who can be moved, and the one just moved
+  const spaces = listWorkspaces();
+  const here = spaces.find((w) => w.current);
+  const others = spaces.filter((w) => !w.current).map((w) => ({ code: w.code || "main", name: w.name }));
+  const stuck = spaces.length > 1 ? unmovableDesk(all.map((r) => r.id)) : new Set<number>();
+  const movedTo = sp.moved ? spaces.find((w) => (w.code || "main") === sp.mto && !w.current) : undefined;
   const madeOrder = made ? getOrder(Number(made)) : null; // just saved from the form here
   // "Start customer" opens the customer form inside that sign-in's card (?start=ID), so the office stays on this page
   const start = rows.find((r) => r.id === Number(rawStart)) ?? null;
@@ -84,6 +105,31 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
     if (want) p.set("show", want);
     return `/admin/front-desk${p.size ? `?${p}` : ""}`;
   };
+
+  // the person just moved away keeps a card here, where they were, with Undo on it (until the page is left)
+  const movedName = sp.mname ? sp.mname.slice(0, 130) : "This person";
+  const movedCard =
+    movedTo && !sp.mm && !start ? (
+      <li key="moved" className={`${card} self-start overflow-hidden border-dashed !p-0`}>
+        <div className="flex flex-wrap items-center gap-3 bg-ok-soft/50 px-4 py-3 sm:px-5">
+          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ok text-xl font-semibold uppercase text-white">
+            {movedName.charAt(0)}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="max-w-none break-words text-xl font-semibold leading-tight">{movedName}</h2>
+            <p className="flex items-center gap-1.5 text-sm font-medium text-ok">
+              <Icon name="check" className="h-4 w-4 text-current" />
+              Moved to {movedTo.name}
+            </p>
+          </div>
+          <form action={undoMoveDeskAction}>
+            <input type="hidden" name="id" value={Number(sp.moved) || 0} />
+            <input type="hidden" name="in" value={movedTo.code || "main"} />
+            <button className={btnSecondary}>Undo</button>
+          </form>
+        </div>
+      </li>
+    ) : null;
 
   return (
     <div className="space-y-5">
@@ -151,6 +197,11 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
       )}
       {!pos && <p className="text-sm text-muted">POS not connected: sign-ins are saved here only.</p>}
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
+      {movedTo && sp.mm && (
+        <Notice tone="success">
+          {sp.mname ? sp.mname.slice(0, 130) : "The person"} was already in {movedTo.name}: the new visit was added to their card there.
+        </Notice>
+      )}
       {studioError && <Notice tone="error">The studio&apos;s link could not be used: {studioError} Find the person below, or use the sign-in form.</Notice>}
       {madeOrder && (
         <Notice tone="success">
@@ -180,16 +231,18 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
         </div>
       )}
 
+      {movedCard && (all.length === 0 || rows.length === 0) && <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">{movedCard}</ul>}
       {all.length === 0 ? (
         <EmptyState title="Nobody has signed in yet">Open the tablet link and save the first one.</EmptyState>
       ) : rows.length === 0 ? (
         <EmptyState title="Nothing found">{show && !q ? "Nobody in this group." : "Try another name, email or number."}</EmptyState>
       ) : (
         <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+          {movedCard}
           {(start ? [start] : rows).map((r) => {
             const editing = Number(rawEdit) === r.id;
             return (
-            <li key={r.id} id={`desk-${r.id}`} className={`${card} scroll-mt-4 overflow-hidden !p-0 ${start?.id === r.id ? "xl:col-span-2" : ""}`}>
+            <li key={r.id} id={`desk-${r.id}`} className={`${card} flex scroll-mt-4 flex-col overflow-hidden !p-0 ${start?.id === r.id ? "xl:col-span-2" : ""}`}>
               {/* who it is: initial tile, name, when, and the permission to contact */}
               <div className="flex flex-wrap items-center gap-3 border-b border-rule/70 bg-accent-soft/50 px-4 py-3 sm:px-5">
                 <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-accent text-xl font-semibold uppercase text-white">
@@ -199,9 +252,13 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                   <h2 className="max-w-none break-words text-xl font-semibold leading-tight">{deskName(r)}</h2>
                   <p className="text-sm text-muted">Signed in {fmtDate(r.createdAt)}</p>
                 </div>
+                {/* which workspace this person is in; its menu moves them to another one (only with more than one workspace) */}
+                {others.length > 0 && here && start?.id !== r.id && !editing && (
+                  <WorkspaceMove id={r.id} here={here.name} others={others} stuck={stuck.has(r.id)} action={moveDeskCustomerAction} />
+                )}
               </div>
 
-              <div className="space-y-4 p-4 sm:p-5">
+              <div className="flex flex-1 flex-col space-y-4 p-4 sm:p-5">
               {editing ? (
                 <form action={editDeskCustomerAction} className="space-y-3 rounded-2xl border border-accent/30 bg-paper-3/50 p-4">
                   <input type="hidden" name="id" value={r.id} />
@@ -298,7 +355,7 @@ export default async function FrontDesk({ searchParams }: { searchParams: Promis
                   </form>
                 </div>
               )}
-              <div className="-mx-4 -mb-4 flex flex-wrap gap-2 border-t border-rule/70 bg-paper-3/40 px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5 [&:not(:last-child)]:mb-0">
+              <div className="-mx-4 -mb-4 !mt-auto flex flex-wrap gap-2 border-t border-rule/70 bg-paper-3/40 px-4 py-3 sm:-mx-5 sm:-mb-5 sm:px-5 [&:not(:last-child)]:mb-0">
                 {start?.id !== r.id && (
                   <Link href={`${keep({ start: String(r.id) })}#desk-${r.id}`} className={btnPrimary}>
                     {deskDraftId(r.id) ? "Body measurements" : r.orders.length ? "Start another customer" : "Start customer"}

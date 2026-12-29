@@ -136,7 +136,7 @@ export default async function Workspaces({ searchParams }: { searchParams: Promi
             <Tools w={w} open={at === (w.code || "main") ? tab : undefined} />
           </article>
         ))}
-        <p className="text-sm text-muted">Opening another workspace asks for its own password the first time.</p>
+        <p className="text-sm text-muted">Open moves you to that workspace. No password is asked.</p>
       </section>
 
       {on && (

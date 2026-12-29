@@ -54,14 +54,16 @@ export async function createWorkspaceAction(f: FormData) {
 }
 
 /**
- * Moves this browser to another workspace. It only chooses whose sign-in counts: without a sign-in there,
- * the sign-in page asks for that workspace's own password.
+ * Moves this browser to another workspace and signs it in there. No password of that workspace is asked (the user's
+ * choice, 29 Dec 2026): an office sign-in in any workspace opens every workspace. The studio sign-in is not an office
+ * sign-in, so it cannot switch.
  */
 export async function switchWorkspaceAction(f: FormData) {
   await requireAdmin();
   const code = String(f.get("code") ?? "");
   if (!workspaceExists(code)) return back("unknown");
   (await cookies()).set(WS_COOKIE, code, { ...cookie, maxAge: WS_COOKIE_DAYS * 86_400 });
+  await signInTo(code);
   redirect("/admin");
 }
 

@@ -315,6 +315,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - 21 Dec 2026: Settings has a fourth panel, Items and checks: what happens when an item form changes, the usual items on or off, the length check on or off, and by how much it must be shorter.
 - 21 Dec 2026: the office sidebar is one column: New customer, a Find box (pages, item types, customers by name or order number), Pinned pages (a star on a page), Home, then Customers / Production / Follow up / Settings folding open and closed, and Log out. On a computer it can be made small (icons only; a section icon shows its pages in a pop-out; a double click on a section or Home makes it small).
 - 21 Dec 2026: Settings has a Theme panel: six ready-made themes, your own main and menu colour, a light or filled menu, and light or dark. It shows at once and is kept on that computer only; masters and printouts do not change.
+- 29 Dec 2026: Settings also has a Size panel under Theme (six sizes from Very small to Very large, with a sample) for the office pages; kept on that computer only.
 - 21 Dec 2026: Items page redesigned: three tiles on top, one card per group with an Edit group button (rename, colour, copy, delete after a question), the items as tiles in a grid that can still be dragged into order, and one row under them to add an item or pick a usual one.
 - 21 Dec 2026: customer form, "Copy from another item" lists every other item that shares a box name, also of another kind; only the boxes with the same name are filled.
 - 21 Dec 2026: customer form, the "Check the lengths" warning also lists two different items that have the same length; pressing the button again saves anyway.
@@ -382,5 +383,8 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - Open on a workspace this browser is not signed in to goes to the sign-in page with that workspace chosen.
 
 - 29 Dec 2026: Workspaces page: each workspace is a card with Rename, Change password and Delete (not on the first one) as fold-out buttons; the workspace's own password is asked.
+- 29 Dec 2026: Open (and the workspace dropdown in the menu) moves to another workspace without asking its password.
 - 29 Dec 2026: office menu shortened so it does not scroll: Settings is one row at the bottom and its six pages are tabs on top of the Settings pages (and cards on a Settings page); item types are no longer listed under Items; only one section is open at a time.
 - 29 Dec 2026: office menu: a dropdown under the app's name changes workspace (shown with more than one workspace); "New or manage workspaces" at its end opens the Workspaces page.
+- 29 Dec 2026: with more than one workspace, a group's Edit group on the Items page has "Copy all items to <workspace>", and an item's page has a "Copy to another workspace" panel. A notice says how many were copied and how many were already there.
+- 29 Dec 2026: with more than one workspace, each Front desk card has a Workspace dropdown next to the person's name (picking a workspace moves the person there at once; a dashed "Moved to" card with Undo then shows first in the list). A card whose customer has items or was sent says it stays.

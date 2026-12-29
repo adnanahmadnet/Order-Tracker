@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Icon } from "./Icon";
 import { btnDanger, btnPrimary, btnSecondary, input } from "./ui";
+import { WorkspaceCopy, type OtherSpace } from "./WorkspaceCopy";
 
 type Act = (f: FormData) => Promise<void>;
 
@@ -10,7 +11,7 @@ type Act = (f: FormData) => Promise<void>;
  * The top of one group card on the Items page: its colour tile, name and item count, and an "Edit group" button
  * that opens the rename, copy and delete tools under it (they used to be always on the page).
  */
-export function ItemGroupHead({ id, name, colour, count, update, copy, remove }: { id: number; name: string; colour: string; count: number; update: Act; copy: Act; remove: Act }) {
+export function ItemGroupHead({ id, name, colour, count, update, copy, remove, others = [], share }: { id: number; name: string; colour: string; count: number; update: Act; copy: Act; remove: Act; others?: OtherSpace[]; share?: Act }) {
   const [open, setOpen] = useState(false);
   const [ask, setAsk] = useState(false);
   return (
@@ -43,6 +44,7 @@ export function ItemGroupHead({ id, name, colour, count, update, copy, remove }:
                 <Icon name="copy" className="h-4 w-4" /> Copy group with its items
               </button>
             </form>
+            {share && count > 0 && <WorkspaceCopy group={id} others={others} action={share} label="Copy all items" />}
             {!ask ? (
               <button type="button" onClick={() => setAsk(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-base font-medium text-bad hover:bg-bad-soft">
                 <Icon name="trash" className="h-4 w-4" /> Delete group

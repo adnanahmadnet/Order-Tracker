@@ -5,6 +5,8 @@ import { keepActiveItems, syncActiveItems } from "@/lib/item-sync";
 import { existingChoice } from "@/lib/item-rules";
 import { catalogItem } from "@/lib/boutique-catalog";
 import { duplicateFieldNames } from "@/lib/items";
+import { copyItemsToWorkspace } from "@/lib/item-share";
+import { listWorkspaces } from "@/lib/workspaces";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -118,4 +120,24 @@ export async function copyGroupAction(f: FormData) {
   revalidatePath("/admin", "layout");
   copyGroup(Number(f.get("id")));
   redirect("/admin/templates");
+}
+
+/** The workspace named in a form: "main" is the first one (its code is empty). */
+const codeOf = (v: FormDataEntryValue | null) => (String(v ?? "") === "main" ? "" : String(v ?? ""));
+
+/**
+ * "Copy to workspace" on the Items page (a whole group) and on an item's page (that item): a copy of the forms and
+ * steps goes into the chosen workspace; nothing changes here. No password of that workspace is asked (as for moving a
+ * Front desk person, the user's choice, 29 Dec 2026).
+ */
+export async function copyToWorkspaceAction(f: FormData) {
+  await requireAdmin();
+  const itemId = Number(f.get("item")) || undefined;
+  const groupId = Number(f.get("group")) || undefined;
+  const to = codeOf(f.get("to"));
+  const back = itemId ? `/admin/templates/${templateIdOf(itemId) ?? ""}` : "/admin/templates";
+  const res = copyItemsToWorkspace(itemId ? { itemId } : { groupId }, to);
+  if (!res.ok) redirect(`${back}?ws=${res.error}`);
+  const name = listWorkspaces().find((w) => w.code === to)?.name ?? "";
+  redirect(`${back}?ws=ok&wsc=${res.copied}&wss=${res.skipped}&wsn=${encodeURIComponent(name)}`);
 }

@@ -31,7 +31,7 @@ describe("the office theme", () => {
     const picks = [...THEMES.map((t) => t.accent), "#FFE066", "#FFFFFF", "#00FFFF", "#FF99CC", "#7CFC00"];
     for (const accent of picks) {
       for (const dark of [false, true]) {
-        const main = themeVars({ preset: "custom", accent, side: "#111827", menu: "light", dark })["--color-accent"];
+        const main = themeVars({ ...DEFAULT_THEME, preset: "custom", accent, side: "#111827", dark })["--color-accent"];
         expect(whiteOn(main), `${accent} ${dark ? "dark" : "light"} -> ${main}`).toBeGreaterThanOrEqual(4.4);
       }
     }
@@ -43,6 +43,14 @@ describe("the office theme", () => {
     expect(Number(vars["--color-paper"].match(/([\d.]+)%\)$/)![1])).toBeLessThan(15);
     expect(Number(vars["--color-ink"].match(/([\d.]+)%\)$/)![1])).toBeGreaterThan(85);
     expect(themeCss({ ...DEFAULT_THEME, dark: true }).startsWith("@media screen{#office-root{")).toBe(true);
+  });
+
+  it("text size: only the office pages, nothing for Normal, an unknown size is Normal", () => {
+    expect(themeCss({ ...DEFAULT_THEME, size: "large" })).toBe("@media screen{html:has(#office-root){font-size:115%}}");
+    expect(themeCss({ ...DEFAULT_THEME, size: "small" })).toContain("font-size:92.5%");
+    expect(themeCss({ ...DEFAULT_THEME, dark: true, size: "xlarge" })).toMatch(/^@media screen\{#office-root\{.*\}html:has\(#office-root\)\{font-size:125%\}\}$/);
+    expect(cleanTheme({ size: "huge" }).size).toBe("usual");
+    expect(cleanTheme({ preset: "navy" }).size).toBe("usual");
   });
 
   it("the menu is light unless the office fills it with the menu colour", () => {
