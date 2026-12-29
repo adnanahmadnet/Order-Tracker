@@ -31,7 +31,7 @@ const draftFor = (deskId: number, masterId = 0) =>
 beforeAll(() => {
   migrate(db, { migrationsFolder: "./drizzle" });
   flag.__workspaceServer = true;
-  const made = createWorkspace({ name: "Women", password: "second-password-1" });
+  const made = createWorkspace({ name: "Women" });
   if (!made.ok) throw new Error(made.error);
   code = made.code;
   createMaster({ name: "Main master", pin: "1111" });

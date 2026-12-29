@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/ui";
 import { isAdmin } from "@/lib/admin-auth";
 
 const NOTES = [
-  { icon: "logout", title: "Every device is signed out", text: "You sign in again with the new password, here and on the Live board TV." },
+  { icon: "logout", title: "Every device is signed out", text: "In every workspace. You sign in again with the new password, also on the Live board TV." },
   { icon: "masters", title: "Masters are not affected", text: "Their links and codes stay the same. So do the tablet and the receiving staff." },
   { icon: "info", title: "Forgot the current one?", text: "It cannot be reset here. Ask your developer." },
 ];
@@ -36,7 +36,7 @@ export default async function ChangePassword() {
     // inside the office pages: the usual title row, the form on the left and what to know beside it
     return (
       <div className="space-y-5">
-        <PageHeader icon="lock" title="Change password" sub="The password you sign in to the office pages with." />
+        <PageHeader icon="lock" title="Change password" sub="The one password for the office pages and every workspace." />
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,24rem)]">
           <ChangePasswordForm />
           <Notes />

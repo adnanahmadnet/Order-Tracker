@@ -23,7 +23,7 @@ const { studioCookie } = await import("./studio-access");
 const { newToken, isLocked, recordFailure } = await import("./pin");
 const { posConnected } = await import("./salesplay");
 const { currentWorkspace, workspaceStore } = await import("./workspace-context");
-const { changeWorkspacePassword, createWorkspace, deleteWorkspace, inWorkspace, listWorkspaces, renameWorkspace, workspaceExists, workspacePasswordOk } = await import("./workspaces");
+const { createWorkspace, deleteWorkspace, inWorkspace, listWorkspaces, renameWorkspace, workspaceExists } = await import("./workspaces");
 
 let code = "";
 const opened: string[] = [];
@@ -31,7 +31,7 @@ const opened: string[] = [];
 beforeAll(() => {
   migrate(db, { migrationsFolder: "./drizzle" });
   flag.__workspaceServer = true;
-  const made = createWorkspace({ name: "Second shop", password: "second-password-1" });
+  const made = createWorkspace({ name: "Second shop" });
   if (!made.ok) throw new Error(made.error);
   code = made.code;
   opened.push(code);
@@ -82,22 +82,25 @@ describe("workspaces", () => {
     await expect(inWorkspace(code, () => storage.get("../../../app.db"))).resolves.toBeNull();
   });
 
-  it("each has its own password, sign-in key and cookies", () => {
+  it("one password for all, a sign-in key and cookies of its own for each", () => {
     expect(passwordOk("main-password-1")).toBe(true);
-    expect(passwordOk("second-password-1")).toBe(false);
-    expect(inWorkspace(code, () => passwordOk("second-password-1"))).toBe(true);
-    expect(inWorkspace(code, () => passwordOk("main-password-1"))).toBe(false); // the server's password never opens it
+    expect(inWorkspace(code, () => passwordOk("main-password-1"))).toBe(true); // the same password opens it
+    expect(inWorkspace(code, () => passwordOk("wrong-password-1"))).toBe(false);
     const mainKey = sessionKey();
     const otherKey = inWorkspace(code, () => sessionKey());
     expect(mainKey && otherKey && mainKey !== otherKey).toBe(true);
     expect(adminCookie()).toBe("admin_session");
     expect(inWorkspace(code, () => adminCookie())).toBe(`admin_session_${code}`);
     expect(inWorkspace(code, () => studioCookie())).toBe(`studio_session_${code}`);
-    // changing it there works and leaves the main one alone
-    expect(inWorkspace(code, () => changePassword("second-password-1", "second-password-2"))).toBe("changed");
+    // changing it from the other workspace changes THE password, and signs out every workspace
+    expect(inWorkspace(code, () => changePassword("not-it-at-all", "second-password-2"))).toBe("wrong");
+    expect(inWorkspace(code, () => changePassword("main-password-1", "short"))).toBe("short");
+    expect(inWorkspace(code, () => changePassword("main-password-1", "second-password-2"))).toBe("changed");
+    expect(passwordOk("second-password-2")).toBe(true);
     expect(inWorkspace(code, () => passwordOk("second-password-2"))).toBe(true);
+    expect(passwordOk("main-password-1")).toBe(false);
     expect(inWorkspace(code, () => sessionKey())).not.toBe(otherKey);
-    expect(passwordOk("main-password-1")).toBe(true);
+    expect(sessionKey()).not.toBe(mainKey);
   });
 
   it("wrong tries are counted per workspace, and the POS belongs to the main one only", () => {
@@ -122,14 +125,13 @@ describe("workspaces", () => {
     expect(fs.existsSync(path.join(dir, "x"))).toBe(false);
   });
 
-  it("refuses a bad name, a taken name, a short password, and everything without the start script", () => {
-    expect(createWorkspace({ name: "  ", password: "long-enough-1" })).toEqual({ ok: false, error: "name" });
-    expect(createWorkspace({ name: "x".repeat(41), password: "long-enough-1" })).toEqual({ ok: false, error: "name" });
-    expect(createWorkspace({ name: "second SHOP", password: "long-enough-1" })).toEqual({ ok: false, error: "taken" });
-    expect(createWorkspace({ name: "main", password: "long-enough-1" })).toEqual({ ok: false, error: "taken" });
-    expect(createWorkspace({ name: "Third", password: "short" })).toEqual({ ok: false, error: "short" });
+  it("refuses a bad name, a taken name, and everything without the start script", () => {
+    expect(createWorkspace({ name: "  " })).toEqual({ ok: false, error: "name" });
+    expect(createWorkspace({ name: "x".repeat(41) })).toEqual({ ok: false, error: "name" });
+    expect(createWorkspace({ name: "second SHOP" })).toEqual({ ok: false, error: "taken" });
+    expect(createWorkspace({ name: "main" })).toEqual({ ok: false, error: "taken" });
     flag.__workspaceServer = undefined;
-    expect(createWorkspace({ name: "Third", password: "long-enough-1" })).toEqual({ ok: false, error: "off" });
+    expect(createWorkspace({ name: "Third" })).toEqual({ ok: false, error: "off" });
     flag.__workspaceServer = true;
     expect(fs.readdirSync(path.join(dir, "workspaces"))).toEqual([code]);
   });
@@ -142,34 +144,20 @@ describe("workspaces", () => {
     expect(listWorkspaces().map((w) => w.name)).toEqual(["Menswear", "Ladies"]);
   });
 
-  it("its password is changed only with its current one, and every sign-in key of it is new", () => {
-    const before = inWorkspace(code, () => sessionKey());
-    expect(changeWorkspacePassword(code, "not-the-password", "third-password-3")).toBe("wrong");
-    expect(changeWorkspacePassword(code, "main-password-1", "third-password-3")).toBe("wrong"); // the main one's is no help
-    expect(changeWorkspacePassword(code, "second-password-2", "short")).toBe("short");
-    expect(changeWorkspacePassword("zzzz", "x", "third-password-3")).toBe("unknown");
-    expect(changeWorkspacePassword(code, "second-password-2", "third-password-3")).toBe("changed");
-    expect(workspacePasswordOk(code, "third-password-3")).toBe(true);
-    expect(workspacePasswordOk(code, "second-password-2")).toBe(false);
-    expect(inWorkspace(code, () => sessionKey())).not.toBe(before);
-    expect(passwordOk("main-password-1")).toBe(true);
-  });
-
-  it("is deleted only with its own password; its files are put away and nothing of it opens again", () => {
-    expect(deleteWorkspace("", "main-password-1")).toEqual({ ok: false, error: "main" });
+  it("is deleted only with the password; its files are put away and nothing of it opens again", () => {
+    expect(deleteWorkspace("", "second-password-2")).toEqual({ ok: false, error: "main" });
     expect(deleteWorkspace("zzzz", "x")).toEqual({ ok: false, error: "unknown" });
-    expect(deleteWorkspace(code, "main-password-1")).toEqual({ ok: false, error: "wrong" });
+    expect(deleteWorkspace(code, "not-the-password")).toEqual({ ok: false, error: "wrong" });
     expect(workspaceExists(code)).toBe(true);
 
     const token = inWorkspace(code, () => db.select().from(masters).all()[0].token);
-    expect(deleteWorkspace(code, "third-password-3")).toEqual({ ok: true });
+    expect(deleteWorkspace(code, "second-password-2")).toEqual({ ok: true });
     expect(workspaceExists(code)).toBe(false);
     expect(listWorkspaces().map((w) => w.name)).toEqual(["Menswear"]);
     expect(() => dbFor(code)).toThrow();
     // a request that still carries its code (an old link, an old cookie) is the main workspace now
     expect(inWorkspace(code, () => db.select().from(masters).all().map((m) => m.name))).toEqual(["Main master"]);
     expect(db.select().from(masters).all().some((m) => m.token === token)).toBe(false);
-    expect(workspacePasswordOk(code, "third-password-3")).toBe(false);
     // kept, out of the way
     expect(fs.existsSync(path.join(dir, "workspaces", code))).toBe(false);
     const kept = fs.readdirSync(path.join(dir, "workspaces-deleted"));
@@ -178,7 +166,7 @@ describe("workspaces", () => {
     expect(fs.existsSync(path.join(dir, "workspaces-deleted", kept[0], "app.db"))).toBe(true);
     expect(JSON.parse(fs.readFileSync(path.join(dir, "workspaces.json"), "utf8")).list).toEqual([]);
     // the name is free again
-    const again = createWorkspace({ name: "Ladies", password: "fourth-password-4" });
+    const again = createWorkspace({ name: "Ladies" });
     expect(again.ok).toBe(true);
     if (again.ok) opened.push(again.code);
   });

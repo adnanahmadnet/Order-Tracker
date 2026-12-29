@@ -385,6 +385,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - 29 Dec 2026: Workspaces page: each workspace is a card with Rename, Change password and Delete (not on the first one) as fold-out buttons; the workspace's own password is asked.
 - 29 Dec 2026: Open (and the workspace dropdown in the menu) moves to another workspace without asking its password.
 - 29 Dec 2026: Workspaces page redesigned: a card per workspace with its customers, items and masters counts and an Open button; New workspace is a dashed card that unfolds.
+- 29 Dec 2026: one password for every workspace: New workspace asks only a name, the cards have Rename (no password) and Delete (asks the one password), and Change password is only under Settings > Change password.
 - 29 Dec 2026: office menu shortened so it does not scroll: Settings is one row at the bottom and its six pages are tabs on top of the Settings pages (and cards on a Settings page); item types are no longer listed under Items; only one section is open at a time.
 - 29 Dec 2026: office menu: a dropdown under the app's name changes workspace (shown with more than one workspace); "New or manage workspaces" at its end opens the Workspaces page.
 - 29 Dec 2026: with more than one workspace, a group's Edit group on the Items page has "Copy all items to <workspace>", and an item's page has a "Copy to another workspace" panel. A notice says how many were copied and how many were already there.

@@ -9,7 +9,7 @@ import { COOKIE_SECURE } from "@/lib/config";
 import { clearFailures, isLocked, recordFailure } from "@/lib/pin";
 import { currentWorkspace } from "@/lib/workspace-context";
 import { WS_COOKIE, WS_COOKIE_DAYS } from "@/lib/workspace-cookie";
-import { changeWorkspacePassword, createWorkspace, deleteWorkspace, inWorkspace, renameWorkspace, workspaceExists, workspacePasswordOk } from "@/lib/workspaces";
+import { createWorkspace, deleteWorkspace, inWorkspace, renameWorkspace, workspaceExists } from "@/lib/workspaces";
 
 const cookie = { httpOnly: true, sameSite: "lax" as const, secure: COOKIE_SECURE, path: "/" };
 
@@ -37,15 +37,13 @@ async function guard(code: string) {
   };
 }
 
-/** Makes a new, empty workspace and opens it, signed in (the password was just typed here). */
+/** Makes a new, empty workspace and opens it, signed in. It uses the app's one password. */
 export async function createWorkspaceAction(f: FormData) {
   await requireAdmin();
   const name = String(f.get("name") ?? "");
-  const password = String(f.get("password") ?? "");
   const keep = `&name=${encodeURIComponent(name.slice(0, 40))}`;
-  if (password !== String(f.get("confirm") ?? "")) return back("differ", keep);
 
-  const made = createWorkspace({ name, password });
+  const made = createWorkspace({ name });
   if (!made.ok) return back(made.error, keep);
 
   (await cookies()).set(WS_COOKIE, made.code, { ...cookie, maxAge: WS_COOKIE_DAYS * 86_400 });
@@ -67,45 +65,16 @@ export async function switchWorkspaceAction(f: FormData) {
   redirect("/admin");
 }
 
-/** Renames a workspace. The one you are in needs nothing more; another one needs its own password. */
+/** Renames a workspace (no password: switching to it asks none either). */
 export async function renameWorkspaceAction(f: FormData) {
   await requireAdmin();
   const code = String(f.get("code") ?? "");
   if (!workspaceExists(code)) return back("unknown");
-  if (code !== currentWorkspace()) {
-    const tries = await guard(code);
-    if (tries.locked()) return back("locked", at(code, "rename"));
-    if (!workspacePasswordOk(code, String(f.get("password") ?? ""))) {
-      tries.failed();
-      return back("wrong", at(code, "rename"));
-    }
-    tries.passed();
-  }
   const done = renameWorkspace(code, String(f.get("name") ?? ""));
   back(done.ok ? "renamed" : done.error === "taken" ? "taken" : "name", done.ok ? "" : at(code, "rename"));
 }
 
-/** Changes a workspace's admin password; its current one is asked. Every device signed in to it is signed out, except this one. */
-export async function changeWorkspacePasswordAction(f: FormData) {
-  await requireAdmin();
-  const code = String(f.get("code") ?? "");
-  if (!workspaceExists(code)) return back("unknown");
-  const next = String(f.get("password") ?? "");
-  if (next !== String(f.get("confirm") ?? "")) return back("differ", at(code, "password"));
-  const tries = await guard(code);
-  if (tries.locked()) return back("locked", at(code, "password"));
-  const result = changeWorkspacePassword(code, String(f.get("current") ?? ""), next);
-  if (result === "wrong") {
-    tries.failed();
-    return back("wrong", at(code, "password"));
-  }
-  if (result !== "changed") return back(result, at(code, "password"));
-  tries.passed();
-  await signInTo(code);
-  back("password");
-}
-
-/** Deletes a workspace (never the first one); its own password is asked. Its files are put away, not erased. */
+/** Deletes a workspace (never the first one); the password is asked. Its files are put away, not erased. */
 export async function deleteWorkspaceAction(f: FormData) {
   await requireAdmin();
   const code = String(f.get("code") ?? "");

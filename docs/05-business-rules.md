@@ -259,3 +259,5 @@ These are the rules that come directly from the stakeholder (Anas) and are easy 
 147. The office can choose the size of its own screens (six steps from Very small to Very large) on Settings > Size. It is kept on that computer only and never changes a master screen, the tablet pages or a printout. (User request, 29 Dec 2026.)
 
 148. The office can copy items to another workspace: one item, or all items of a group. The form and steps are copied; the items here stay, and the copies never follow them afterwards. There the item goes into the group of the same name; an item of the same name that is already there is left as it is. Saved steps become the item's own steps. No password of the other workspace is asked. (User request, 29 Dec 2026.)
+
+149. The whole app has one admin password, the first workspace's. Every workspace signs in with it and a new workspace needs no password of its own. Changing it (Settings > Change password, from any workspace) signs out every workspace. Renaming a workspace asks nothing; deleting one asks the password. This replaces the separate workspace passwords of rules 144 and 145. (User request, 29 Dec 2026.)

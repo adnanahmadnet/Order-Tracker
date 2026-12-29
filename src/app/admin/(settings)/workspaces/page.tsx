@@ -1,23 +1,19 @@
 import { FoldTabs } from "@/components/FoldTabs";
 import { Icon } from "@/components/Icon";
 import { Notice, PageHeader, btnDanger, btnPrimary, btnSecondary, fmtDate, input } from "@/components/ui";
-import { MIN_PASSWORD } from "@/lib/admin-password";
 import { count } from "drizzle-orm";
 import { db } from "@/db";
 import { masters, orders, templates } from "@/db/schema";
 import { NAME_MAX, inWorkspace, listWorkspaces, workspacesOn, type Workspace } from "@/lib/workspaces";
-import { changeWorkspacePasswordAction, createWorkspaceAction, deleteWorkspaceAction, renameWorkspaceAction, switchWorkspaceAction } from "./actions";
+import { createWorkspaceAction, deleteWorkspaceAction, renameWorkspaceAction, switchWorkspaceAction } from "./actions";
 
 const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
   made: { tone: "success", text: "Workspace made. You are in it now: it is empty, add its items and masters." },
   renamed: { tone: "success", text: "Name saved." },
-  password: { tone: "success", text: "Password changed. Other devices signed in to that workspace must sign in again." },
   deleted: { tone: "success", text: "Workspace deleted. Its links and sign-ins no longer work." },
   name: { tone: "error", text: `Give the workspace a name (up to ${NAME_MAX} letters).` },
   taken: { tone: "error", text: "Another workspace already has that name." },
-  short: { tone: "error", text: `The password needs at least ${MIN_PASSWORD} characters.` },
-  differ: { tone: "error", text: "The two passwords are not the same." },
-  wrong: { tone: "error", text: "Wrong password for that workspace." },
+  wrong: { tone: "error", text: "Wrong password." },
   locked: { tone: "error", text: "Too many tries. Wait 5 minutes." },
   off: { tone: "error", text: "Workspaces are switched off on this server. Ask your developer." },
   unknown: { tone: "error", text: "That workspace does not exist." },
@@ -26,7 +22,7 @@ const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
 
 const label = "mb-1 block text-sm font-medium";
 
-/** Rename, change password and delete for one workspace. Another workspace's own password is asked for each. */
+/** Rename and delete for one workspace. The one password of the app is asked for a delete. */
 function Tools({ w, open }: { w: Workspace; open?: string }) {
   const code = <input type="hidden" name="code" value={w.code} />;
   const tabs: Parameters<typeof FoldTabs>[0]["tabs"] = [
@@ -41,40 +37,8 @@ function Tools({ w, open }: { w: Workspace; open?: string }) {
             <span className={label}>Name</span>
             <input name="name" defaultValue={w.name} required maxLength={NAME_MAX} className={input} />
           </label>
-          {!w.current && (
-            <label className="block">
-              <span className={label}>Password of {w.name}</span>
-              <input type="password" name="password" required autoComplete="off" className={input} />
-            </label>
-          )}
           <div>
             <button className={btnSecondary}>Save name</button>
-          </div>
-        </form>
-      ),
-    },
-    {
-      key: "password",
-      label: "Change password",
-      icon: "lock",
-      content: (
-        <form action={changeWorkspacePasswordAction} className="grid grid-cols-1 gap-3">
-          {code}
-          <label className="block">
-            <span className={label}>Current password</span>
-            <input type="password" name="current" required autoComplete="off" className={input} />
-          </label>
-          <label className="block">
-            <span className={label}>New password</span>
-            <input type="password" name="password" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
-          </label>
-          <label className="block">
-            <span className={label}>New password again</span>
-            <input type="password" name="confirm" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
-          </label>
-          <p className="text-sm text-muted">Other devices signed in to {w.name} are signed out. Masters&apos; links are not affected.</p>
-          <div>
-            <button className={btnSecondary}>Change password</button>
           </div>
         </form>
       ),
@@ -93,7 +57,7 @@ function Tools({ w, open }: { w: Workspace; open?: string }) {
             Delete <strong>{w.name}</strong>? Its customers, items, masters and their links stop working at once.
           </p>
           <label className="block sm:max-w-xs">
-            <span className={label}>Password of {w.name}</span>
+            <span className={label}>Your password</span>
             <input type="password" name="password" required autoComplete="off" className={input} />
           </label>
           <button className={btnDanger}>Yes, delete this workspace</button>
@@ -136,7 +100,7 @@ export default async function Workspaces({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-5">
-      <PageHeader icon="categories" title="Workspaces" sub="Separate offices in one app. Each has its own customers, items and masters." />
+      <PageHeader icon="categories" title="Workspaces" sub="Separate offices in one app, all opened with the same password." />
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
       {!on && <Notice tone="warning">New workspaces cannot be made on this server yet. Ask your developer to start it with the new start command.</Notice>}
 
@@ -195,17 +159,7 @@ export default async function Workspaces({ searchParams }: { searchParams: Promi
                   <span className={label}>Name</span>
                   <input name="name" required maxLength={NAME_MAX} defaultValue={failedCreate ? name : ""} placeholder="e.g. Ladies" className={input} />
                 </label>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <label className="block">
-                    <span className={label}>Its sign-in password</span>
-                    <input type="password" name="password" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
-                  </label>
-                  <label className="block">
-                    <span className={label}>The password again</span>
-                    <input type="password" name="confirm" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
-                  </label>
-                </div>
-                <p className="text-sm text-muted">The password is only asked on the sign-in page. Opening it from here needs none.</p>
+                <p className="text-sm text-muted">It signs in with the same password as every other workspace.</p>
                 <div>
                   <button className={btnPrimary}>
                     <Icon name="plus" className="h-4 w-4 text-current" /> Create workspace

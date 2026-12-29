@@ -28,7 +28,7 @@ const stages = [{ key: "cut", label: "Cutting", photo: "none" }] as never;
 beforeAll(() => {
   migrate(db, { migrationsFolder: "./drizzle" });
   flag.__workspaceServer = true;
-  const made = createWorkspace({ name: "Ladies", password: "ladies-password-1" });
+  const made = createWorkspace({ name: "Ladies" });
   if (!made.ok) throw new Error(made.error);
   code = made.code;
   men = createMainCategory("Men", "#112233");

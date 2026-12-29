@@ -1,13 +1,13 @@
 import { randomInt } from "node:crypto";
 import fs from "node:fs";
 import { closeDb, dbFor } from "@/db";
-import { MIN_PASSWORD, changePassword, passwordOk, setInitialPassword, type ChangeResult } from "./admin-password";
+import { passwordOk } from "./admin-password";
 import { currentWorkspace, workspaceStore, workspacesOn } from "./workspace-context";
 import path from "node:path";
 import { CODE_RE, deletedFolder, filesOnDisk, isKnown, markKnown, readRegistry, unmarkKnown, workspaceFolder, writeRegistry } from "./workspace-registry";
 
 // Workspaces: each is a separate office in the same app, with its own customers, items, masters, links, settings
-// and admin password. How a request finds its workspace: server/resolve-workspace.cjs. Where the files are:
+// and the one admin password of the app (the main workspace's). How a request finds its workspace: server/resolve-workspace.cjs. Where the files are:
 // workspace-registry.ts.
 
 export { workspacesOn };
@@ -52,23 +52,21 @@ function newCode(): string {
   }
 }
 
-export type CreateResult = { ok: true; code: string } | { ok: false; error: "name" | "short" | "taken" | "off" };
+export type CreateResult = { ok: true; code: string } | { ok: false; error: "name" | "taken" | "off" };
 
-/** Makes a new, empty workspace: its own database (all tables, no rows) and its own admin password. */
-export function createWorkspace(input: { name: string; password: string }): CreateResult {
+/** Makes a new, empty workspace: its own database (all tables, no rows). It signs in with the app's one password. */
+export function createWorkspace(input: { name: string }): CreateResult {
   if (!workspacesOn()) return { ok: false, error: "off" };
   const name = cleanName(input.name);
   if (!name || name.length > NAME_MAX) return { ok: false, error: "name" };
-  if (input.password.trim().length < MIN_PASSWORD) return { ok: false, error: "short" };
   if (nameTaken(name)) return { ok: false, error: "taken" };
 
   const code = newCode();
   markKnown(code); // lets its database open before it is in the list
   try {
     dbFor(code); // makes the folder and the database with every table
-    inWorkspace(code, () => setInitialPassword(input.password));
     const reg = readRegistry();
-    // written last: a workspace is only listed once it has its database and its password
+    // written last: a workspace is only listed once it has its database
     writeRegistry({ ...reg, list: [...reg.list, { code, name, createdAt: Date.now() }] });
   } catch (e) {
     unmarkKnown(code);
@@ -92,21 +90,15 @@ export function renameWorkspace(code: string, to: string): RenameResult {
   return { ok: true };
 }
 
-/** True when `password` is the admin password of that workspace (the way to prove a workspace is yours). */
+/** True when `password` is the admin password (the same one for every workspace). */
 export function workspacePasswordOk(code: string, password: string): boolean {
   return workspaceExists(code) && inWorkspace(code, () => passwordOk(password));
-}
-
-/** Changes a workspace's admin password; its current one is needed. Everybody signed in to it is signed out. */
-export function changeWorkspacePassword(code: string, current: string, next: string): ChangeResult | "unknown" {
-  if (!workspaceExists(code)) return "unknown";
-  return inWorkspace(code, () => changePassword(current, next));
 }
 
 export type DeleteResult = { ok: true } | { ok: false; error: "main" | "unknown" | "wrong" };
 
 /**
- * Deletes a workspace; its admin password is needed. The first workspace cannot be deleted.
+ * Deletes a workspace; the admin password is needed. The first workspace cannot be deleted.
  * It leaves the list at once (its links and sign-ins stop working), and its database and pictures are put away in
  * <data folder>/workspaces-deleted/<code>-<time>/, where the app never looks: a developer can bring it back.
  */
