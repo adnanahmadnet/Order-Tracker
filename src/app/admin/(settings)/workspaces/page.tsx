@@ -2,7 +2,10 @@ import { FoldTabs } from "@/components/FoldTabs";
 import { Icon } from "@/components/Icon";
 import { Notice, PageHeader, btnDanger, btnPrimary, btnSecondary, fmtDate, input } from "@/components/ui";
 import { MIN_PASSWORD } from "@/lib/admin-password";
-import { NAME_MAX, listWorkspaces, workspacesOn, type Workspace } from "@/lib/workspaces";
+import { count } from "drizzle-orm";
+import { db } from "@/db";
+import { masters, orders, templates } from "@/db/schema";
+import { NAME_MAX, inWorkspace, listWorkspaces, workspacesOn, type Workspace } from "@/lib/workspaces";
 import { changeWorkspacePasswordAction, createWorkspaceAction, deleteWorkspaceAction, renameWorkspaceAction, switchWorkspaceAction } from "./actions";
 
 const NOTES: Record<string, { tone: "success" | "error"; text: string }> = {
@@ -32,7 +35,7 @@ function Tools({ w, open }: { w: Workspace; open?: string }) {
       label: "Rename",
       icon: "pencil",
       content: (
-        <form action={renameWorkspaceAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <form action={renameWorkspaceAction} className="grid grid-cols-1 gap-3">
           {code}
           <label className="block">
             <span className={label}>Name</span>
@@ -44,7 +47,7 @@ function Tools({ w, open }: { w: Workspace; open?: string }) {
               <input type="password" name="password" required autoComplete="off" className={input} />
             </label>
           )}
-          <div className="sm:col-span-2">
+          <div>
             <button className={btnSecondary}>Save name</button>
           </div>
         </form>
@@ -55,7 +58,7 @@ function Tools({ w, open }: { w: Workspace; open?: string }) {
       label: "Change password",
       icon: "lock",
       content: (
-        <form action={changeWorkspacePasswordAction} className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <form action={changeWorkspacePasswordAction} className="grid grid-cols-1 gap-3">
           {code}
           <label className="block">
             <span className={label}>Current password</span>
@@ -69,8 +72,8 @@ function Tools({ w, open }: { w: Workspace; open?: string }) {
             <span className={label}>New password again</span>
             <input type="password" name="confirm" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
           </label>
-          <p className="text-sm text-muted sm:col-span-3">Other devices signed in to {w.name} are signed out. Masters&apos; links are not affected.</p>
-          <div className="sm:col-span-3">
+          <p className="text-sm text-muted">Other devices signed in to {w.name} are signed out. Masters&apos; links are not affected.</p>
+          <div>
             <button className={btnSecondary}>Change password</button>
           </div>
         </form>
@@ -101,6 +104,28 @@ function Tools({ w, open }: { w: Workspace; open?: string }) {
   return <FoldTabs tabs={tabs} startOpen={open} />;
 }
 
+/** What a workspace holds, read from its own database: a few numbers for its card. */
+function countsOf(code: string) {
+  const n = (table: typeof orders | typeof templates | typeof masters) => db.select({ n: count() }).from(table).get()?.n ?? 0;
+  return inWorkspace(code, () => ({ customers: n(orders), items: n(templates), masters: n(masters) }));
+}
+
+/** One number of a workspace's card. */
+function Count({ n, word, icon }: { n: number; word: string; icon: string }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 rounded-2xl border border-rule bg-paper-2 px-3 py-2.5">
+      <Icon name={icon} className="h-5 w-5 shrink-0 max-sm:hidden" />
+      <div className="min-w-0">
+        <p className="text-xl font-semibold leading-none">{n}</p>
+        <p className="truncate text-sm text-muted">{word}</p>
+      </div>
+    </div>
+  );
+}
+
+// each workspace keeps its own tile colour, by its place in the list
+const TILES = ["bg-accent", "bg-ok", "bg-cool", "bg-thread"];
+
 /** Workspaces: separate offices in the same app, each with its own customers, items, masters, links and password. */
 export default async function Workspaces({ searchParams }: { searchParams: Promise<{ note?: string; name?: string; at?: string; tab?: string }> }) {
   const { note, name, at, tab } = await searchParams;
@@ -111,61 +136,86 @@ export default async function Workspaces({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-5">
-      <PageHeader icon="categories" title="Workspaces" sub="Each workspace has its own customers, items, masters and password." />
+      <PageHeader icon="categories" title="Workspaces" sub="Separate offices in one app. Each has its own customers, items and masters." />
       {said && <Notice tone={said.tone}>{said.text}</Notice>}
       {!on && <Notice tone="warning">New workspaces cannot be made on this server yet. Ask your developer to start it with the new start command.</Notice>}
 
-      <section className="space-y-3">
-        {all.map((w) => (
-          <article key={w.code || "main"} className={`panel space-y-3 ${w.current ? "border-accent" : ""}`}>
-            <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent text-lg font-semibold text-white">{w.name.slice(0, 1).toUpperCase()}</span>
-              <div className="min-w-0 flex-1">
-                <h2 className="truncate text-lg font-semibold">{w.name}</h2>
-                <p className="text-sm text-muted">{w.createdAt ? `Made ${fmtDate(new Date(w.createdAt))}` : "The first workspace"}</p>
+      <ul className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
+        {all.map((w, i) => {
+          const c = countsOf(w.code);
+          return (
+            <li key={w.code || "main"} className={`panel overflow-hidden !p-0 ${w.current ? "border-accent ring-1 ring-accent/40" : ""}`}>
+              <div className={`flex flex-wrap items-center gap-3 border-b border-rule/70 px-4 py-3 sm:px-5 ${w.current ? "bg-accent-soft/60" : "bg-paper-3/40"}`}>
+                <span aria-hidden className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-xl font-semibold uppercase text-white ${TILES[i % TILES.length]}`}>
+                  {w.name.slice(0, 1)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="max-w-none break-words text-xl font-semibold leading-tight">{w.name}</h2>
+                  <p className="text-sm text-muted">{w.createdAt ? `Made ${fmtDate(new Date(w.createdAt))}` : "The first workspace"}</p>
+                </div>
+                {w.current ? (
+                  <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3 py-1.5 text-sm font-medium text-white">
+                    <Icon name="check" className="h-4 w-4 text-current" /> You are here
+                  </span>
+                ) : (
+                  <form action={switchWorkspaceAction}>
+                    <input type="hidden" name="code" value={w.code} />
+                    <button className={btnPrimary}>Open</button>
+                  </form>
+                )}
               </div>
-              {w.current ? (
-                <span className="shrink-0 rounded-lg bg-accent-soft px-2 py-0.5 text-sm font-medium text-accent-deep">You are here</span>
-              ) : (
-                <form action={switchWorkspaceAction}>
-                  <input type="hidden" name="code" value={w.code} />
-                  <button className={btnSecondary}>Open</button>
-                </form>
-              )}
-            </div>
-            <Tools w={w} open={at === (w.code || "main") ? tab : undefined} />
-          </article>
-        ))}
-        <p className="text-sm text-muted">Open moves you to that workspace. No password is asked.</p>
-      </section>
 
-      {on && (
-        <section className="panel space-y-3">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Icon name="plus" className="h-5 w-5" /> New workspace
-            </h2>
-            <p className="text-sm text-muted">It starts empty. Nothing is copied from this one.</p>
-          </div>
-          <form action={createWorkspaceAction} className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <label className="block">
-              <span className={label}>Name</span>
-              <input name="name" required maxLength={NAME_MAX} defaultValue={failedCreate ? name : ""} placeholder="e.g. Ladies" className={input} />
-            </label>
-            <label className="block">
-              <span className={label}>Its admin password</span>
-              <input type="password" name="password" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
-            </label>
-            <label className="block">
-              <span className={label}>The password again</span>
-              <input type="password" name="confirm" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
-            </label>
-            <div className="md:col-span-3">
-              <button className={btnPrimary}>Create workspace</button>
-            </div>
-          </form>
-        </section>
-      )}
+              <div className="space-y-4 p-4 sm:p-5">
+                <div className="grid grid-cols-3 gap-2">
+                  <Count n={c.customers} word={c.customers === 1 ? "customer" : "customers"} icon="customers" />
+                  <Count n={c.items} word={c.items === 1 ? "item" : "items"} icon="categories" />
+                  <Count n={c.masters} word={c.masters === 1 ? "master" : "masters"} icon="masters" />
+                </div>
+                <Tools w={w} open={at === (w.code || "main") ? tab : undefined} />
+              </div>
+            </li>
+          );
+        })}
+
+        {on && (
+          <li className="panel border-dashed !p-0">
+            <details className="group/new" open={failedCreate || all.length === 1}>
+              <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 sm:px-5 [&::-webkit-details-marker]:hidden">
+                <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-dashed border-accent/60 bg-accent-soft/60 text-accent-deep">
+                  <Icon name="plus" className="h-6 w-6 text-current" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xl font-semibold leading-tight">New workspace</span>
+                  <span className="block text-sm text-muted">It starts empty. Nothing is copied from this one.</span>
+                </span>
+                <Icon name="chevron" className="h-5 w-5 shrink-0 text-muted transition-transform group-open/new:rotate-180" />
+              </summary>
+              <form action={createWorkspaceAction} className="grid grid-cols-1 gap-3 border-t border-rule/70 p-4 sm:p-5">
+                <label className="block">
+                  <span className={label}>Name</span>
+                  <input name="name" required maxLength={NAME_MAX} defaultValue={failedCreate ? name : ""} placeholder="e.g. Ladies" className={input} />
+                </label>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <label className="block">
+                    <span className={label}>Its sign-in password</span>
+                    <input type="password" name="password" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
+                  </label>
+                  <label className="block">
+                    <span className={label}>The password again</span>
+                    <input type="password" name="confirm" required minLength={MIN_PASSWORD} autoComplete="new-password" className={input} />
+                  </label>
+                </div>
+                <p className="text-sm text-muted">The password is only asked on the sign-in page. Opening it from here needs none.</p>
+                <div>
+                  <button className={btnPrimary}>
+                    <Icon name="plus" className="h-4 w-4 text-current" /> Create workspace
+                  </button>
+                </div>
+              </form>
+            </details>
+          </li>
+        )}
+      </ul>
     </div>
   );
 }
