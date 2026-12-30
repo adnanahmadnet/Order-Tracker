@@ -32,6 +32,7 @@ import { notePhotos } from "@/lib/order-notes";
 import { NotePictures } from "@/components/NotePictures";
 import { displayValue, fieldProgress, isDisplayOnly, missingFields } from "@/lib/items";
 import { itemTrack } from "@/lib/track";
+import { isItemShipped } from "@/lib/item-search";
 import type { FieldDef } from "@/db/schema";
 import { AdminItemExtras, INSTRUCTION_FORM, NOTE_FORM, REFRESH_FORM, STEP_FORM } from "@/components/AdminItemExtras";
 import { HistoryList } from "@/components/HistoryList";
@@ -70,7 +71,7 @@ function itemSummary(i: { id: number; snapshot: { fields: FieldDef[] }; values: 
   const now = itemTrack(i.id).find((s) => s.state === "current");
   const required = missingFields(i.snapshot.fields, i.values).length;
   const remade = remakeCount(i.id);
-  return `${p.filled} of ${p.total} fields filled${required > 0 ? `. ${required} still empty` : ""}${now ? `. Now: ${now.label === "Shipped" ? "ready to ship" : now.label}` : ". All done"}${remade > 0 ? `. Remade ${remade} time${remade === 1 ? "" : "s"}` : ""}`;
+  return `${p.filled} of ${p.total} fields filled${required > 0 ? `. ${required} still empty` : ""}${isItemShipped(i.id) ? ". Shipped" : now ? `. Now: ${now.label === "Shipped" ? "ready to ship" : now.label}` : ". All done"}${remade > 0 ? `. Remade ${remade} time${remade === 1 ? "" : "s"}` : ""}`;
 }
 
 /** Fields filled out of all fields, for the little chip on an item's card. */

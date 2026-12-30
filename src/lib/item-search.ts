@@ -60,6 +60,16 @@ function shippedItemIds(): Set<number> {
   );
 }
 
+/** Is this one item in a sent shipment (and not taken back)? */
+export function isItemShipped(itemId: number): boolean {
+  return !!db
+    .select({ id: shipmentItems.id })
+    .from(shipmentItems)
+    .innerJoin(shipments, eq(shipmentItems.shipmentId, shipments.id))
+    .where(and(eq(shipmentItems.itemId, itemId), eq(shipments.status, "submitted"), isNull(shipmentItems.returnedAt)))
+    .get();
+}
+
 /** Where an item is in production, from its steps and its shipment. */
 export function itemProduction(itemId: number, shipped: boolean): { status: ItemStatus; stage: string | null } {
   if (shipped) return { status: "shipped", stage: null };

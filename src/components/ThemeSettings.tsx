@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { DEFAULT_THEME, SIZES, THEMES, THEME_KEY, applyTheme, parseTheme, type OfficeTheme } from "@/lib/office-theme";
 import { useLocal } from "@/lib/use-local";
+import { Icon } from "@/components/Icon";
 import { btnPrimary, btnSecondary, input } from "@/components/ui";
 
 /** Puts this browser's theme on the office pages (also after signing in, when the start-up script did not run). */
@@ -17,6 +18,23 @@ export function OfficeThemeBoot() {
     if (raw) applyTheme(parseTheme(raw), false);
   }, []);
   return null;
+}
+
+/** A choice shown as a small picture with its name under it; the chosen one has the accent border and a tick. */
+function Tile({ on, label, onClick, children }: { on: boolean; label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick} className={`flex cursor-pointer flex-col gap-2 rounded-2xl border p-2.5 text-left transition-colors ${on ? "border-accent bg-accent-soft ring-1 ring-accent/40" : "border-rule bg-paper-2 hover:border-accent/60"}`}>
+      <span aria-hidden className="block h-16 w-full">
+        {children}
+      </span>
+      <span className={`flex items-center gap-1.5 text-base font-medium ${on ? "text-accent-deep" : ""}`}>
+        <span aria-hidden className={`grid h-4 w-4 shrink-0 place-items-center rounded-full border ${on ? "border-accent bg-accent text-white" : "border-rule-2"}`}>
+          {on && <Icon name="check" className="h-3 w-3 text-current" />}
+        </span>
+        {label}
+      </span>
+    </button>
+  );
 }
 
 const swatch = "h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-rule-2 bg-paper-2 p-1";
@@ -63,34 +81,53 @@ export function ThemeSettings() {
         <p className="text-sm text-muted">A very light colour is made darker, so the words on it stay readable.</p>
       </fieldset>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <fieldset className="space-y-2">
           <legend className="text-base font-medium">Menu</legend>
-          <div className="join w-full">
+          <div className="grid grid-cols-2 gap-2">
             {(
               [
                 ["light", "Light"],
-                ["colour", "Filled with the menu colour"],
+                ["colour", "Filled with colour"],
               ] as const
             ).map(([key, label]) => (
-              <button key={key} type="button" aria-pressed={theme.menu === key} onClick={() => set({ menu: key })} className={`btn join-item h-auto min-h-11 flex-1 text-base ${theme.menu === key ? "btn-primary" : "btn-quiet"}`}>
-                {label}
-              </button>
+              <Tile key={key} on={theme.menu === key} label={label} onClick={() => set({ menu: key })}>
+                {/* a small picture of the page: the menu on the left, a few lines on the right */}
+                <span className="flex h-full w-full overflow-hidden rounded-lg border border-rule-2 bg-paper-2">
+                  <span className="flex w-1/3 flex-col gap-1 p-1.5" style={{ background: key === "colour" ? theme.side : "var(--color-paper-3)" }}>
+                    <span className="h-1.5 rounded-full" style={{ background: key === "colour" ? theme.accent : "var(--color-rule-2)" }} />
+                    <span className="h-1 rounded-full opacity-60" style={{ background: key === "colour" ? "#fff" : "var(--color-rule-2)" }} />
+                    <span className="h-1 rounded-full opacity-60" style={{ background: key === "colour" ? "#fff" : "var(--color-rule-2)" }} />
+                  </span>
+                  <span className="flex flex-1 flex-col gap-1.5 p-2">
+                    <span className="h-1.5 w-2/3 rounded-full bg-rule-2" />
+                    <span className="h-3 rounded bg-paper-3" />
+                  </span>
+                </span>
+              </Tile>
             ))}
           </div>
         </fieldset>
+
         <fieldset className="space-y-2">
           <legend className="text-base font-medium">Brightness</legend>
-          <div className="join w-full">
+          <div className="grid grid-cols-2 gap-2">
             {(
               [
                 [false, "Light"],
                 [true, "Dark"],
               ] as const
             ).map(([dark, label]) => (
-              <button key={label} type="button" aria-pressed={theme.dark === dark} onClick={() => set({ dark })} className={`btn join-item h-auto min-h-11 flex-1 text-base ${theme.dark === dark ? "btn-primary" : "btn-quiet"}`}>
-                {label}
-              </button>
+              <Tile key={label} on={theme.dark === dark} label={label} onClick={() => set({ dark })}>
+                {/* the same small page, drawn light or dark; these colours are fixed so each side always looks like itself */}
+                <span className="flex h-full w-full flex-col justify-between overflow-hidden rounded-lg border p-2" style={{ background: dark ? "#14161F" : "#F7F8FC", borderColor: dark ? "#2B2E3B" : "#D9DCE8" }}>
+                  <span className="h-1.5 w-2/3 rounded-full" style={{ background: dark ? "#C9CCDA" : "#3A3D52" }} />
+                  <span className="flex items-center gap-1.5">
+                    <span className="h-3 w-8 rounded" style={{ background: theme.accent }} />
+                    <span className="h-1 flex-1 rounded-full" style={{ background: dark ? "#3A3E50" : "#CBD0E2" }} />
+                  </span>
+                </span>
+              </Tile>
             ))}
           </div>
         </fieldset>
