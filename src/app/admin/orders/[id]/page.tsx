@@ -7,7 +7,6 @@ import { notFound } from "next/navigation";
 import { listDesigns } from "@/lib/designs";
 import { getDeskCustomer } from "@/lib/desk";
 import { DeskContact } from "@/components/DeskContact";
-import { ContractBox } from "@/components/ContractBox";
 import { ArrivedBox } from "@/components/ArrivedBox";
 import { arrivals, customerPhone } from "@/lib/arrived";
 import { issues as receivingIssues } from "@/lib/receiving";
@@ -300,7 +299,6 @@ export default async function EditOrder({
       </p>
 
       {desk && <DeskContact contact={desk} />}
-      <ContractBox orderId={order.id} canShow={order.status !== "cancelled" && order.status !== "archived"} />
 
       {active ? (
         <>

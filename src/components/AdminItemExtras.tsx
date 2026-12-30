@@ -154,17 +154,6 @@ export function AdminItemExtras({
                     </div>
                   )}
                 </div>
-                {s.status === "done" && s.lastDone && (
-                  <details className="text-sm sm:max-w-xs sm:shrink-0">
-                    <summary className="inline-flex min-h-8 cursor-pointer items-center text-ink-2 underline">Finished by mistake?</summary>
-                    <div className="mt-1 space-y-2">
-                      <p>Opens this step again and locks the next one. The history keeps both.</p>
-                      <button type="submit" form={STEP_FORM} name="step" value={`${item.id}:${s.key}:undo`} className={btnSecondary}>
-                        Reopen this step
-                      </button>
-                    </div>
-                  </details>
-                )}
                 {s.status === "open" && (
                   <div className="space-y-1 sm:max-w-xs sm:shrink-0">
                     <button

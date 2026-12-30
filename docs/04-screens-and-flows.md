@@ -229,6 +229,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 - The Order PDF and Order video boxes sit side by side on a wide screen and one under the other on a phone.
 
 ## Undo a step (23 Nov 2026)
+- 30 Dec 2026: the office's "Finished by mistake? Reopen this step" is removed from the customer page; only the master's Undo remains.
 - On the master order page a finished step is folded; opening the **last step he finished** shows "Pressed Mark complete by mistake? Undo this step". The step opens again and the next one locks again. It cannot be undone once the item was sent, or if a later step is finished, or if the office finished it. The office has "Finished by mistake? Reopen this step" on the last finished step of an item. The history shows "reopened".
 - **All (N)** shows every order and clears the sort: no Sort button is lit and no date is tinted. Pressing a Sort button after it sorts all orders; pressing All again returns to the usual list.
 - On the master home card the progress bar is one bar: when the order items have different steps (Sherwani and Shoes) it shows the first item steps only, never the steps of the others mixed in; when all items have the same steps it is the merged bar (24 Nov 2026). The order page shows each item own bar.
@@ -285,6 +286,7 @@ The Masters page shows each master as a card: name and status, progress (items, 
 ## Order Form look of the contract (15 Dec 2026)
 - The contract follows the shop's paper Order Form (see business rule 111). The customer form in the office has a section "For the customer's order form" with seven boxes: Delivery date range, Deposit, Mailing address, City, State, Event type, Price.
 - **Print Order Form** and **Download Order Form** are in the contract box on each customer's page: the signed copy while nothing changed since, otherwise today's details with empty signature and date lines.
+- 30 Dec 2026: the contract box (status, Print / Download Order Form, Show on review page) is no longer on a customer page. The signed-copy page and the tablet review page stay.
 
 ## Items arrived (15 Dec 2026)
 - On a customer's page in the office, once items were sent: tick the items received and checked, read the message, press **Send WhatsApp to customer**. WhatsApp opens with the text ready. The page remembers when each item arrived and when the customer was told; "I did not send it" takes the last one back.
